@@ -173,6 +173,11 @@ func doctorDaemonStore(dc doctorDaemonReader, dir string) (c checkResult) {
 		c.Hint = "pending vectors in a quiescent system mean the embedding backend is failing — check your embedding configuration (Ollama URL / API keys)"
 	}
 	addDoctorSubjectIssues(&c, dc)
+	if older, ok := dc.(interface{ OlderDaemon() bool }); ok && older.OlderDaemon() {
+		c.Status = "warn"
+		c.Detail += " · the daemon is from an older version that still serves recall from vectors/"
+		c.Hint = "run `graymatter daemon stop`; the next command starts this version"
+	}
 	return flagIfUnused(c, dir, facts)
 }
 

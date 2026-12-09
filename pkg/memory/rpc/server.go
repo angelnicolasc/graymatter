@@ -486,6 +486,9 @@ func (s *Server) Ping(req *PingRequest, resp *PingResponse) error {
 	resp.Protocol = Protocol
 	resp.Capabilities = s.confidenceCapabilities()
 	resp.Capabilities = append(resp.Capabilities, s.inspectionCapabilities()...)
+	if p, ok := s.backend.(nativeVectorIndexReporter); ok && p.NativeVectorIndexInMemory() {
+		resp.Capabilities = append(resp.Capabilities, NativeVectorIndexV1)
+	}
 	review := s.reviewBackend() != nil
 	lineage := s.lineageBackend() != nil
 	if review {

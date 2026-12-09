@@ -115,6 +115,14 @@ func New(backend Backend, version string, opts ...Option) *Server {
 			})
 		}
 	}
+	// A daemon from an older version still serves recall from vectors/. The
+	// session keeps working; the instructions tell the agent to have it
+	// restarted.
+	hooks.AddAfterInitialize(func(_ context.Context, _ any, _ *mcp.InitializeRequest, result *mcp.InitializeResult) {
+		if older, ok := backend.(interface{ OlderDaemon() bool }); ok && older.OlderDaemon() {
+			result.Instructions = strings.TrimSpace(result.Instructions + "\n\n" + olderDaemonInstructions)
+		}
+	})
 	s := &Server{backend: backend, version: version, fullCatalog: cfg.fullCatalog}
 	s.mcpSrv = server.NewMCPServer(serverName, version,
 		server.WithToolCapabilities(true),

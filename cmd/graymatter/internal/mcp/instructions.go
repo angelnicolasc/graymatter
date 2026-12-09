@@ -53,6 +53,11 @@ type serverOptions struct {
 	localProject    string
 }
 
+// olderDaemonInstructions is appended to the initialize instructions when the
+// daemon serving the session predates the in-memory vector index.
+const olderDaemonInstructions = "GrayMatter notice: the daemon serving this session is from an older version, and semantic search can be incomplete. " +
+	"Tell the user to run `graymatter daemon stop`; the next session starts the current version."
+
 // WithInstructions overrides the instructions announced in the initialize
 // handshake. An empty string disables instruction injection entirely — for
 // tests and for callers that manage agent briefing themselves. Production

@@ -231,6 +231,14 @@ func (c *Client) acceptPing(resp PingResponse) error {
 	return nil
 }
 
+// OlderDaemon reports that the daemon on this connection answered a Ping
+// without NativeVectorIndexV1: it is from a version that still serves recall
+// from vectors/ and should be restarted. False until a Ping has been answered.
+func (c *Client) OlderDaemon() bool {
+	supported, known := c.Capability(NativeVectorIndexV1)
+	return known && !supported
+}
+
 // Capability reports whether the peer advertised name in its last successful
 // Ping and whether a capability response has been received on this connection.
 func (c *Client) Capability(name string) (supported, known bool) {

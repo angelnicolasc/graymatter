@@ -64,6 +64,7 @@ var reopenStore = func() (cliStore, error) {
 	if err != nil {
 		return nil, err
 	}
+	warnOlderDaemon(c)
 	return daemonStore{Client: c}, nil
 }
 
@@ -403,6 +404,13 @@ func (r *reconnectingStore) KGState() (*daemon.KGStateResponse, error) {
 // IsReadOnly is always false through the daemon: every client is a full peer.
 // The wrapper only ever holds daemon handles, so this cannot be anything else.
 func (r *reconnectingStore) IsReadOnly() bool { return r.snapshot().IsReadOnly() }
+
+// OlderDaemon reports whether the daemon behind the current connection
+// predates the in-memory vector index. False for an in-process store.
+func (r *reconnectingStore) OlderDaemon() bool {
+	older, ok := r.snapshot().(interface{ OlderDaemon() bool })
+	return ok && older.OlderDaemon()
+}
 
 func (r *reconnectingStore) Recall(ctx context.Context, agentID, query string, topK int) ([]string, error) {
 	var out []string

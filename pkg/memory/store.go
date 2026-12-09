@@ -551,6 +551,10 @@ func openBoltDB(path string, forceRO, strictWrite bool) (db *bolt.DB, isReadOnly
 	return db, true, nil
 }
 
+// NativeVectorIndexInMemory reports whether the store uses the native vector
+// index, built in memory from gray.db at open, rather than a VectorBackend.
+func (s *Store) NativeVectorIndexInMemory() bool { return s.nativeVectors }
+
 // IsReadOnly reports whether the store was opened in read-only mode.
 func (s *Store) IsReadOnly() bool { return s.readOnly }
 

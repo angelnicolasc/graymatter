@@ -221,3 +221,15 @@ const Protocol = "graymatter-rpc/1"
 
 // MaintenanceOnlyV1 identifies a backend that runs maintenance without generative compaction.
 const MaintenanceOnlyV1 = "maintenance-only-v1"
+
+// NativeVectorIndexV1 identifies a daemon whose native vector index is built
+// in memory from gray.db on every open. A daemon without it is from an older
+// version that still reads vectors/; clients keep working and tell the user
+// to restart it.
+const NativeVectorIndexV1 = "native-vector-index-in-memory-v1"
+
+// nativeVectorIndexReporter is implemented by a backend that builds the native
+// vector index in memory.
+type nativeVectorIndexReporter interface {
+	NativeVectorIndexInMemory() bool
+}

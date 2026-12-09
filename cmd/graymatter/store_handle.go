@@ -157,6 +157,7 @@ func openStoreAt(dir string) (cliStore, error) {
 		if err != nil {
 			return nil, err
 		}
+		warnOlderDaemon(client)
 		return daemonStore{Client: client}, nil
 	}
 	initial, err := connect()
