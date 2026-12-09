@@ -223,6 +223,30 @@ func (c *chromemVectorStore) removeLocked(ctx context.Context, collection, id st
 	return nil
 }
 
+// namespaces lists the namespaces the index knows.
+func (c *chromemVectorStore) namespaces() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make([]string, 0, len(c.groups))
+	for name := range c.groups {
+		out = append(out, name)
+	}
+	return out
+}
+
+// otherLengths reports whether the namespace holds documents of a length
+// other than the query's: vectors a query of that length cannot compare.
+func (c *chromemVectorStore) otherLengths(collection string, length int) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for l, col := range c.groups[collection] {
+		if l != length && col.Count() > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // groupSizes reports, per vector length, how many documents the namespace has.
 func (c *chromemVectorStore) groupSizes(collection string) map[int]int {
 	c.populationMu.RLock()

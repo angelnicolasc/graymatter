@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"sort"
 
@@ -10,10 +11,76 @@ import (
 )
 
 const (
-	vectorIndexPending     = "pending_vector_index"
-	vectorIndexChanged     = "vector_index_changed"
-	vectorIndexUnavailable = "vector_index_unavailable"
+	vectorProviderUnavailable = "embedding_provider_unavailable"
+	vectorIndexUnavailable    = "vector_index_unavailable"
+	vectorIndexPending        = "pending_vector_index"
+	vectorIndexChanged        = "vector_index_changed"
+	vectorIndexIncomplete     = "vector_index_incomplete"
 )
+
+// vectorFallbackPrecedence orders the vector degradations from the most
+// severe to the least. RetrievalMetadata.VectorFallback carries the most
+// severe one a recall met.
+var vectorFallbackPrecedence = []string{
+	vectorProviderUnavailable,
+	vectorIndexUnavailable,
+	vectorIndexPending,
+	vectorIndexChanged,
+	vectorIndexIncomplete,
+}
+
+// MoreSevereVectorFallback returns the more severe of two vector_fallback
+// tokens, for callers that merge the results of several recalls (a batch,
+// or an agent namespace together with the shared one). An empty token means
+// no degradation. A token this version does not know ranks below the known
+// ones; between two of equal rank the first is kept.
+func MoreSevereVectorFallback(a, b string) string {
+	if a == "" {
+		return b
+	}
+	if b == "" {
+		return a
+	}
+	if vectorFallbackRank(b) < vectorFallbackRank(a) {
+		return b
+	}
+	return a
+}
+
+func vectorFallbackRank(token string) int {
+	for i, known := range vectorFallbackPrecedence {
+		if token == known {
+			return i
+		}
+	}
+	return len(vectorFallbackPrecedence)
+}
+
+// errQueryEmbedding marks a failure of the embedding provider on the query,
+// as opposed to a failure of the vector index.
+var errQueryEmbedding = errors.New("query embedding failed")
+
+func queryEmbeddingError(ctx context.Context, err error) error {
+	if err == nil || errors.Is(err, errConfidenceQueryChanged) {
+		return err
+	}
+	if callerErr := ctx.Err(); callerErr != nil {
+		return callerErr
+	}
+	return fmt.Errorf("%w: %w", errQueryEmbedding, err)
+}
+
+// vectorCoverage is implemented by the native index: it reports whether the
+// namespace holds vectors of a length other than the query's, which a query
+// cannot compare against.
+type vectorCoverage interface {
+	otherLengths(collection string, length int) bool
+}
+
+func (s *Store) vectorIndexIncomplete(namespace string, queryLength int) bool {
+	c, ok := s.vectors.(vectorCoverage)
+	return ok && c.otherLengths(namespace, queryLength)
+}
 
 // The queue's namespace sequence records each canonical revision, including
 // those without an embedding. It survives a complete enqueue/drain cycle
@@ -49,20 +116,27 @@ func recallVectorStateTx(tx *bolt.Tx, agentID string) recallVectorState {
 	return recallVectorState{revision: b.Sequence(), pending: first != nil}
 }
 
+func (s *Store) snapshotVectorFallback(snapshot recallVectorState) string {
+	if _, unavailable := s.vectors.(unavailableVectorStore); unavailable {
+		return vectorIndexUnavailable
+	}
+	if snapshot.pending {
+		return vectorIndexPending
+	}
+	return ""
+}
+
 // External results must describe the canonical population that was selected
 // before the query. No bbolt transaction spans the provider round trip.
 func (s *Store) searchSnapshotVectors(ctx context.Context, agentID, query string, n int, eligible map[string]int, policy recallPolicy, snapshot recallVectorState, hasTombstones bool) ([]VectorResult, string, error) {
-	if snapshot.pending {
-		return nil, vectorIndexPending, nil
-	}
-	if _, unavailable := s.vectors.(unavailableVectorStore); unavailable {
-		return nil, vectorIndexUnavailable, nil
+	if fallback := s.snapshotVectorFallback(snapshot); fallback != "" {
+		return nil, fallback, nil
 	}
 	if s.embedder == nil || n <= 0 {
 		return nil, "", nil
 	}
 	restrict := snapshot.revision != 0 || hasTombstones
-	results, queryErr := s.vectorSearchWithPolicy(ctx, agentID, query, n, eligible, policy, restrict)
+	results, incomplete, queryErr := s.vectorSearchWithPolicy(ctx, agentID, query, n, eligible, policy, restrict)
 	if err := ctx.Err(); err != nil {
 		return nil, "", err
 	}
@@ -73,14 +147,32 @@ func (s *Store) searchSnapshotVectors(ctx context.Context, agentID, query string
 	}); err != nil {
 		return nil, "", err
 	}
+	fallback := ""
 	if current.revision != snapshot.revision {
-		return nil, vectorIndexChanged, nil
+		fallback = MoreSevereVectorFallback(fallback, vectorIndexChanged)
 	}
 	if current.pending {
-		return nil, vectorIndexPending, nil
+		fallback = MoreSevereVectorFallback(fallback, vectorIndexPending)
 	}
-	if queryErr != nil && restrict && !errors.Is(queryErr, errConfidenceQueryChanged) {
-		return nil, vectorIndexUnavailable, nil
+	if queryErr != nil && !errors.Is(queryErr, errConfidenceQueryChanged) {
+		switch {
+		case !restrict && policy.filtered():
+			// A filtered, unrevised recall propagates the query error even if
+			// vector delivery became pending during the external call.
+			return nil, "", queryErr
+		case errors.Is(queryErr, errQueryEmbedding):
+			fallback = MoreSevereVectorFallback(fallback, vectorProviderUnavailable)
+		default:
+			fallback = MoreSevereVectorFallback(fallback, vectorIndexUnavailable)
+		}
+	}
+	if fallback != "" {
+		return nil, fallback, nil
+	}
+	if queryErr == nil && incomplete {
+		// The vectors that can be compared still rank; the signal says some
+		// facts of the namespace could not be.
+		return results, vectorIndexIncomplete, nil
 	}
 	return results, "", queryErr
 }

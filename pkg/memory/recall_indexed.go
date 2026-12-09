@@ -161,6 +161,10 @@ func (s *Store) runRecallPipelineIndexedWithPolicy(ctx context.Context, agentID,
 	if vecErr != nil && (policy.filtered() || errors.Is(vecErr, errConfidenceQueryChanged)) {
 		return nil, vecErr
 	}
+	if vecErr != nil {
+		// The recall goes on without vectors, as it always has, and now says so.
+		vectorFallback = MoreSevereVectorFallback(vectorFallback, vectorIndexUnavailable)
+	}
 	sort.SliceStable(vecResults, func(i, j int) bool {
 		if vecResults[i].Similarity != vecResults[j].Similarity {
 			return vecResults[i].Similarity > vecResults[j].Similarity

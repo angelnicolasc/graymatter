@@ -46,11 +46,14 @@ func TestUtilitySearchPreservesVectorRecoveryMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
+	if _, token := recallFallback(t, s, replacement.AgentID, "signal", RecallOptions{}); token != vectorIndexPending {
+		t.Fatalf("before the index failure, fallback = %q, want %q", token, vectorIndexPending)
+	}
 	s.vectors = unavailableVectorStore{cause: errors.New("native vector index unavailable")}
 	for _, tc := range []struct {
 		fact     Fact
 		fallback string
-	}{{replacement, "pending_vector_index"}, {other, "vector_index_unavailable"}} {
+	}{{replacement, vectorIndexUnavailable}, {other, vectorIndexUnavailable}} {
 		got, err := s.SearchScoped(ctx, tc.fact.AgentID, []string{"signal"}, 8, false, RecallOptions{})
 		if err != nil || len(got.Facts) != 1 || got.Facts[0].ID != tc.fact.ID || got.Facts[0].Receipt == nil || got.Facts[0].Receipt.Ranks.VectorRank != 0 {
 			t.Fatalf("canonical fallback result=%+v err=%v", got, err)

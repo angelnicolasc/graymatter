@@ -369,7 +369,7 @@ func (s *Store) runRecallPipelineScanWithPolicy(ctx context.Context, agentID, qu
 	}
 	if len(stored) == 0 {
 		if vectorState.pending {
-			policy.noteVectorFallback(vectorIndexPending)
+			policy.noteVectorFallback(s.snapshotVectorFallback(vectorState))
 		}
 		return nil, nil
 	}
@@ -423,7 +423,7 @@ func (s *Store) runRecallPipelineScanWithPolicy(ctx context.Context, agentID, qu
 	}
 	if len(facts) == 0 {
 		if vectorState.pending {
-			policy.noteVectorFallback(vectorIndexPending)
+			policy.noteVectorFallback(s.snapshotVectorFallback(vectorState))
 		}
 		if !policy.preview && s.cfg.OnRecall != nil {
 			s.cfg.OnRecall(agentID, query, 0, time.Since(start))
@@ -478,6 +478,10 @@ func (s *Store) runRecallPipelineScanWithPolicy(ctx context.Context, agentID, qu
 	}
 	if vecErr != nil && (policy.filtered() || errors.Is(vecErr, errConfidenceQueryChanged)) {
 		return nil, vecErr
+	}
+	if vecErr != nil {
+		// The recall goes on without vectors, as it always has, and now says so.
+		vectorFallback = MoreSevereVectorFallback(vectorFallback, vectorIndexUnavailable)
 	}
 	// Impose the same total order rankBefore uses everywhere else — score
 	// descending, then ID ascending — before turning results into ranks. The

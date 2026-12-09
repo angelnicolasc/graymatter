@@ -864,6 +864,12 @@ func (s *Store) listLiteSnapshot(ctx context.Context, agentID string) ([]Fact, r
 			if err != nil {
 				return nil // skip corrupt entries, same as List
 			}
+			if f.ID != string(key) || f.AgentID != agentID {
+				// A row whose identity does not match its key is outside the
+				// vector index too; recall skips it rather than rank it by
+				// keyword alone. doctor --embeddings counts it.
+				return nil
+			}
 			if err := view.hydrateRankedFact(tx, agentID, key, &f); err != nil {
 				return err
 			}
