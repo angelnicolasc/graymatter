@@ -448,6 +448,12 @@ func Open(cfg StoreConfig) (*Store, error) {
 
 	_, vectorsUnavailable := vectors.(unavailableVectorStore)
 
+	// The native index no longer reads vectors/. Retire it, and any
+	// quarantine 0.21.0 left, before the store serves.
+	if native && !readOnly {
+		retireLegacyVectors(cfg.DataDir)
+	}
+
 	// Hydrate known agent IDs so collections are ready.
 	if !readOnly && !skipIndex {
 		_ = s.loadAgents()
@@ -486,6 +492,15 @@ func Open(cfg StoreConfig) (*Store, error) {
 		if cfg.VectorReconcileInterval > 0 && !skipIndex && !vectorsUnavailable {
 			s.wg.Add(1)
 			go s.vectorReconcileLoop(cfg.VectorReconcileInterval)
+		}
+		// Delete the retired index in the background, so Open does not wait
+		// for it. Close cancels it between files.
+		if native {
+			s.wg.Add(1)
+			go func() {
+				defer s.wg.Done()
+				purgeVectorTrash(s.shutdownCtx, cfg.DataDir)
+			}()
 		}
 	}
 

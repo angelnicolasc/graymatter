@@ -286,8 +286,12 @@ func removeDemoDir(dir string) error {
 		return fmt.Errorf("read %s: %w", dir, err)
 	}
 	for _, e := range entries {
-		switch e.Name() {
-		case "gray.db", "MEMORY.md", "gray.db.lock", "hooks.log", "kg.auto", "daemon.log", "vectors", "hooks", "export", "usage":
+		switch name := e.Name(); {
+		case name == "gray.db", name == "MEMORY.md", name == "gray.db.lock", name == "hooks.log", name == "kg.auto",
+			name == "daemon.log", name == "vectors", name == "hooks", name == "export", name == "usage":
+		case strings.HasPrefix(name, "vectors.trash-"), strings.HasPrefix(name, "vectors.quarantine-"):
+			// The old vector index after a store retired it, or a quarantine
+			// 0.21.0 left.
 		default:
 			return fmt.Errorf("refusing to delete %s: it contains %q, which is not a GrayMatter data file", dir, e.Name())
 		}
