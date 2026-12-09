@@ -22,7 +22,8 @@ and receipt time in the explicit destination namespace. Original IDs, timestamps
 weights, access counters, pins, relationships and review ownership are not
 restored. Alias rows, retired rows, subject projections and lineage audit
 archives are rejected.
-Use a complete database backup/restore to preserve historical identities.`,
+Use a complete database backup and restore to preserve historical identities.
+See docs/backup-and-restore.md.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(args[0]) == "" {

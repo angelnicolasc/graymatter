@@ -49,6 +49,9 @@ type InspectionHealth struct {
 	ProviderConfigured   bool            `json:"provider_configured"`
 	ProviderReachability string          `json:"provider_reachability"`
 	Embedding            EmbeddingHealth `json:"embedding"`
+	// Coverage counts eligible live facts and those with a vector. Only
+	// InspectHealthCoverage fills it: it reads every fact row.
+	Coverage *EmbeddingCoverage `json:"coverage,omitempty"`
 }
 
 // RecallPreview returns the same ranking receipts as RecallExplain without

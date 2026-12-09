@@ -55,6 +55,16 @@ func (b rememberBackend) CurateFact(ctx context.Context, agent, id, action, text
 	return store.CurateFact(ctx, agent, id, action, text, expected)
 }
 
+func (b rememberBackend) InspectHealthCoverage(ctx context.Context) (memory.InspectionHealth, error) {
+	store, ok := b.AdvancedStore.(interface {
+		InspectHealthCoverage(context.Context) (memory.InspectionHealth, error)
+	})
+	if !ok {
+		return b.InspectHealth(ctx)
+	}
+	return store.InspectHealthCoverage(ctx)
+}
+
 func (b rememberBackend) InspectHealth(ctx context.Context) (memory.InspectionHealth, error) {
 	store, ok := b.AdvancedStore.(interface {
 		InspectHealth(context.Context) (memory.InspectionHealth, error)

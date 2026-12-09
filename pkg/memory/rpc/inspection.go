@@ -20,6 +20,9 @@ type inspectionCapabilityProvider interface{ InspectionCapabilities() []string }
 type healthInspector interface {
 	InspectHealth(context.Context) (memory.InspectionHealth, error)
 }
+type coverageInspector interface {
+	InspectHealthCoverage(context.Context) (memory.InspectionHealth, error)
+}
 
 type FactPageRequest struct {
 	Context                       InspectionContext
@@ -37,7 +40,12 @@ type CurateFactResponse struct {
 	Error     string
 	ErrorCode string
 }
-type InspectionHealthRequest struct{ Context InspectionContext }
+type InspectionHealthRequest struct {
+	Context InspectionContext
+	// Coverage asks for InspectionHealth.Coverage, which reads every fact
+	// row. An older server ignores it and leaves Coverage nil.
+	Coverage bool `json:",omitempty"`
+}
 type InspectionHealthResponse struct{ Health memory.InspectionHealth }
 type RecallPreviewRequest struct {
 	Context        InspectionContext
@@ -218,7 +226,11 @@ func (s *Server) InspectHealth(req *InspectionHealthRequest, resp *InspectionHea
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	resp.Health, err = store.InspectHealth(ctx)
+	if covered, ok := s.backend.(coverageInspector); ok && req.Coverage {
+		resp.Health, err = covered.InspectHealthCoverage(ctx)
+	} else {
+		resp.Health, err = store.InspectHealth(ctx)
+	}
 	if err == nil {
 		err = ctx.Err()
 	}
@@ -314,6 +326,16 @@ func (c *Client) CurateFact(ctx context.Context, agent, id, action, text string,
 }
 
 func (c *Client) InspectHealth(ctx context.Context) (memory.InspectionHealth, error) {
+	return c.inspectHealth(ctx, false)
+}
+
+// InspectHealthCoverage is InspectHealth with Coverage, which the daemon
+// fills by reading every fact row; nil from an older daemon.
+func (c *Client) InspectHealthCoverage(ctx context.Context) (memory.InspectionHealth, error) {
+	return c.inspectHealth(ctx, true)
+}
+
+func (c *Client) inspectHealth(ctx context.Context, coverage bool) (memory.InspectionHealth, error) {
 	ctx, cancel := c.inspectionContext(ctx)
 	defer cancel()
 	if err := ctx.Err(); err != nil {
@@ -326,6 +348,6 @@ func (c *Client) InspectHealth(ctx context.Context) (memory.InspectionHealth, er
 	if err != nil {
 		return memory.InspectionHealth{}, err
 	}
-	resp, err := rpcInspectionCall[InspectionHealthResponse](c, ctx, "InspectHealth", &InspectionHealthRequest{Context: meta}, &meta, false)
+	resp, err := rpcInspectionCall[InspectionHealthResponse](c, ctx, "InspectHealth", &InspectionHealthRequest{Context: meta, Coverage: coverage}, &meta, false)
 	return resp.Health, inspectionError(err)
 }

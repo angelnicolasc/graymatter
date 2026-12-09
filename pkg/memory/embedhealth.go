@@ -54,8 +54,8 @@ type EmbeddingHealth struct {
 
 // VectorIndexHealth is the coverage of the in-memory native index.
 type VectorIndexHealth struct {
-	// State is "built", or "unavailable" when the build failed and recall
-	// runs without vectors.
+	// State is "built", "disabled" without an embedding provider, or
+	// "unavailable" if the build failed.
 	State string `json:"state"`
 	Error string `json:"error,omitempty"`
 	// Namespaces lists every namespace the index knows, sorted by name.
@@ -189,6 +189,10 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	}
 	index, ok := s.vectors.(*chromemVectorStore)
 	if !ok || !s.nativeVectors {
+		return health, nil
+	}
+	if s.nativeBuild == nil {
+		health.VectorIndex = &VectorIndexHealth{State: "disabled"}
 		return health, nil
 	}
 	vi := &VectorIndexHealth{State: "built"}
