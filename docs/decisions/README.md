@@ -28,6 +28,7 @@ consequences, reversal condition.
 | [016](016-confidence-options.md) | Explicit confidence writes, eligibility filters and bounded opt-in retrieval preference | Accepted, default promotion pending |
 
 | [017](017-explicit-memory-lifecycle.md) | Eligibility, resumable checkpoints, confirmed writes and bounded maintenance | Proposed |
+| [018](018-native-vector-index-in-memory.md) | Opening a store with an embedding provider builds the native index in memory from gray.db | Accepted |
 
 ## Writing a new one
 

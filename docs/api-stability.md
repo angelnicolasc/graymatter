@@ -265,7 +265,10 @@ Plain JSON (`memories.json`), Markdown, and Obsidian export fact projections.
 For full database recovery, `(*Store).Backup` writes a consistent bbolt
 image, and `RestoreLineageBackup` validates the image before installing it
 at an unused destination. The bbolt image includes the evidence ownership
-needed to preserve the retained version graph.
+needed to preserve the retained version graph. From 0.22.0 the image also
+contains the stored vectors. Opening it with an embedding provider rebuilds
+the native index in memory. With 0.21.0 the image left out `vectors/`. See
+the [backup and restore guide](backup-and-restore.md).
 
 <a id="confidence-options-unreleased"></a>
 
@@ -349,22 +352,34 @@ queries reuse one embedding and reject incomplete/no-progress prefixes.
 A revision's durable vector work may finish after its canonical transaction.
 While its namespace has pending vector work, recall uses canonical keyword
 and recency ranking and skips the external vector query. Option-bearing
-receipts can report `retrieval.vector_fallback` as `pending_vector_index`,
-`vector_index_changed`, or `vector_index_unavailable`. Doctor and inspection
-health expose `vector_search_degraded` while the durable queue is nonempty.
+receipts can report `retrieval.vector_fallback` as
+`embedding_provider_unavailable`, `vector_index_unavailable`,
+`pending_vector_index`, `vector_index_changed` or `vector_index_incomplete`.
+When recalls are combined (a batch, or a namespace with `__shared__`) the
+field keeps the first of that list that any of them met; a token a client
+does not know ranks below all of these. From 0.22.0 the recalls without
+options report the same token where their surface allows: MCP batch search,
+the hooks' injected block and `hooks.log`, and one stderr line from
+`graymatter recall`. Batch JSON output from `graymatter recall` also
+includes `retrieval.vector_fallback` when search degrades. The root
+`Recall`, `RecallShared` and `RecallAll` return texts only. Their
+`WithOptions` variants carry the token. Doctor and inspection health
+expose `vector_search_degraded` while the durable queue is nonempty.
 After reconciliation, a backend that cannot prove complete eligible results
 can use the vectors stored on the canonical facts for revised namespaces.
 
-A native index can lose a file even after acknowledging delivery. Reopening
-checks canonical live embeddings in revised namespaces and queues any
-missing entries. If the native index is unreadable and the store has
-revision history or pending writes, writable recovery queues the live
-canonical embeddings before quarantining and rebuilding the derived index.
-Read-only opens and repairs that cannot proceed serve canonical recall in
-degraded mode. When a damaged index needs quarantine, open the store using
-its resolved absolute directory path. A symlink in that path or a Windows
-short-name alias can prevent quarantine. Recovery leaves a redirected index
-directory in place. A subsequent writable open can resume recovery.
+From 0.22.0 the native index lives only in memory. With an embedding
+provider, even a read-only open builds it from the vectors in `gray.db`,
+grouped by namespace and actual vector length. A query compares vectors of
+its own length and reports `vector_index_incomplete` when other lengths
+exist. The first writable open with an embedding provider copies each
+eligible fact's vector into a binary bucket in `gray.db`. A writable open
+using the native backend also retires `vectors/` and any
+`vectors.quarantine-*`, including in keyword-only mode. It renames them to
+`vectors.trash-*` and deletes them in the background without following links.
+If the build fails, recall serves canonical ranking and reports
+`vector_index_unavailable`. A custom `VectorBackend` keeps its own
+persistence.
 Keyword-only search remains supported without a vector capability.
 Concurrent confidence updates cannot mix eligibility with different receipt
 metadata. Once a query embedding exists, an overlapping alias edit that changes

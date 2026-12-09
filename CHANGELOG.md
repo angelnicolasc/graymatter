@@ -8,6 +8,27 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+A `gray.db` restored on its own now keeps semantic search. [Backup and restore guide](docs/backup-and-restore.md)
+
+### Fixed
+
+- **Restoring `gray.db` alone no longer loses semantic search** ([#152](https://github.com/angelnicolasc/graymatter/issues/152)). The native vector index is built in memory from `gray.db` when the store opens with an embedding provider, including in read-only mode. A copied `gray.db`, a store moved to another machine and an image from `Store.Backup` and `RestoreLineageBackup` all keep semantic search. Through 0.21.0, a missing `vectors/` could leave recall silently ranking by keywords and recency. Version 0.21.0 could repair missing vectors in namespaces with revisions.
+- **Facts with colliding index filenames stay searchable after reopening.** In the old chromem-go index, two fact IDs in the same namespace could map to the same filename. On reopening, the index could return only the last vector written to that file. The in-memory index uses each fact's full ID.
+- **Recall says when vector search degraded.** `vector_fallback` gains `embedding_provider_unavailable`, when the provider fails to embed the query, and `vector_index_incomplete`, when some vectors have another length than the query. An index error that recall used to swallow is reported as `vector_index_unavailable`. When recalls are combined, the most severe reason wins. MCP batch search reports it without confidence options too. The hooks add one line to the injected block and record it in `hooks.log`. `graymatter recall` warns on stderr. Batch JSON output also reports `retrieval.vector_fallback` when search degrades, even without confidence options.
+
+### Changed
+
+- **`vectors/` is retired.** Nothing reads it any more. The first writable open renames it to `vectors.trash-*` and deletes it in the background, together with any `vectors.quarantine-*` left by earlier versions. Exclude `vectors/`, `vectors.quarantine-*` and `vectors.trash-*` from backups of 0.22.0 stores.
+- **One-time move of the vectors into `gray.db`.** The first writable open with an embedding provider after upgrading copies each fact's vector into a binary bucket, so later opens do not decode every fact. On my Linux test machine this took about 9 seconds for 30,000 facts and 25 seconds for 100,000, and `gray.db` grew by about 4.2 KB per fact with 768-dimension vectors. A later writable open with an embedding provider resumes an interrupted migration. If free space runs low, migration stops before the next batch and the store reads the remaining vectors from JSON.
+- **`doctor --embeddings` asks the running daemon** instead of opening `gray.db` beside it. It reports the daemon's index in `vector-index-coverage`, including a skipped or stopped move, and names leftover `vectors*` entries in `legacy-vector-index`. Without a daemon it reads the store without building an index.
+- **Older daemons are named.** A daemon now advertises `native-vector-index-in-memory-v1`. When a client of this version meets a daemon without it, the CLI prints one line on stderr, an MCP session gets a notice in its instructions and `doctor` warns. Run `graymatter daemon stop` and the next command starts this version.
+
+### Upgrading from 0.21.0
+
+1. Stop every binary that could start a daemon for the data directory: MCP servers pinned to another version, Docker images, another installation. Then take a cold copy of the whole data directory, `vectors/` included. Going back to 0.21.0 needs it, because 0.22.0 retires `vectors/`.
+2. Install 0.22.0 and restart the MCP server and its clients. The first writable open with an embedding provider copies existing vectors into a binary bucket in `gray.db`.
+3. To roll back, stop every 0.22.0 binary, restore the pre-upgrade copy into a separate data directory, and run 0.21.0 on it. Going back in the same directory is not supported.
+
 ---
 
 ## [0.21.0] - 2026-11-19
@@ -39,7 +60,9 @@ See the [three-session memory study](https://github.com/angelnicolasc/graymatter
 
 ### Upgrading from 0.20.1
 
-1. If you run an earlier version, upgrade to 0.20.1 first. Close clients using the store, run `graymatter daemon stop` for the relevant data directory, and copy its closed `gray.db` to a separate location. Keep that copy for rollback.
+1. If you run an earlier version, upgrade to 0.20.1 first. Close clients using the store, run `graymatter daemon stop` for the relevant data directory, and copy the closed data directory, `vectors/` included, to a separate location. Keep that copy for rollback.
+
+   *Correction:* these notes first said to copy only `gray.db`. That preserves the facts but can lose semantic search. With the same embedding provider, a missing `vectors/` does not trigger a full rebuild in 0.20.1. In 0.21.0 the repair on open checks namespaces with a revision history ([#152](https://github.com/angelnicolasc/graymatter/issues/152)).
 2. Install 0.21.0, restart the MCP server and reconnect its clients. Existing launch commands use `full`. Add `--tools core` explicitly for citations and subject-based writes. Restart a daemon that asks for an update before using new operations.
 3. To roll back, stop the new clients and daemon. Remove any explicit `--tools` flag from the MCP launch command. Restore the pre-upgrade copy to a separate data directory and point 0.20.1 at it. Keep the upgraded store if you need to recover writes made after the backup.
 
