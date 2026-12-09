@@ -21,10 +21,7 @@ import (
 // readers hammer the lookup path, which is what Store.Put and the background
 // reconciler do to each other in production.
 func TestChromemVectorStore_ConcurrentEnsureCollection(t *testing.T) {
-	vs, err := newChromemVectorStore(t.TempDir())
-	if err != nil {
-		t.Fatalf("new chromem store: %v", err)
-	}
+	vs := newMemoryVectorStore()
 	t.Cleanup(func() { _ = vs.Close() })
 
 	const (
@@ -78,7 +75,7 @@ func TestChromemVectorStore_ConcurrentEnsureCollection(t *testing.T) {
 		t.Error(err)
 	}
 
-	if got := len(vs.collections); got != writers*perWriter {
+	if got := len(vs.groups); got != writers*perWriter {
 		t.Errorf("collections = %d, want %d", got, writers*perWriter)
 	}
 }
@@ -88,10 +85,7 @@ func TestChromemVectorStore_ConcurrentEnsureCollection(t *testing.T) {
 // calling EnsureCollection, so they raced with each other too — the exact
 // interleaving reached from Store.Put and the background reconciler.
 func TestChromemVectorStore_ConcurrentAddAndQuery(t *testing.T) {
-	vs, err := newChromemVectorStore(t.TempDir())
-	if err != nil {
-		t.Fatalf("new chromem store: %v", err)
-	}
+	vs := newMemoryVectorStore()
 	t.Cleanup(func() { _ = vs.Close() })
 
 	ctx := context.Background()

@@ -183,8 +183,8 @@ func TestDoctorD03D04_ReadOnlyStoreAndGraph(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := snapshotDoctorTree(t, dir)
-	if _, ok := before["vectors"]; !ok {
-		t.Fatal("vector fixture was not created")
+	if _, ok := before["vectors"]; ok {
+		t.Fatal("the store wrote a vectors directory; the native index lives in gray.db")
 	}
 	for i := 0; i < 2; i++ {
 		c := checkStore(dir)

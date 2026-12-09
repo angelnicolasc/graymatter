@@ -26,6 +26,8 @@ func (revisionVectorProvider) Embed(_ context.Context, text string) ([]float32, 
 func (revisionVectorProvider) Dimensions() int { return 2 }
 func (revisionVectorProvider) Name() string    { return "revision-vector-fixture" }
 
+var revisionVectorStores sync.Map
+
 type revisionVectorBackend struct {
 	*chromemVectorStore
 	beforeAdd   func(context.Context, string) error
@@ -66,10 +68,10 @@ func (b staleRevisionVectorBackend) QueryEligible(context.Context, string, []flo
 
 func openRevisionVectorStore(t *testing.T, dir string, indexed bool, beforeAdd func(context.Context, string) error, beforeQuery func()) (*Store, *revisionVectorBackend) {
 	t.Helper()
-	vectors, err := newChromemVectorStore(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The fixture stands in for an external backend that outlives the store,
+	// so a reopen of the same directory sees the same documents.
+	shared, _ := revisionVectorStores.LoadOrStore(dir, newMemoryVectorStore())
+	vectors := shared.(*chromemVectorStore)
 	backend := &revisionVectorBackend{chromemVectorStore: vectors, beforeAdd: beforeAdd, beforeQuery: beforeQuery}
 	s, err := Open(StoreConfig{
 		DataDir: dir, Embedder: revisionVectorProvider{}, VectorBackend: backend,

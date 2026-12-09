@@ -63,9 +63,17 @@ type StoreConfig struct {
 	DecayHalfLife time.Duration
 
 	// VectorBackend overrides the default chromem-go vector store.
-	// If nil, a persistent chromem-go instance is created under DataDir/vectors.
+	// If nil, the native index is built in memory from the embeddings stored
+	// in gray.db on every open, and never written to disk on its own.
 	// Use this to plug in Qdrant, Weaviate, pgvector, or any VectorStore impl.
 	VectorBackend VectorStore
+
+	// OnOpenProgress, if set, receives the progress of the long steps of Open
+	// (the one-time vector migration and the native index build). Returning
+	// an error stops Open at the next safe point, between two migration
+	// batches or between two facts of the build, and Open returns an error
+	// that wraps ErrOpenAborted. Committed migration batches stay.
+	OnOpenProgress func(OpenProgress) error
 
 	// MaxAsyncConsolidations bounds concurrent background consolidations.
 	// 0 is normalised to 2 by Open().
@@ -282,6 +290,13 @@ type Store struct {
 	cfg      StoreConfig
 	readOnly bool
 
+	// nativeVectors is set when the store uses the native index, which the
+	// single fact-row write path keeps in step through the binary vector
+	// bucket. nativeBuild and nativeMigration record what Open found.
+	nativeVectors   bool
+	nativeBuild     map[string]*nativeBuildStats
+	nativeMigration nativeMigrationReport
+
 	mu sync.RWMutex
 
 	// now reads the wall clock. It exists so tests can freeze time.
@@ -370,13 +385,39 @@ func Open(cfg StoreConfig) (*Store, error) {
 		}
 	}
 
-	// Use the caller-supplied vector backend, or default to chromem-go.
+	// Use the caller-supplied vector backend, or build the native index in
+	// memory from gray.db. A writable open first migrates whatever lacks a
+	// current binary vector mark.
 	vectors := cfg.VectorBackend
-	if vectors == nil {
-		vectors, err = openNativeVectors(cfg.DataDir, db, readOnly)
-		if err != nil {
+	native := vectors == nil
+	var nativeBuild map[string]*nativeBuildStats
+	var nativeMigration nativeMigrationReport
+	// A provider can learn its dimensions on the first request. Only the
+	// built-in keyword provider and a missing provider rule out vectors.
+	_, keywordOnly := cfg.Embedder.(*embedding.KeywordProvider)
+	skipIndex := native && (cfg.Embedder == nil || keywordOnly)
+	if skipIndex {
+		// Keep an empty backend for the store's normal write and close paths.
+		vectors = newMemoryVectorStore()
+	} else if native {
+		progress := openProgressFunc(cfg.OnOpenProgress)
+		if !readOnly {
+			nativeMigration, err = migrateNativeVectors(cfg.DataDir, db, progress)
+			if err != nil {
+				_ = db.Close()
+				return nil, err
+			}
+		}
+		index := newMemoryVectorStore()
+		nativeBuild, err = buildNativeIndex(db, index, progress)
+		switch {
+		case errors.Is(err, ErrOpenAborted):
 			_ = db.Close()
-			return nil, fmt.Errorf("open vector store: %w", err)
+			return nil, err
+		case err != nil:
+			vectors = unavailableVectorStore{cause: fmt.Errorf("native vector index unavailable: %w", err)}
+		default:
+			vectors = index
 		}
 	}
 
@@ -399,12 +440,16 @@ func Open(cfg StoreConfig) (*Store, error) {
 		shutdownCtx:    ctx,
 		shutdownCancel: cancel,
 		sema:           make(chan struct{}, cfg.MaxAsyncConsolidations),
+
+		nativeVectors:   native,
+		nativeBuild:     nativeBuild,
+		nativeMigration: nativeMigration,
 	}
 
 	_, vectorsUnavailable := vectors.(unavailableVectorStore)
 
 	// Hydrate known agent IDs so collections are ready.
-	if !readOnly {
+	if !readOnly && !skipIndex {
 		_ = s.loadAgents()
 	}
 
@@ -420,7 +465,7 @@ func Open(cfg StoreConfig) (*Store, error) {
 		// Drain any vector writes that did not complete on the previous run
 		// (crash between bbolt commit and vector upsert, or transient failures)
 		// - and, after a provider switch, the full re-index queued above.
-		if !vectorsUnavailable {
+		if !skipIndex && !vectorsUnavailable {
 			s.reconcileVectors()
 		}
 
@@ -438,7 +483,7 @@ func Open(cfg StoreConfig) (*Store, error) {
 		// Background reconcile loop: retries pending vectors on a cadence so the
 		// inconsistency window collapses to at most VectorReconcileInterval rather
 		// than "until next process restart". Disabled when the interval is 0.
-		if cfg.VectorReconcileInterval > 0 && !vectorsUnavailable {
+		if cfg.VectorReconcileInterval > 0 && !skipIndex && !vectorsUnavailable {
 			s.wg.Add(1)
 			go s.vectorReconcileLoop(cfg.VectorReconcileInterval)
 		}
@@ -625,11 +670,7 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 		if err != nil {
 			return err
 		}
-		data, err := f.marshal()
-		if err != nil {
-			return err
-		}
-		if err := b.Put([]byte(f.ID), data); err != nil {
+		if err := s.writeFactRowTx(tx, b, agentID, f); err != nil {
 			return err
 		}
 		if err := tx.Bucket(bucketAgents).Put([]byte(agentID), []byte("1")); err != nil {
@@ -732,7 +773,7 @@ func (s *Store) deleteFactTx(tx *bolt.Tx, agentID, factID string) error {
 			return err
 		}
 	}
-	if err := b.Delete([]byte(factID)); err != nil {
+	if err := s.deleteFactRowTx(tx, b, agentID, factID); err != nil {
 		return err
 	}
 	if s.cfg.CandidateRetrieval {
@@ -897,7 +938,7 @@ func (s *Store) touchRecallActivity(activity recallActivity) {
 			return nil
 		}
 		for _, f := range activity.facts {
-			if err := touchFactTx(tx, parent, f.AgentID, f.ID, f.AccessedAt, false); err != nil {
+			if err := s.touchFactTx(tx, parent, f.AgentID, f.ID, f.AccessedAt, false); err != nil {
 				return err
 			}
 		}
@@ -905,13 +946,13 @@ func (s *Store) touchRecallActivity(activity recallActivity) {
 		if len(activity.aliases) == 1 {
 			a := activity.aliases[0]
 			for _, id := range a.factIDs {
-				if err := touchFactTx(tx, parent, a.agentID, id, a.at, true); err != nil {
+				if err := s.touchFactTx(tx, parent, a.agentID, id, a.at, true); err != nil {
 					return err
 				}
 			}
 		}
 		for key, at := range aliases {
-			if err := touchFactTx(tx, parent, key.agentID, key.factID, at, true); err != nil {
+			if err := s.touchFactTx(tx, parent, key.agentID, key.factID, at, true); err != nil {
 				return err
 			}
 		}
@@ -919,7 +960,7 @@ func (s *Store) touchRecallActivity(activity recallActivity) {
 	})
 }
 
-func touchFactTx(tx *bolt.Tx, parent *bolt.Bucket, agentID, factID string, at time.Time, aliasOnly bool) error {
+func (s *Store) touchFactTx(tx *bolt.Tx, parent *bolt.Bucket, agentID, factID string, at time.Time, aliasOnly bool) error {
 	b := parent.Bucket([]byte(agentID))
 	if b == nil {
 		return nil
@@ -950,7 +991,7 @@ func touchFactTx(tx *bolt.Tx, parent *bolt.Bucket, agentID, factID string, at ti
 	if err != nil {
 		return nil
 	}
-	return b.Put(key, data)
+	return s.writeFactRowDataTx(tx, b, agentID, factID, current, data)
 }
 
 // UpdateFact persists an intentional full fact modification and maintains the
@@ -1047,10 +1088,6 @@ func (s *Store) persistFactTx(tx *bolt.Tx, b *bolt.Bucket, agentID string, f Fac
 			}
 		}
 	}
-	data, err := f.marshal()
-	if err != nil {
-		return err
-	}
 	raw := b.Get([]byte(f.ID))
 	revisions := tx.Bucket(bucketGraphRevisions)
 	tracked := revisions != nil && revisions.Get(graphSourceKey(agentID, f.ID)) != nil
@@ -1074,9 +1111,9 @@ func (s *Store) persistFactTx(tx *bolt.Tx, b *bolt.Bucket, agentID string, f Fac
 		if err := idxInvalidate(tx, agentID); err != nil {
 			return err
 		}
-		return b.Put([]byte(f.ID), data)
+		return s.writeFactRowTx(tx, b, agentID, f)
 	}
-	if err := b.Put([]byte(f.ID), data); err != nil {
+	if err := s.writeFactRowTx(tx, b, agentID, f); err != nil {
 		return err
 	}
 	if err := idxAddFact(tx, f, s.cfg.StemKeywords); err != nil {
@@ -1560,6 +1597,14 @@ func (s *Store) recordEmbedDimensions(dims int) {
 func (s *Store) addToVector(ctx context.Context, agentID string, f Fact) error {
 	if !f.Embeddable() {
 		return nil
+	}
+	if native, ok := s.vectors.(*chromemVectorStore); ok {
+		// The add runs after the fact's transaction, so a retirement or a
+		// delete can commit and remove the fact from the index in between.
+		// Re-check under the population lock that removals also take.
+		return native.addIfCurrent(ctx, agentID, f.ID, f.Embedding, func() (bool, error) {
+			return s.currentNativeVector(agentID, f.ID, f.Embedding)
+		})
 	}
 	metadata := map[string]string{
 		"agent_id":   agentID,

@@ -7,6 +7,7 @@ require (
 	github.com/oklog/ulid/v2 v2.1.0
 	github.com/philippgille/chromem-go v0.7.0
 	go.etcd.io/bbolt v1.3.11
+	golang.org/x/sys v0.34.0
 	golang.org/x/text v0.27.0
 )
 
@@ -17,5 +18,4 @@ require (
 	github.com/tidwall/pretty v1.2.1 // indirect
 	github.com/tidwall/sjson v1.2.5 // indirect
 	golang.org/x/sync v0.16.0 // indirect
-	golang.org/x/sys v0.34.0 // indirect
 )

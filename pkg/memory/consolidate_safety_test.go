@@ -68,16 +68,18 @@ func TestConsolidationSafetyAdversarialPairs(t *testing.T) {
 					if err != nil {
 						t.Fatalf("query stored vectors: %v", err)
 					}
-					indexed := make(map[string]string)
+					// The native index maps IDs to vectors. The checks above
+					// already cover the original content in each canonical row.
+					indexed := make(map[string]bool)
 					for _, result := range results {
-						indexed[result.ID] = result.Content
+						indexed[result.ID] = true
 					}
 					if len(indexed) != len(want) {
 						t.Errorf("vector index entries = %v, want exactly %d originals", indexed, len(want))
 					}
 					for _, f := range want {
-						if indexed[f.ID] != f.Text {
-							t.Errorf("vector index for %q = %q, want %q", f.ID, indexed[f.ID], f.Text)
+						if !indexed[f.ID] {
+							t.Errorf("vector index lost original %q (%q)", f.ID, f.Text)
 						}
 						id := consolidationSafetyEntityID(f.Text)
 						if graph.labels[id] != f.Text || graph.sources[id] != f.ID {

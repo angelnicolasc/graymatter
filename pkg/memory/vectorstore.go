@@ -3,9 +3,8 @@ package memory
 import (
 	"context"
 	"math"
-	"os"
-	"path/filepath"
 	"sort"
+	"strconv"
 	"sync"
 
 	chromem "github.com/philippgille/chromem-go"
@@ -19,8 +18,9 @@ type VectorResult struct {
 }
 
 // VectorStore is the pluggable vector search backend.
-// The default implementation wraps chromem-go (zero-infra, pure-Go, persistent).
-// Future implementations can wrap Qdrant, Weaviate, pgvector, etc.
+// The default implementation is an in-memory chromem-go index that the store
+// rebuilds from gray.db on every open; it never touches the disk itself.
+// Other implementations can wrap Qdrant, Weaviate, pgvector, etc.
 //
 // Implementations must be safe for concurrent use.
 type VectorStore interface {
@@ -53,6 +53,14 @@ type ExhaustiveVectorStore interface {
 	QueryExhaustive(ctx context.Context, collection string, embedding []float32, n int) (results []VectorResult, exhausted bool, err error)
 }
 
+// RemovableVectorStore optionally removes a document from every group of a
+// collection. The store calls it after a transaction that makes a fact
+// ineligible (retired, alias, deleted or without an embedding) commits, so the
+// index never keeps serving a fact the canonical row no longer allows.
+type RemovableVectorStore interface {
+	RemoveDocument(ctx context.Context, collection, id string) error
+}
+
 func orderedEligibleVectors(results []VectorResult, eligible map[string]bool) []VectorResult {
 	seen := make(map[string]VectorResult, len(results))
 	for _, r := range results {
@@ -76,113 +84,167 @@ func orderedEligibleVectors(results []VectorResult, eligible map[string]bool) []
 	return out
 }
 
-// chromemVectorStore wraps chromem-go to satisfy VectorStore.
+// chromemVectorStore is the native index: chromem-go collections that live
+// only in memory, one per namespace and real vector length. In memory chromem
+// keys documents by their full ID, so two facts can never share a document.
 //
-// collections is a plain map behind mu. The interface contract above promises
-// concurrent safety and the store delivers on it: Put calls addToVector
-// outside the store mutex, the daemon serves every RPC in its own goroutine,
-// and the background reconcile loop touches the same map. Without mu, two
-// agents writing at once hit "concurrent map read and map write", which is a
-// fatal error no recover() can catch — the daemon dies and takes every
-// client's memory with it.
+// A namespace can hold vectors of more than one length (a model change with
+// the same declared dimension, or facts written before and after a provider
+// switch). Each length gets its own group, a query searches the group of its
+// own length, and an upsert removes the ID from every other group of its
+// namespace, so a fact is never in two groups.
+//
+// groups is a plain map behind mu. The interface contract above promises
+// concurrent safety: Put calls addToVector outside any store lock, the daemon
+// serves every RPC in its own goroutine, and the background reconcile loop
+// touches the same map. Without mu, two agents writing at once hit
+// "concurrent map read and map write", a fatal error no recover() can catch.
 type chromemVectorStore struct {
-	db          *chromem.DB
-	readOnly    bool
-	mu          sync.Mutex
-	collections map[string]*chromem.Collection
-	// Native filtered exhaustion depends on Count and QueryEmbedding seeing
-	// one document population. Every vector upsert, including reconciliation,
-	// enters here; concurrent filtered queries share the read lock.
+	db     *chromem.DB
+	mu     sync.Mutex
+	groups map[string]map[int]*chromem.Collection
+	// Every population change (add, cross-group delete, removal) holds the
+	// write lock, and every query holds the read lock, so a query sees one
+	// document population. chromem reads len(c.documents) before taking its
+	// own lock in Delete, so the cross-group delete must run under this lock.
 	populationMu sync.RWMutex
 }
 
-// newChromemVectorStore opens or creates a persistent chromem-go DB at dataDir/vectors.
-func newChromemVectorStore(dataDir string) (*chromemVectorStore, error) {
-	vecDir := filepath.Join(dataDir, "vectors")
-	db, err := chromem.NewPersistentDB(vecDir, false)
-	if err != nil {
-		return nil, err
-	}
-	return &chromemVectorStore{
-		db:          db,
-		collections: make(map[string]*chromem.Collection),
-	}, nil
+// newMemoryVectorStore returns an empty native index.
+func newMemoryVectorStore() *chromemVectorStore {
+	return &chromemVectorStore{db: chromem.NewDB(), groups: make(map[string]map[int]*chromem.Collection)}
 }
 
-// Inspection can load an existing vector index but must never create a missing
-// directory or collection. Missing collections remain empty in memory.
-func newReadOnlyChromemVectorStore(dataDir string) (*chromemVectorStore, error) {
-	path := filepath.Join(dataDir, "vectors")
-	db := chromem.NewDB()
-	if _, err := os.Stat(path); err == nil {
-		var openErr error
-		db, openErr = chromem.NewPersistentDB(path, false)
-		if openErr != nil {
-			return nil, openErr
-		}
-	} else if !os.IsNotExist(err) {
-		return nil, err
-	}
-	return &chromemVectorStore{db: db, readOnly: true, collections: make(map[string]*chromem.Collection)}, nil
-}
-
+// EnsureCollection registers the namespace. Groups are created by writes.
 func (c *chromemVectorStore) EnsureCollection(name string) error {
-	_, err := c.collection(name)
-	return err
-}
-
-// collection returns the named collection, creating it on first use. The lock
-// is held across GetOrCreateCollection so two callers racing on a new
-// collection agree on which handle wins.
-func (c *chromemVectorStore) collection(name string) (*chromem.Collection, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if col, ok := c.collections[name]; ok {
-		return col, nil
+	if c.groups[name] == nil {
+		c.groups[name] = make(map[int]*chromem.Collection)
 	}
-	if c.readOnly {
-		col := c.db.GetCollection(name, nil)
-		if col == nil {
-			var err error
-			col, err = chromem.NewDB().GetOrCreateCollection(name, nil, nil)
-			if err != nil {
-				return nil, err
-			}
-		}
-		c.collections[name] = col
-		return col, nil
-	}
-	col, err := c.db.GetOrCreateCollection(name, nil, nil)
-	if err != nil {
-		return nil, err
-	}
-	c.collections[name] = col
-	return col, nil
+	return nil
 }
 
-func (c *chromemVectorStore) AddDocument(ctx context.Context, collection, id, content string, embedding []float32, metadata map[string]string) error {
-	if c.readOnly {
-		return ErrStoreReadOnly
+// group returns the collection for (namespace, length), creating it when
+// create is set. others lists the namespace's groups of every other length.
+func (c *chromemVectorStore) group(name string, length int, create bool) (col *chromem.Collection, others []*chromem.Collection, err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	g := c.groups[name]
+	if g == nil {
+		if !create {
+			return nil, nil, nil
+		}
+		g = make(map[int]*chromem.Collection)
+		c.groups[name] = g
 	}
-	col, err := c.collection(collection)
+	col = g[length]
+	if col == nil && create {
+		col, err = c.db.GetOrCreateCollection(name+"#"+strconv.Itoa(length), nil, nil)
+		if err != nil {
+			return nil, nil, err
+		}
+		g[length] = col
+	}
+	for l, other := range g {
+		if l != length {
+			others = append(others, other)
+		}
+	}
+	return col, others, nil
+}
+
+func (c *chromemVectorStore) allGroups(name string) []*chromem.Collection {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make([]*chromem.Collection, 0, len(c.groups[name]))
+	for _, col := range c.groups[name] {
+		out = append(out, col)
+	}
+	return out
+}
+
+// AddDocument keeps only the ID and the vector. Content and metadata are not
+// read by anything in the store; keeping them would only cost memory.
+func (c *chromemVectorStore) AddDocument(ctx context.Context, collection, id, _ string, embedding []float32, _ map[string]string) error {
+	c.populationMu.Lock()
+	defer c.populationMu.Unlock()
+	return c.addLocked(ctx, collection, id, embedding)
+}
+
+func (c *chromemVectorStore) addLocked(ctx context.Context, collection, id string, embedding []float32) error {
+	if len(embedding) == 0 {
+		return c.removeLocked(ctx, collection, id)
+	}
+	col, others, err := c.group(collection, len(embedding), true)
 	if err != nil {
 		return err
 	}
+	for _, other := range others {
+		if err := other.Delete(ctx, nil, nil, id); err != nil {
+			return err
+		}
+	}
+	vector := make([]float32, len(embedding))
+	copy(vector, embedding)
+	return col.AddDocument(ctx, chromem.Document{ID: id, Embedding: vector})
+}
+
+// addIfCurrent adds the document only if current confirms, under the same
+// population lock that removals take, that the fact is still eligible with
+// this exact vector. A removal that commits before the check is seen by it; one
+// that commits after runs after the add and removes it.
+func (c *chromemVectorStore) addIfCurrent(ctx context.Context, collection, id string, embedding []float32, current func() (bool, error)) error {
 	c.populationMu.Lock()
 	defer c.populationMu.Unlock()
-	return col.AddDocument(ctx, chromem.Document{
-		ID:        id,
-		Content:   content,
-		Metadata:  metadata,
-		Embedding: embedding,
-	})
+	ok, err := current()
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
+	return c.addLocked(ctx, collection, id, embedding)
+}
+
+// RemoveDocument deletes id from every group of the collection.
+func (c *chromemVectorStore) RemoveDocument(ctx context.Context, collection, id string) error {
+	c.populationMu.Lock()
+	defer c.populationMu.Unlock()
+	return c.removeLocked(ctx, collection, id)
+}
+
+func (c *chromemVectorStore) removeLocked(ctx context.Context, collection, id string) error {
+	for _, col := range c.allGroups(collection) {
+		if err := col.Delete(ctx, nil, nil, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// groupSizes reports, per vector length, how many documents the namespace has.
+func (c *chromemVectorStore) groupSizes(collection string) map[int]int {
+	c.populationMu.RLock()
+	defer c.populationMu.RUnlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make(map[int]int, len(c.groups[collection]))
+	for l, col := range c.groups[collection] {
+		if n := col.Count(); n > 0 {
+			out[l] = n
+		}
+	}
+	return out
 }
 
 func (c *chromemVectorStore) Query(ctx context.Context, collection string, embedding []float32, n int) ([]VectorResult, error) {
-	col := c.queryCollection(collection)
-	if col == nil {
-		return nil, nil
+	col, _, err := c.group(collection, len(embedding), false)
+	if err != nil || col == nil {
+		return nil, err
 	}
+	c.populationMu.RLock()
+	defer c.populationMu.RUnlock()
 	count := col.Count()
 	if count == 0 || n <= 0 {
 		return nil, nil
@@ -214,33 +276,14 @@ func (c *chromemVectorStore) Query(ctx context.Context, collection string, embed
 	}
 	results := make([]VectorResult, len(raw))
 	for i, r := range raw {
-		results[i] = VectorResult{
-			ID:         r.ID,
-			Content:    r.Content,
-			Similarity: r.Similarity,
-		}
+		results[i] = VectorResult{ID: r.ID, Similarity: r.Similarity}
 	}
 	return results, nil
 }
 
-// A query never repairs or creates derived data, even on a writable store.
-// Collections are created by writes; a missing collection is an empty index.
-func (c *chromemVectorStore) queryCollection(name string) *chromem.Collection {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if col := c.collections[name]; col != nil {
-		return col
-	}
-	col := c.db.GetCollection(name, nil)
-	if col != nil {
-		c.collections[name] = col
-	}
-	return col
-}
-
 // QueryEligible scans and orders the native population once, then intersects
-// canonical eligibility before truncation. Vector documents may outlive their
-// canonical facts; aliases, tombstones and orphan IDs cannot occupy the budget.
+// canonical eligibility before truncation. Aliases, tombstones and orphan IDs
+// cannot occupy the budget.
 func (c *chromemVectorStore) QueryEligible(ctx context.Context, collection string, embedding []float32, n int, eligible map[string]bool) ([]VectorResult, bool, error) {
 	return c.queryEligible(ctx, collection, embedding, n, eligible, nil)
 }
@@ -251,7 +294,10 @@ func (c *chromemVectorStore) queryEligible(ctx context.Context, collection strin
 	if err := ctx.Err(); err != nil {
 		return nil, false, err
 	}
-	col := c.queryCollection(collection)
+	col, _, err := c.group(collection, len(embedding), false)
+	if err != nil {
+		return nil, false, err
+	}
 	if col == nil {
 		return nil, true, nil
 	}
@@ -273,7 +319,7 @@ func (c *chromemVectorStore) queryEligible(ctx context.Context, collection strin
 	}
 	results := make([]VectorResult, 0, len(raw))
 	for _, r := range raw {
-		results = append(results, VectorResult{ID: r.ID, Content: r.Content, Similarity: r.Similarity})
+		results = append(results, VectorResult{ID: r.ID, Similarity: r.Similarity})
 	}
 	if err := validateConfidenceVectors(results); err != nil {
 		return nil, false, err
@@ -286,7 +332,4 @@ func (c *chromemVectorStore) queryEligible(ctx context.Context, collection strin
 	return results, exhausted, ctx.Err()
 }
 
-func (c *chromemVectorStore) Close() error {
-	// chromem-go does not require an explicit close; data is flushed on write.
-	return nil
-}
+func (c *chromemVectorStore) Close() error { return nil }
