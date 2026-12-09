@@ -373,20 +373,30 @@ func (s *Store) RecallForHooks(ctx context.Context, namespace, query string, top
 // RecallForHooksWithOptions lets transports preserve their existing bound
 // legacy policy (RPC binds zero; direct Store calls use its configured default).
 func (s *Store) RecallForHooksWithOptions(ctx context.Context, namespace, query string, topK int, options RecallOptions) ([]string, error) {
+	facts, _, err := s.RecallForHooksDetailed(ctx, namespace, query, topK, options)
+	return facts, err
+}
+
+// RecallForHooksDetailed is RecallForHooksWithOptions that also returns the
+// most severe vector degradation the recall met, as in
+// RetrievalMetadata.VectorFallback; empty when there was none.
+func (s *Store) RecallForHooksDetailed(ctx context.Context, namespace, query string, topK int, options RecallOptions) ([]string, string, error) {
 	policy, err := s.resolveRecallPolicy(options)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
+	var vectorFallback string
+	policy.vectorFallback = &vectorFallback
 	if topK < 0 {
 		topK = 0
 	}
 	fence, err := s.subjectReadFence(ctx, []string{namespace})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	result, _, activity, err := s.recallDetailedCollectWithPolicy(ctx, namespace, query, topK, policy, deferRecallActivity)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	present := make(map[string]bool)
 	subjects := make(map[string][]SubjectProjection)
@@ -413,7 +423,7 @@ func (s *Store) RecallForHooksWithOptions(ctx context.Context, namespace, query 
 		}
 		return ctx.Err()
 	}); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	for i, text := range result {
 		result[i] = text + subjectHookSuffix(subjects[text])
@@ -422,5 +432,5 @@ func (s *Store) RecallForHooksWithOptions(ctx context.Context, namespace, query 
 		}
 	}
 	s.touchRecallActivity(activity)
-	return result, nil
+	return result, vectorFallback, nil
 }

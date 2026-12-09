@@ -304,7 +304,7 @@ func (s *Server) Recall(req *RecallRequest, resp *RecallResponse) error {
 	defer s.touch()
 	if recaller, ok := s.backend.(ConfidenceRecaller); ok && s.hasConfidenceCapability(ConfidenceRecallV1) && !s.rawLegacyEmptyTopK(req.TopK) {
 		result, err := recaller.RecallWithOptions(context.Background(), req.AgentID, req.Query, req.TopK, legacyRecallOptions())
-		resp.Facts = result.Facts
+		resp.Facts, resp.VectorFallback = result.Facts, vectorFallbackOf(result.Retrieval)
 		return err
 	}
 	facts, err := s.backend.Recall(context.Background(), req.AgentID, req.Query, req.TopK)
@@ -320,7 +320,7 @@ func (s *Server) RecallShared(req *RecallSharedRequest, resp *RecallSharedRespon
 	defer s.touch()
 	if recaller, ok := s.backend.(ConfidenceRecaller); ok && s.hasConfidenceCapability(ConfidenceRecallV1) && !s.rawLegacyEmptyTopK(req.TopK) {
 		result, err := recaller.RecallWithOptions(context.Background(), memory.SharedAgentID, req.Query, req.TopK, legacyRecallOptions())
-		resp.Facts = result.Facts
+		resp.Facts, resp.VectorFallback = result.Facts, vectorFallbackOf(result.Retrieval)
 		return err
 	}
 	facts, err := s.backend.RecallShared(context.Background(), req.Query, req.TopK)
@@ -337,7 +337,7 @@ func (s *Server) RecallDetailed(req *RecallDetailedRequest, resp *RecallDetailed
 	defer s.touch()
 	if recaller, ok := s.backend.(ConfidenceRecaller); ok && s.hasConfidenceCapability(ConfidenceRecallV1) && !s.rawLegacyEmptyTopK(req.TopK) {
 		result, err := recaller.RecallWithOptions(context.Background(), req.AgentID, req.Query, req.TopK, legacyRecallOptions())
-		resp.Facts, resp.Feedback = result.Facts, result.Feedback
+		resp.Facts, resp.Feedback, resp.VectorFallback = result.Facts, result.Feedback, vectorFallbackOf(result.Retrieval)
 		return err
 	}
 	texts, feedback, err := s.backend.RecallDetailed(context.Background(), req.AgentID, req.Query, req.TopK)
@@ -365,7 +365,7 @@ func (s *Server) RecallAll(req *RecallAllRequest, resp *RecallAllResponse) error
 	defer s.touch()
 	if recaller, ok := s.backend.(ConfidenceRecaller); ok && s.hasConfidenceCapability(ConfidenceRecallV1) && !s.rawLegacyEmptyTopK(req.TopK) {
 		result, err := recaller.RecallAllWithOptions(context.Background(), req.AgentID, req.Query, req.TopK, legacyRecallOptions())
-		resp.Facts = result.Facts
+		resp.Facts, resp.VectorFallback = result.Facts, vectorFallbackOf(result.Retrieval)
 		return err
 	}
 	facts, err := s.backend.RecallAll(context.Background(), req.AgentID, req.Query, req.TopK)

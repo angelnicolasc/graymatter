@@ -235,6 +235,54 @@ func (r *reconnectingStore) RecallDetailed(ctx context.Context, agentID, query s
 	return texts, feedback, err
 }
 
+func (r *reconnectingStore) RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error) {
+	var texts []string
+	var feedback, fallback string
+	err := r.do(func(s cliStore) error {
+		var e error
+		if v, ok := s.(vectorFallbackRecaller); ok {
+			texts, feedback, fallback, e = v.RecallDetailedVectorFallback(ctx, agentID, query, topK)
+			return e
+		}
+		fallback = ""
+		texts, feedback, e = s.RecallDetailed(ctx, agentID, query, topK)
+		return e
+	})
+	return texts, feedback, fallback, err
+}
+
+func (r *reconnectingStore) RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error) {
+	var texts []string
+	var fallback string
+	err := r.do(func(s cliStore) error {
+		var e error
+		if v, ok := s.(vectorFallbackRecaller); ok {
+			texts, fallback, e = v.RecallSharedVectorFallback(ctx, query, topK)
+			return e
+		}
+		fallback = ""
+		texts, e = s.RecallShared(ctx, query, topK)
+		return e
+	})
+	return texts, fallback, err
+}
+
+func (r *reconnectingStore) RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error) {
+	var texts []string
+	var fallback string
+	err := r.do(func(s cliStore) error {
+		var e error
+		if v, ok := s.(vectorFallbackRecaller); ok {
+			texts, fallback, e = v.RecallAllVectorFallback(ctx, agentID, query, topK)
+			return e
+		}
+		fallback = ""
+		texts, e = s.RecallAll(ctx, agentID, query, topK)
+		return e
+	})
+	return texts, fallback, err
+}
+
 func (r *reconnectingStore) PutAlias(ctx context.Context, agentID, term string, equivalents []string) error {
 	return r.do(func(s cliStore) error {
 		return s.PutAlias(ctx, agentID, term, equivalents)

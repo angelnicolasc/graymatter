@@ -482,6 +482,14 @@ func (s *Server) RecallAllWithOptions(req *RecallWithOptionsRequest, resp *Recal
 
 // legacyRecallOptions pins legacy RPC semantics even after a future default
 // promotion. These options stay private to the compatibility endpoints.
+// vectorFallbackOf is the vector degradation recorded in retrieval metadata.
+func vectorFallbackOf(m *memory.RetrievalMetadata) string {
+	if m == nil {
+		return ""
+	}
+	return m.VectorFallback
+}
+
 func legacyRecallOptions() memory.RecallOptions {
 	zero := 0.0
 	return memory.RecallOptions{ConfidenceWeight: &zero}

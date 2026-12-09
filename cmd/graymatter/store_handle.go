@@ -325,6 +325,61 @@ func (d *directStore) RecallDetailed(ctx context.Context, agentID, query string,
 	return nil, "", fmt.Errorf("memory store does not expose RecallDetailed")
 }
 
+// RecallDetailedVectorFallback is RecallDetailed plus the vector degradation
+// of the recall; a store that cannot report it answers like RecallDetailed.
+func (d *directStore) RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error) {
+	rd, ok := d.store.(interface {
+		RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error)
+	})
+	if !ok {
+		facts, feedback, err := d.RecallDetailed(ctx, agentID, query, topK)
+		return facts, feedback, "", err
+	}
+	if topK <= 0 {
+		topK = d.mem.Config().TopK
+	}
+	return rd.RecallDetailedVectorFallback(ctx, agentID, query, topK)
+}
+
+// RecallSharedVectorFallback is RecallShared plus the vector degradation.
+func (d *directStore) RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error) {
+	rs, ok := d.store.(interface {
+		RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error)
+	})
+	if !ok {
+		facts, err := d.RecallShared(ctx, query, topK)
+		return facts, "", err
+	}
+	if topK > 0 {
+		return rs.RecallSharedVectorFallback(ctx, query, topK)
+	}
+	facts, fallback, err := rs.RecallSharedVectorFallback(ctx, query, d.mem.Config().TopK)
+	if err != nil {
+		return nil, "", fmt.Errorf("graymatter: recall shared: %w", err)
+	}
+	return facts, fallback, nil
+}
+
+// RecallAllVectorFallback is RecallAll plus the vector degradation of the two
+// namespaces.
+func (d *directStore) RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error) {
+	ra, ok := d.store.(interface {
+		RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error)
+	})
+	if !ok {
+		facts, err := d.RecallAll(ctx, agentID, query, topK)
+		return facts, "", err
+	}
+	if topK > 0 {
+		return ra.RecallAllVectorFallback(ctx, agentID, query, topK)
+	}
+	facts, fallback, err := ra.RecallAllVectorFallback(ctx, agentID, query, d.mem.Config().TopK)
+	if err != nil {
+		return nil, "", fmt.Errorf("graymatter: recall all: %w", err)
+	}
+	return facts, fallback, nil
+}
+
 // PutAlias writes an alias fact through the concrete store.
 func (d *directStore) PutAlias(ctx context.Context, agentID, term string, equivalents []string) error {
 	if pa, ok := d.store.(interface {

@@ -651,12 +651,24 @@ func (s *Server) handleMemorySearchBatch(ctx context.Context, agentID string, qu
 			out.ReviewNotices = memory.MergeReviewNotices(out.ReviewNotices, r.ReviewNotices)
 		}
 	}
+	// A batch with confidence options carries its retrieval metadata; one
+	// without carries it only when vector search degraded, so the signal is
+	// never lost. Its vector_fallback is the most severe of the queries.
+	fallback := ""
 	for _, r := range batch {
-		if confidenceMetadata && r.Retrieval != nil && (out.Retrieval == nil || r.Retrieval.VectorFallback != "") {
-			out.Retrieval = r.Retrieval
-			if r.Retrieval.VectorFallback != "" {
-				break
-			}
+		if r.Retrieval == nil {
+			continue
+		}
+		fallback = memory.MoreSevereVectorFallback(fallback, r.Retrieval.VectorFallback)
+		if out.Retrieval == nil {
+			retrieval := *r.Retrieval
+			out.Retrieval = &retrieval
+		}
+	}
+	if out.Retrieval != nil {
+		out.Retrieval.VectorFallback = fallback
+		if !confidenceMetadata && fallback == "" {
+			out.Retrieval = nil
 		}
 	}
 	for _, r := range batch {

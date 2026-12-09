@@ -61,6 +61,9 @@ type RecallRequest struct {
 // RecallResponse carries the recalled facts in ranked order.
 type RecallResponse struct {
 	Facts []string
+	// VectorFallback names a degraded vector search, as in
+	// memory.RetrievalMetadata. A daemon that predates it leaves it empty.
+	VectorFallback string `json:",omitempty"`
 }
 
 // RecallDetailedRequest is the wire form of Store.RecallDetailed: the Recall
@@ -74,8 +77,9 @@ type RecallDetailedRequest struct {
 // RecallDetailedResponse carries the recalled facts (identical to Recall's)
 // and the feedback block, empty when the match is strong.
 type RecallDetailedResponse struct {
-	Facts    []string
-	Feedback string
+	Facts          []string
+	Feedback       string
+	VectorFallback string `json:",omitempty"`
 }
 
 // PutAliasRequest is the wire form of the store's PutAlias: teach the
@@ -99,7 +103,8 @@ type RecallSharedRequest struct {
 
 // RecallSharedResponse carries the recalled shared facts in ranked order.
 type RecallSharedResponse struct {
-	Facts []string
+	Facts          []string
+	VectorFallback string `json:",omitempty"`
 }
 
 // RecallAllRequest is the wire form of Store.RecallAll (agent + shared
@@ -112,7 +117,8 @@ type RecallAllRequest struct {
 
 // RecallAllResponse carries the merged facts in ranked order.
 type RecallAllResponse struct {
-	Facts []string
+	Facts          []string
+	VectorFallback string `json:",omitempty"`
 }
 
 // RecallExplainRequest is the wire form of Store.RecallExplain: the same

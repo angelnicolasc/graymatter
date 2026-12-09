@@ -23,6 +23,39 @@ type blockedPacketBackend struct {
 	calls                      atomic.Int32
 }
 
+type lexicalSignalRPCBackend struct{ *memory.Store }
+
+func (*lexicalSignalRPCBackend) RecallForHooksDetailed(ctx context.Context, ns, query string, k int, _ memory.RecallOptions) ([]string, string, error) {
+	return (lexicalSignalStore{}).RecallForHooksDetailed(ctx, ns, query, k)
+}
+
+func TestLexicalHookTimedRPCCarriesVectorFallback(t *testing.T) {
+	dir := t.TempDir()
+	store, err := memory.Open(memory.StoreConfig{DataDir: dir, StrictWrite: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	server := rpc.NewServer(&lexicalSignalRPCBackend{store}, nil)
+	listener, cleanup, err := rpc.Listen(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	go func() { _ = server.Serve(listener) }()
+	defer server.Stop()
+	client, err := rpc.Dial(rpc.DialOptions{DataDir: dir, PingOnDial: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	remote := daemonStore{Client: &daemon.Client{Client: client}}
+	_, token, err := hookPacketRecall(context.Background(), remote, "agent", "dispatch", 32, true)
+	if err != nil || token != "pending_vector_index" {
+		t.Fatalf("shared hook RPC fallback = %q, err=%v", token, err)
+	}
+}
+
 func (b *blockedPacketBackend) Recall(context.Context, string, string, int) ([]string, error) {
 	b.calls.Add(1)
 	b.started.Do(func() { close(b.entered) })

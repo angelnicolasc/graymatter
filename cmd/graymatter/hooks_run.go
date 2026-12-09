@@ -481,9 +481,10 @@ func hookPromptRest(prompt, prefix string) (string, bool) {
 // failure that aborts the injection.
 var hookRecallBlock = func(store cliStore, agent, query string, agentTopK, sharedTopK int) (string, error) {
 	ctx := context.Background()
-	agentFacts, agentErr := hookRecallProjection(ctx, store, agent, query, agentTopK, false)
-	sharedFacts, sharedErr := hookRecallProjection(ctx, store, agent, query, sharedTopK, true)
-	withWarning := func(block string, err error) (string, error) {
+	agentFacts, agentFallback, agentErr := hookRecallProjectionDetailed(ctx, store, agent, query, agentTopK, false)
+	sharedFacts, sharedFallback, sharedErr := hookRecallProjectionDetailed(ctx, store, agent, query, sharedTopK, true)
+	withWarning := func(block, fallback string, err error) (string, error) {
+		block, err = hookVectorDegradation(block, fallback, err)
 		issueCtx, cancel := context.WithTimeout(ctx, time.Duration(userPromptHookTimeout-1)*time.Second)
 		defer cancel()
 		block, issuesErr := hookSubjectWarning(issueCtx, store, agent, block)
@@ -498,15 +499,30 @@ var hookRecallBlock = func(store cliStore, agent, query string, agentTopK, share
 		if block == "" {
 			return "", fmt.Errorf("recall agent: %w", agentErr)
 		}
-		return withWarning(block, fmt.Errorf("agent recall failed, injecting shared facts only: %w", agentErr))
+		return withWarning(block, sharedFallback, fmt.Errorf("agent recall failed, injecting shared facts only: %w", agentErr))
 	case sharedErr != nil:
 		block := renderMemoryBlock(agent, agentFacts, nil)
 		if block == "" {
 			return "", fmt.Errorf("recall shared: %w", sharedErr)
 		}
-		return withWarning(block, fmt.Errorf("shared recall failed, injecting agent facts only: %w", sharedErr))
+		return withWarning(block, agentFallback, fmt.Errorf("shared recall failed, injecting agent facts only: %w", sharedErr))
 	}
-	return withWarning(renderMemoryBlock(agent, agentFacts, sharedFacts), nil)
+	return withWarning(renderMemoryBlock(agent, agentFacts, sharedFacts), memory.MoreSevereVectorFallback(agentFallback, sharedFallback), nil)
+}
+
+// hookVectorDegradedLine closes a hook block whose recall met a degraded
+// vector search. %s is the vector_fallback token.
+const hookVectorDegradedLine = "_Semantic search was degraded (%s), so this context may be incomplete. `graymatter doctor --embeddings` explains why._"
+
+// hookVectorDegradation adds the degradation line to a non-empty block and the
+// matching receipt to its degrade error, which the caller writes to hooks.log
+// while injecting the block. An empty block stays empty: nothing is injected.
+func hookVectorDegradation(block, fallback string, degrade error) (string, error) {
+	if block == "" || fallback == "" {
+		return block, degrade
+	}
+	block += "\n" + fmt.Sprintf(hookVectorDegradedLine, fallback)
+	return block, errors.Join(degrade, fmt.Errorf("vector search degraded (%s)", fallback))
 }
 
 func hookSubjectWarning(ctx context.Context, store cliStore, agent, block string) (string, error) {
