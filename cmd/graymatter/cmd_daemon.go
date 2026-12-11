@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"os/signal"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -85,19 +87,24 @@ func daemonStatusCmd() *cobra.Command {
 func daemonStopCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "stop",
-		Short: "Stop the daemon serving this data directory",
+		Short: "Stop the daemon and wait for it to release the store and exit",
+		Long: `Request a graceful shutdown and wait for the daemon process to exit
+and the store lock to be released. For an older daemon that cannot identify
+its process, stop waits for its discovery file to disappear and the store
+lock to become available. A notice reports this level of verification.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			c, err := daemon.ConnectNoSpawn(dataDir)
+			ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt)
+			defer cancel()
+			stopped, err := daemon.Stop(ctx, dataDir, cmd.ErrOrStderr())
 			if err != nil {
+				return err
+			}
+			if !stopped {
 				fmt.Fprintf(cmd.OutOrStdout(), "daemon: not running (dir %s)\n", dataDir)
 				return nil
 			}
-			defer func() { _ = c.Close() }()
-			if err := c.Shutdown(); err != nil {
-				return fmt.Errorf("shutdown: %w", err)
-			}
 			if !quiet {
-				fmt.Fprintln(cmd.OutOrStdout(), "daemon: stopping")
+				fmt.Fprintln(cmd.OutOrStdout(), "daemon: stopped")
 			}
 			return nil
 		},

@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -127,6 +128,12 @@ type TokenSummaryResponse struct{ S harness.TokenUsageSummary }
 
 type ShutdownRequest struct{}
 type ShutdownResponse struct{}
+
+// ProcessID identifies the process serving this connection before shutdown.
+func (h *Host) ProcessID(_ *struct{}, pid *int) error {
+	*pid = os.Getpid()
+	return nil
+}
 
 // AgentSummary is one agent's row in a StoreOverview.
 type AgentSummary struct {

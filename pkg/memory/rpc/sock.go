@@ -24,6 +24,9 @@ import (
 // ones that can read this file can authenticate.
 const discoveryFile = "graymatter.addr"
 
+// ErrInvalidDiscovery identifies a malformed daemon discovery record.
+var ErrInvalidDiscovery = errors.New("rpc: invalid discovery record")
+
 // pidFile is the file in DataDir where the daemon writes its PID.
 // Used by `graymatter daemon status|stop` and stale-daemon reaping.
 const pidFile = "graymatter.pid"
@@ -72,7 +75,7 @@ func readDiscovery(dataDir string) (addr, token string, err error) {
 	lines := strings.SplitN(strings.TrimSpace(string(data)), "\n", 3)
 	addr = strings.TrimSpace(lines[0])
 	if addr == "" {
-		return "", "", fmt.Errorf("rpc: empty discovery file at %s", path)
+		return "", "", fmt.Errorf("%w: empty discovery file at %s", ErrInvalidDiscovery, path)
 	}
 	if len(lines) > 1 {
 		token = strings.TrimSpace(lines[1])
@@ -131,6 +134,6 @@ func parseAddr(addr string) (network, target string, err error) {
 	case strings.HasPrefix(addr, "tcp://"):
 		return "tcp", strings.TrimPrefix(addr, "tcp://"), nil
 	default:
-		return "", "", fmt.Errorf("rpc: unknown discovery address scheme: %q", addr)
+		return "", "", fmt.Errorf("%w: unknown discovery address scheme: %q", ErrInvalidDiscovery, addr)
 	}
 }
