@@ -34,6 +34,9 @@ const (
 // Config holds all GrayMatter configuration. All fields have sane defaults
 // via DefaultConfig(). Zero-value Config is not valid — always call DefaultConfig().
 type Config struct {
+	// OnOpenProgress observes store initialization. Return an error to stop
+	// at a transaction boundary. See memory.OpenProgress for phase details.
+	OnOpenProgress func(memory.OpenProgress) error
 	// MaxQuoteBytes bounds newly supplied literal citations. Zero uses 2048.
 	// Existing evidence is never truncated when this limit is reduced.
 	MaxQuoteBytes int

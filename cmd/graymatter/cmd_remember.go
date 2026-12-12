@@ -35,7 +35,7 @@ func rememberCmd() *cobra.Command {
 			if len(args) == 2 {
 				agentID = args[0]
 			}
-			store, err := openStore()
+			store, err := openCommandStore()
 			if err != nil {
 				return err
 			}

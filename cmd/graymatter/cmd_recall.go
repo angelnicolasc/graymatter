@@ -79,7 +79,7 @@ is a writer declaration, not automated verification.`,
 				return fmt.Errorf("a query is required (or pass --query one or more times)")
 			}
 			agentID, query := args[0], args[1]
-			store, err := openStore()
+			store, err := openCommandStore()
 			if err != nil {
 				return err
 			}
@@ -215,7 +215,7 @@ func runRecallBatch(cmd *cobra.Command, agentID string, queries []string, topK i
 	if len(settingsArg) > 0 {
 		settings = settingsArg[0]
 	}
-	store, err := openStore()
+	store, err := openCommandStore()
 	if err != nil {
 		return err
 	}

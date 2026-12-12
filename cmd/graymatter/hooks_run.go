@@ -22,6 +22,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn"
+	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/session"
 	"github.com/angelnicolasc/graymatter/pkg/memory"
 )
@@ -78,12 +79,15 @@ const (
 // timeNow is the process clock, a seam so latency paths are testable.
 var timeNow = time.Now
 
+var openHookEventStore = openHookStore
+
 // hookLatencyTargets documents the budgets each runner answers within; the
 // benchmark in benchmarks/hook_latency gates them.
 const (
-	hookUserPromptBudget = 150 * time.Millisecond
-	hookSessionEndBudget = 500 * time.Millisecond
-	hookPreCompactBudget = 200 * time.Millisecond
+	hookUserPromptBudget      = 150 * time.Millisecond
+	hookSessionEndBudget      = 500 * time.Millisecond
+	hookPreCompactBudget      = 200 * time.Millisecond
+	hookCheckpointOpenTimeout = 60 * time.Second
 )
 
 // Injection budgets per event and namespace. The two namespaces get separate
@@ -251,6 +255,36 @@ func runHookEventWithPolicySelected(event string, noCreate bool, policy string, 
 	elapsed := timeNow().Sub(start)
 
 	if err != nil {
+		var deferred *daemon.OpenDeferredError
+		if errors.As(err, &deferred) {
+			message := hookDeferredOpenMessage(deferred.State)
+			switch event {
+			case "pre-compact", "session-end":
+				hookLogAt(route, payload, event, elapsed, "skipped", "Checkpoint skipped ("+deferred.State.Phase+"). "+message)
+			default:
+				if event == "user-prompt" {
+					prompt := strings.TrimSpace(payload.Prompt)
+					_, project := hookPromptRest(prompt, hooksRememberPrefix)
+					_, shared := hookPromptRest(prompt, hooksRememberSharedPrefix)
+					if project || shared {
+						message = "The fact was not saved. " + message + " Retry the remember request afterward."
+					}
+				}
+				hookLogAt(route, payload, event, elapsed, "skipped", deferred.State.Phase+": "+message)
+				_ = json.NewEncoder(os.Stdout).Encode(struct {
+					Message string `json:"systemMessage"`
+				}{message})
+			}
+			return nil
+		}
+		if event == "pre-compact" && errors.Is(err, context.DeadlineExceeded) {
+			detail := "Checkpoint skipped after its opening deadline; phase unavailable."
+			if state, readErr := daemon.ReadOpenProgress(route.storeDir); readErr == nil && state.Live() {
+				detail = "Checkpoint skipped after its opening deadline (" + state.Phase + "). " + state.Description()
+			}
+			hookLogAt(route, payload, event, elapsed, "skipped", detail)
+			return nil
+		}
 		hookLogAt(route, payload, event, elapsed, "error", err.Error())
 		return nil // exit 0, stdout untouched
 	}
@@ -271,6 +305,30 @@ func runHookEventWithPolicySelected(event string, noCreate bool, policy string, 
 	}
 	hookLogAt(route, payload, event, elapsed, "ok", detail)
 	return nil
+}
+
+func hookDeferredOpenMessage(state daemon.OpenState) string {
+	if state.PID == 0 {
+		switch state.Phase {
+		case "migrating":
+			return "Memory store optimization is pending. Run `graymatter recall <agent-id> <query>` to finish it."
+		case "building":
+			return "Rebuilding the memory index from stored facts is pending. Run `graymatter recall <agent-id> <query>` to finish it."
+		case "reembedding":
+			return "Memory re-embedding is pending. Run `graymatter recall <agent-id> <query>` to continue."
+		}
+	}
+	switch state.Phase {
+	case "migrating":
+		return "GrayMatter is optimizing the memory store. Try again in a moment."
+	case "reembedding":
+		if state.Provider != "" {
+			return "GrayMatter is re-embedding the memory store with " + state.Provider + ". Try again in a moment."
+		}
+		return "GrayMatter is re-embedding the memory store. Try again in a moment."
+	default:
+		return state.Description()
+	}
 }
 
 // dispatchHook runs the event's handler and returns the text to inject.
@@ -349,7 +407,7 @@ func hookSessionStart(agent string, payload hookEventPayload) (string, error) {
 
 func hookSessionStartAt(route runtimeContext, payload hookEventPayload) (string, error) {
 	start := timeNow()
-	store, err := openStoreAt(route.storeDir)
+	store, err := openHookEventStore(context.Background(), route.storeDir, false)
 	if err != nil {
 		return "", fmt.Errorf("open store: %w", err)
 	}
@@ -391,7 +449,7 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 		if rest == "" {
 			return "", fmt.Errorf("remember shared: with no text")
 		}
-		store, err := openStoreAt(route.storeDir)
+		store, err := openHookEventStore(context.Background(), route.storeDir, false)
 		if err != nil {
 			return "", fmt.Errorf("open store: %w", err)
 		}
@@ -407,7 +465,7 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 		if rest == "" {
 			return "", fmt.Errorf("remember: with no text")
 		}
-		store, err := openStoreAt(route.storeDir)
+		store, err := openHookEventStore(context.Background(), route.storeDir, false)
 		if err != nil {
 			return "", fmt.Errorf("open store: %w", err)
 		}
@@ -420,7 +478,7 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 
 	start := timeNow()
 	selectionDeadline := time.Now().Add(time.Duration(userPromptHookTimeout-1) * time.Second)
-	store, err := openStoreAt(route.storeDir)
+	store, err := openHookEventStore(context.Background(), route.storeDir, false)
 	if err != nil {
 		return "", fmt.Errorf("open store: %w", err)
 	}
@@ -539,19 +597,23 @@ func hookSubjectWarning(ctx context.Context, store cliStore, agent, block string
 	return block, nil
 }
 
-// hookCheckpoint is the pre-compact runner: one deterministic checkpoint, no
-// LLM, well inside the 200 ms budget.
+// hookCheckpoint saves one deterministic checkpoint after the store opens.
 func hookCheckpoint(agent string, payload hookEventPayload, event string) (string, error) {
 	return hookCheckpointAt(runtimeContext{storeDir: dataDir, agentID: agent}, payload, event)
 }
 
 func hookCheckpointAt(route runtimeContext, payload hookEventPayload, event string) (string, error) {
-	store, err := openStoreAt(route.storeDir)
+	ctx, cancel := context.WithTimeout(context.Background(), hookCheckpointOpenTimeout)
+	defer cancel()
+	store, err := openHookEventStore(ctx, route.storeDir, true)
 	if err != nil {
 		return "", fmt.Errorf("open store: %w", err)
 	}
 	defer func() { _ = store.Close() }()
 
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	_, err = store.CheckpointSave(sessionCheckpointFor(route.agentID, payload, event))
 	if err != nil {
 		return "", fmt.Errorf("checkpoint save: %w", err)
@@ -568,7 +630,7 @@ func hookSessionEnd(agent string, payload hookEventPayload) (string, error) {
 }
 
 func hookSessionEndAt(route runtimeContext, payload hookEventPayload) (string, error) {
-	store, err := openStoreAt(route.storeDir)
+	store, err := openHookEventStore(context.Background(), route.storeDir, false)
 	if err != nil {
 		return "", fmt.Errorf("open store: %w", err)
 	}
@@ -584,15 +646,19 @@ func hookSessionEndAt(route runtimeContext, payload hookEventPayload) (string, e
 	if err != nil {
 		return "", fmt.Errorf("resolve own binary: %w", err)
 	}
-	cmd := exec.Command(exe, "consolidate", route.agentID, "--dir", route.storeDir)
-	cmd.SysProcAttr = detachSysProcAttr()
-	cmd.Stdout = nil
-	cmd.Stderr = nil
+	cmd := hookConsolidateCommand(exe, route)
 	if err := cmd.Start(); err != nil {
 		return "", fmt.Errorf("spawn consolidate: %w", err)
 	}
 	_ = cmd.Process.Release() // detach fully: no zombie, no wait
 	return "", nil
+}
+
+func hookConsolidateCommand(exe string, route runtimeContext) *exec.Cmd {
+	cmd := exec.Command(exe, "consolidate", route.agentID, "--dir", route.storeDir)
+	cmd.Env = append(os.Environ(), "GRAYMATTER_HOOK_CHILD=1")
+	cmd.SysProcAttr = detachSysProcAttr()
+	return cmd
 }
 
 // sessionCheckpointFor builds the checkpoint both hook events save. Deterministic:

@@ -135,6 +135,9 @@ var (
 // in-process, and a "reconnect" would re-open bbolt while the first handle is
 // still live, which the single-writer lock would refuse.
 func openStore() (cliStore, error) {
+	if intent := initialIntent(false); intent.ExplicitFamily != "" {
+		return openWithIntent(context.Background(), dataDir, intent, false)
+	}
 	if noDaemon || os.Getenv("GRAYMATTER_NO_DAEMON") == "1" {
 		return openDirectStore()
 	}
@@ -149,22 +152,7 @@ func openStore() (cliStore, error) {
 // openStore, reconnects cannot pick up a later change to the CLI's global
 // dataDir or process working directory.
 func openStoreAt(dir string) (cliStore, error) {
-	if noDaemon || os.Getenv("GRAYMATTER_NO_DAEMON") == "1" {
-		return openDirectStoreAt(dir)
-	}
-	connect := func() (cliStore, error) {
-		client, err := daemon.Connect(dir)
-		if err != nil {
-			return nil, err
-		}
-		warnOlderDaemon(client)
-		return daemonStore{Client: client}, nil
-	}
-	initial, err := connect()
-	if err != nil {
-		return nil, err
-	}
-	return newReconnectingStoreAt(initial, connect), nil
+	return openWithIntent(context.Background(), dir, initialIntent(false), false)
 }
 
 // --- direct (in-process) implementation --------------------------------------
@@ -181,11 +169,24 @@ func openDirectStore() (*directStore, error) {
 }
 
 func openDirectStoreAt(dir string) (*directStore, error) {
+	return openDirectWithIntent(context.Background(), dir, initialIntent(false), false)
+}
+
+func openDirectWithIntent(ctx context.Context, dir string, intent daemon.OpenIntent, hook bool) (*directStore, error) {
+	if err := daemon.WaitForOpen(ctx, dir, intent); err != nil {
+		return nil, err
+	}
 	cfg := graymatter.DefaultConfig()
 	cfg.DataDir = dir
+	opening := newDirectOpening(ctx, dir, intent, hook)
+	cfg.OnOpenProgress = opening.progress
 	mem, err := graymatter.NewWithConfig(cfg)
 	if err != nil {
 		return nil, err
+	}
+	if err := opening.owner.Ready(); err != nil {
+		_ = mem.Close()
+		return nil, fmt.Errorf("publish store readiness: %w", err)
 	}
 	store := mem.Advanced()
 	if store == nil {

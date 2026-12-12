@@ -1,6 +1,6 @@
 //go:build windows
 
-package harness
+package procidentity
 
 import (
 	"fmt"
@@ -9,22 +9,30 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func processStartTime(pid int) (int64, error) {
-	processID, err := windowsProcessID(pid)
+func Inspect(pid int) (Info, error) {
+	processID, err := WindowsPID(pid)
 	if err != nil {
-		return 0, err
+		return Info{}, err
 	}
-	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, processID)
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, processID)
 	if err != nil {
-		return 0, fmt.Errorf("open process %d: %w", pid, err)
+		return Info{}, fmt.Errorf("open process %d: %w", pid, err)
 	}
 	defer func() { _ = windows.CloseHandle(h) }()
-	return processStartTimeFromHandle(pid, h, windows.GetProcessTimes)
+	started, err := StartedFromHandle(pid, h, windows.GetProcessTimes)
+	if err != nil {
+		return Info{}, err
+	}
+	status, err := windows.WaitForSingleObject(h, 0)
+	if err != nil {
+		return Info{}, err
+	}
+	return Info{Started: started, Live: status == uint32(windows.WAIT_TIMEOUT)}, nil
 }
 
-type getProcessTimesFunc func(windows.Handle, *windows.Filetime, *windows.Filetime, *windows.Filetime, *windows.Filetime) error
+type GetProcessTimesFunc func(windows.Handle, *windows.Filetime, *windows.Filetime, *windows.Filetime, *windows.Filetime) error
 
-func processStartTimeFromHandle(pid int, h windows.Handle, getTimes getProcessTimesFunc) (int64, error) {
+func StartedFromHandle(pid int, h windows.Handle, getTimes GetProcessTimesFunc) (int64, error) {
 	var created, exited, kernel, user windows.Filetime
 	if err := getTimes(h, &created, &exited, &kernel, &user); err != nil {
 		return 0, fmt.Errorf("get process %d times: %w", pid, err)
@@ -40,7 +48,7 @@ func processStartTimeFromHandle(pid int, h windows.Handle, getTimes getProcessTi
 	return started, nil
 }
 
-func windowsProcessID(pid int) (uint32, error) {
+func WindowsPID(pid int) (uint32, error) {
 	if pid <= 0 {
 		return 0, fmt.Errorf("invalid PID %d", pid)
 	}

@@ -51,6 +51,12 @@ type statusDirectReader struct {
 func (d *statusDirectReader) Close() error { return d.db.Close() }
 
 func openStatusReader() (statusReader, string, error) {
+	if client := existingDiagnosticsDaemon(dataDir); client != nil {
+		return client, "via daemon", nil
+	}
+	if progress := openingDiagnostic(dataDir); progress != nil {
+		return nil, "in-process", progress
+	}
 	info, err := os.Stat(filepath.Join(dataDir, "gray.db"))
 	if os.IsNotExist(err) {
 		return nil, "in-process", errDoctorNoDatabase
@@ -60,9 +66,6 @@ func openStatusReader() (statusReader, string, error) {
 	}
 	if !info.Mode().IsRegular() {
 		return nil, "in-process", fmt.Errorf("gray.db is not a regular file (%s)", info.Mode())
-	}
-	if client := existingDiagnosticsDaemon(dataDir); client != nil {
-		return client, "via daemon", nil
 	}
 	store, err := openDiagnosticMemory(dataDir)
 	if err != nil {

@@ -2,8 +2,6 @@ package harness
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +17,7 @@ import (
 	"github.com/oklog/ulid/v2"
 	bolt "go.etcd.io/bbolt"
 
+	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/procidentity"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/session"
 	"github.com/angelnicolasc/graymatter/internal/anthropicclient"
 )
@@ -27,9 +26,9 @@ var bucketHarness = []byte("harness_sessions")
 
 const processStartUnavailable int64 = -1
 
-func processIdentityToken(bootID string, start uint64) int64 {
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d", bootID, start)))
-	return int64(binary.BigEndian.Uint64(sum[:8]) >> 1)
+func processStartTime(pid int) (int64, error) {
+	info, err := procidentity.Inspect(pid)
+	return info.Started, err
 }
 
 // HarnessSession is the canonical run-metadata record persisted in the

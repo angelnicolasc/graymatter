@@ -18,7 +18,7 @@ type reportingStore interface {
 // openReportingStore selects the owner before opening a dedicated daemon connection.
 func openReportingStore(ctx context.Context) (reportingStore, error) {
 	return selectReportingStore(ctx, dataDir, noDaemon, os.Getenv("GRAYMATTER_NO_DAEMON"), func(dir string) (reportingStore, error) {
-		return openDirectStoreAt(dir)
+		return openDirectWithIntent(ctx, dir, initialIntent(true), false)
 	})
 }
 
@@ -48,7 +48,7 @@ func (d daemonReportingStore) Close() error { return nil }
 func (d daemonReportingStore) ConsolidateWithReport(ctx context.Context, agentID string) (memory.ConsolidationReport, error) {
 	ctx, cancel := rpc.ConsolidationContext(ctx)
 	defer cancel()
-	client, err := daemon.ConnectContext(ctx, d.dir)
+	client, err := daemon.ConnectContextWithIntent(ctx, d.dir, initialIntent(true))
 	if err != nil {
 		return memory.ConsolidationReport{}, err
 	}

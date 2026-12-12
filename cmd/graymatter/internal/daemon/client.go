@@ -32,113 +32,43 @@ const hostCallTimeout = 30 * time.Second
 // disks — so this is generous headroom, not expected latency.
 const connectBudget = 10 * time.Second
 
-// Connect dials the daemon for dataDir, starting one if none is running.
-//
-// The spawn race is benign by construction: any number of clients may spawn
-// daemons concurrently, but only the bbolt lock winner survives to write the
-// discovery file; every loser exits and every client converges on the winner
-// through the retry loop.
+// Connect dials the daemon for dataDir, starting it when appropriate.
 func Connect(dataDir string) (*Client, error) {
-	return connect(dataDir, true)
+	return ConnectWithIntent(context.Background(), dataDir, OpenIntent{})
 }
 
-// ConnectContext obtains a dedicated connection for a reporting operation. All
-// network phases and retries share the caller's remaining budget.
+// ConnectWithIntent opens a shared RPC connection with an explicit initial intent.
+func ConnectWithIntent(ctx context.Context, dir string, intent OpenIntent) (*Client, error) {
+	return connectOpening(ctx, dir, intent, false)
+}
+
+// ConnectContext obtains a dedicated connection for a reporting operation.
 func ConnectContext(ctx context.Context, dataDir string) (*Client, error) {
-	ctx, cancel := context.WithTimeout(ctx, connectBudget)
-	defer cancel()
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	absDir, err := filepath.Abs(dataDir)
+	return ConnectContextWithIntent(ctx, dataDir, OpenIntent{})
+}
+func ConnectContextWithIntent(ctx context.Context, dir string, intent OpenIntent) (*Client, error) {
+	return connectOpening(ctx, dir, intent, true)
+}
+func connectOpening(ctx context.Context, dir string, intent OpenIntent, dedicated bool) (*Client, error) {
+	w, err := newOpenWait(dir, openConnect, intent, dedicated)
 	if err != nil {
-		return nil, fmt.Errorf("daemon: resolve data dir: %w", err)
-	}
-	dial := func() (*Client, error) {
-		c, err := rpc.DialContext(ctx, rpc.DialOptions{DataDir: absDir, PingOnDial: true})
-		if err != nil {
-			return nil, err
-		}
-		if err := ctx.Err(); err != nil {
-			_ = c.Close()
-			return nil, err
-		}
-		return &Client{Client: c, dataDir: absDir}, nil
-	}
-	if c, err := dial(); err == nil {
-		return c, nil
-	}
-	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := spawnDaemonContext(ctx, absDir); err != nil {
-		return nil, fmt.Errorf("daemon not running and auto-start failed: %w", err)
-	}
-	for delay := 25 * time.Millisecond; ; {
-		timer := time.NewTimer(delay)
-		select {
-		case <-timer.C:
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, ctx.Err()
-		}
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		if c, err := dial(); err == nil {
-			return c, nil
-		}
-		delay = min(delay*8/5, 400*time.Millisecond)
-	}
+	c, _, err := w.run(ctx)
+	return c, err
 }
 
-// ConnectNoSpawn dials the daemon for dataDir but never starts one. For
-// `daemon status` / `daemon stop`, where spawning would defeat the point.
+// ConnectNoSpawn only tries the published RPC endpoint.
 func ConnectNoSpawn(dataDir string) (*Client, error) {
-	return connect(dataDir, false)
-}
-
-func connect(dataDir string, allowSpawn bool) (*Client, error) {
 	absDir, err := filepath.Abs(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("daemon: resolve data dir: %w", err)
 	}
-
-	dial := func() (*rpc.Client, error) {
-		return rpc.Dial(rpc.DialOptions{DataDir: absDir, PingOnDial: true})
-	}
-
-	// Fast path: daemon already up.
-	if c, err := dial(); err == nil {
-		return &Client{Client: c, dataDir: absDir}, nil
-	} else if !allowSpawn {
+	c, err := rpc.Dial(rpc.DialOptions{DataDir: absDir, PingOnDial: true})
+	if err != nil {
 		return nil, fmt.Errorf("daemon not reachable at %s: %w", absDir, err)
 	}
-
-	if err := spawnDaemon(absDir); err != nil {
-		return nil, fmt.Errorf("daemon not running and auto-start failed: %w", err)
-	}
-
-	// Retry with backoff while the daemon cold-starts (or a racing winner
-	// finishes writing its discovery file).
-	deadline := time.Now().Add(connectBudget)
-	wait := 25 * time.Millisecond
-	var lastErr error
-	for time.Now().Before(deadline) {
-		time.Sleep(wait)
-		if wait < 400*time.Millisecond {
-			wait = wait * 8 / 5
-		}
-		c, err := dial()
-		if err == nil {
-			return &Client{Client: c, dataDir: absDir}, nil
-		}
-		lastErr = err
-	}
-
-	return nil, fmt.Errorf(
-		"daemon did not come up within %s: %w%s\nhint: another process may hold %s open (a Go program embedding the graymatter library?); `graymatter doctor` can diagnose this",
-		connectBudget, lastErr, daemonLogTail(absDir), filepath.Join(absDir, "gray.db"))
+	return &Client{Client: c, dataDir: absDir}, nil
 }
 
 // DataDir returns the absolute data directory this client is bound to.
@@ -149,12 +79,7 @@ func (c *Client) DataDir() string { return c.dataDir }
 // binary instead of the test runner.
 var resolveExecutable = os.Executable
 
-// spawnDaemon launches `graymatter daemon run` detached, with stdout/stderr
-// appended to <dataDir>/daemon.log.
-func spawnDaemon(absDir string) error {
-	return spawnDaemonContext(context.Background(), absDir)
-}
-
+// spawnDaemonContext launches an independent daemon and reaps it when it exits.
 func spawnDaemonContext(ctx context.Context, absDir string) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -189,9 +114,8 @@ func spawnDaemonContext(ctx context.Context, absDir string) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start %s daemon run: %w", exe, err)
 	}
-	// Detach fully: the daemon outlives us and we must not leave a zombie
-	// behind when it exits first.
-	return cmd.Process.Release()
+	go func() { _ = cmd.Wait() }()
+	return nil
 }
 
 // daemonLogTail returns the last few lines of daemon.log formatted for

@@ -35,6 +35,13 @@ Starting with **v0.1.0**, GrayMatter follows a best-effort compatibility policy 
 | `DefaultConfig() Config` | |
 | `EmbeddingMode` type and constants | |
 
+The optional `Config.OnOpenProgress` callback receives `memory.OpenProgress`.
+The struct and its set of phases are extensible. Use named fields and
+treat unfamiliar phases as progress. A callback error stops opening at a
+safe boundary. A writable open that fails reports the original error in a
+final notification before releasing the database lock. Returning an error
+from that notification cannot resume the open.
+
 The provider base URL fields are additive. Initialize `Config` with named fields
 or start from `DefaultConfig`. Positional struct literals require every field.
 Provider URL configuration adds no required method to `ConsolidateConfig`,

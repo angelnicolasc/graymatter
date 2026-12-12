@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -76,6 +77,10 @@ func runDoctorEmbeddings(cmd *cobra.Command) error {
 		ctx = context.Background()
 	}
 	rep, err := readEmbeddingsReport(ctx, dataDir)
+	var opening *daemon.OpenDeferredError
+	if errors.As(err, &opening) {
+		return printOpening(cmd, opening)
+	}
 	if err != nil {
 		return err
 	}
@@ -99,6 +104,9 @@ func readEmbeddingsReport(ctx context.Context, dir string) (embeddingsReport, er
 			return embeddingsReport{}, fmt.Errorf("read embedding health from the daemon: %w", err)
 		}
 		return embeddingsReportFromHealth(h, "daemon", legacyVectorEntries(dir)), nil
+	}
+	if progress := openingDiagnostic(dir); progress != nil {
+		return embeddingsReport{}, progress
 	}
 	store, err := openEmbeddingsDiagnosticStore(dir)
 	if err != nil {

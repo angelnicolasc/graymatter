@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	bolt "go.etcd.io/bbolt"
 )
@@ -33,16 +34,31 @@ func (unavailableVectorStore) Close() error                    { return nil }
 // OpenProgress reports a long step of Open to StoreConfig.OnOpenProgress.
 // It is a struct so later fields do not change the callback's signature.
 type OpenProgress struct {
-	// Phase is "migrating" or "building" for the native index. The set is
-	// open: callers must treat an unknown phase as progress without a notice.
+	// Phase identifies the current operation. Callers must allow new phases.
+	// A failed writable open reports "failed" before releasing the database.
 	Phase string
 	// Done and Total count the step in progress. During "migrating", Total is
 	// what this open has to migrate.
 	Done, Total int
+	// Visited tracks queue entries processed locally when only a subset
+	// of them contribute to the conversion total.
+	Visited int
 	// Resumed is set when the migration finds facts already migrated: it
 	// continues an earlier one that was cut, failed, or met rows written by an
 	// older binary.
 	Resumed bool
+	// Provider names the embedding provider during re-embedding.
+	Provider string
+	// Deadline bounds the current provider call. Zero means no call is active.
+	Deadline time.Time
+	// Scanning distinguishes preliminary work from a fixed conversion total.
+	Scanning bool
+	// Adopted is true once the provider change is durable.
+	Adopted bool
+	// JSONFallback signals a build that must decode unmigrated fact rows.
+	JSONFallback bool
+	// Err is the original error on a final "failed" notification.
+	Err error
 }
 
 // ErrOpenAborted wraps the error OnOpenProgress returned to stop Open.
@@ -109,11 +125,18 @@ func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc
 	missing := map[string]int{}
 	marked := 0
 	dims := 0
+	scanned := 0
 	if err := db.View(func(tx *bolt.Tx) error {
 		if meta := tx.Bucket(bucketMeta); meta != nil {
 			dims = parseStoredDims(meta.Get([]byte("embed_dims")))
 		}
 		return forEachFactRow(tx, func(ns, id, raw []byte, _, mark *bolt.Bucket) error {
+			scanned++
+			if scanned%1000 == 0 {
+				if err := progress.report(OpenProgress{Phase: "building", Scanning: true, Done: scanned}); err != nil {
+					return err
+				}
+			}
 			var m []byte
 			if mark != nil {
 				m = mark.Get(id)
@@ -127,6 +150,9 @@ func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc
 			return nil
 		})
 	}); err != nil {
+		if errors.Is(err, ErrOpenAborted) {
+			return rep, err
+		}
 		rep.Skipped, rep.Err = "error", err
 		return rep, nil
 	}
@@ -386,7 +412,7 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 			}
 			st.Facts++
 			done++
-			if done%10000 == 0 {
+			if done%1000 == 0 {
 				if err := progress.report(OpenProgress{Phase: "building", Done: done, Total: total}); err != nil {
 					return err
 				}

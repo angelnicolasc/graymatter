@@ -101,7 +101,7 @@ func checkpointSaveCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentID := args[0]
-			store, err := openStore()
+			store, err := openCommandStore()
 			if err != nil {
 				return err
 			}

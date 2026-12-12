@@ -47,7 +47,7 @@ func unpinCmd() *cobra.Command {
 
 func runPin(pinned bool, args []string) error {
 	agentID, text := args[0], args[1]
-	store, err := openStore()
+	store, err := openCommandStore()
 	if err != nil {
 		return err
 	}

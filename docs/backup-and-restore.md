@@ -137,6 +137,28 @@ resume the migration. While the daemon that tried the move is running,
 `graymatter doctor --embeddings` reports it, with how much space it needs
 and how much is free.
 
+### While the store is opening
+
+Use `graymatter status`, `graymatter daemon status` or
+`graymatter doctor --embeddings` to check progress. After one second the
+CLI prints an optimization or re-embedding notice on standard error. A
+command waiting for the daemon can be interrupted without stopping the
+daemon. With `--no-daemon`, interrupting the command also stops the work.
+
+During optimization, `graymatter daemon stop` waits for the daemon to
+start listening and then requests shutdown. During a change of embedding
+provider, it requests cancellation. Before the change takes effect the
+previous provider stays in place. After that point, a call in progress
+can finish and the remaining work pauses. To resume, run a command such
+as `graymatter recall my-project "project goals"` in the same data directory.
+If you manage the daemon as a service, disable automatic restarts before
+stopping it.
+
+MCP can initialize while the store opens. Memory tools wait for the
+store. During a long migration or re-embedding, a session hook may skip
+context. If a hook reports that it could not save a fact, send it again
+after the store opens. Hooks do not queue those writes.
+
 To go back, restore the copy you took before upgrading into a separate
 directory and run it with its original release. Opening an upgraded store
 in place with an older binary is an untested, unsupported rollback path.

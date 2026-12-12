@@ -41,7 +41,7 @@ See docs/backup-and-restore.md.`,
 			if closeErr != nil {
 				return fmt.Errorf("close import: %w", closeErr)
 			}
-			store, err := openStore()
+			store, err := openCommandStore()
 			if err != nil {
 				return err
 			}

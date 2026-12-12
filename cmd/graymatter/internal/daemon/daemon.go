@@ -54,7 +54,7 @@ type RunOptions struct {
 // the discovery file. A second daemon racing here fails its open within the
 // lock timeout and exits; the spawning client just retries the dial and
 // reaches the winner.
-func Run(opts RunOptions) error {
+func Run(opts RunOptions) (runErr error) {
 	logf := opts.Logf
 	if logf == nil {
 		logf = func(format string, v ...any) { fmt.Fprintf(os.Stderr, format+"\n", v...) }
@@ -68,6 +68,13 @@ func Run(opts RunOptions) error {
 	cfg := graymatter.DefaultConfig()
 	cfg.DataDir = absDir
 	cfg.StrictWrite = true
+	opening := NewOpenOwner(absDir, nil)
+	cfg.OnOpenProgress = func(p memory.OpenProgress) error {
+		if p.Err != nil {
+			return opening.Fail(p.Err)
+		}
+		return opening.Progress(p)
+	}
 
 	mem, err := graymatter.NewWithConfig(cfg)
 	if err != nil {
@@ -78,6 +85,12 @@ func Run(opts RunOptions) error {
 		return fmt.Errorf("daemon: %w", err)
 	}
 	defer func() { _ = mem.Close() }()
+	listening := false
+	defer func() {
+		if !listening && runErr != nil {
+			runErr = errors.Join(runErr, opening.Fail(runErr))
+		}
+	}()
 
 	adv := mem.Advanced()
 	db := adv.DB()
@@ -128,6 +141,11 @@ func Run(opts RunOptions) error {
 		return fmt.Errorf("daemon: %w", err)
 	}
 	defer cleanup()
+	if err := opening.Ready(); err != nil {
+		_ = ln.Close()
+		return fmt.Errorf("daemon: publish store readiness: %w", err)
+	}
+	listening = true
 
 	if err := writePIDFile(absDir); err != nil {
 		logf("daemon: write pid file: %v (continuing)", err)

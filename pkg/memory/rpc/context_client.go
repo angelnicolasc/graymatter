@@ -10,6 +10,17 @@ import (
 	"time"
 )
 
+// DialSharedContext bounds the handshake for a shared client. Its installed
+// connection keeps the same RPC ownership rules as Dial.
+func DialSharedContext(ctx context.Context, opts DialOptions) (*Client, error) {
+	c, err := DialContext(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	c.owned = false
+	return c, nil
+}
+
 // DialContext opens a dedicated connection to a running daemon. The context
 // bounds authentication and optional Ping as well as dialing. A successful
 // connection remains usable after ctx is canceled and belongs to the caller.

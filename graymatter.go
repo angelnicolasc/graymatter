@@ -109,6 +109,7 @@ func NewWithConfig(cfg Config) (*Memory, error) {
 	}
 
 	store, err := memory.Open(memory.StoreConfig{
+		OnOpenProgress:          cfg.OnOpenProgress,
 		MaxQuoteBytes:           cfg.MaxQuoteBytes,
 		DataDir:                 cfg.DataDir,
 		Embedder:                embedder,
