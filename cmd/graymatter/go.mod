@@ -2,11 +2,10 @@ module github.com/angelnicolasc/graymatter/cmd/graymatter
 
 go 1.25.5
 
-// Recommend the patched toolchain for standalone builds of this module.
-// Go 1.26.11 includes the net/http fix for GO-2026-6859.
+// Match the release toolchain for standalone builds of this module.
 // The go directive sets the minimum supported version. Builds inside go.work
 // and versioned go install commands select their toolchain independently.
-toolchain go1.26.11
+toolchain go1.26.12
 
 // The library is developed one directory up in the same checkout. The
 // go.work workspace at the repo root maps that dependency to the checkout for
