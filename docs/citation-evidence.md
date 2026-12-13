@@ -75,4 +75,7 @@ reply must be inspected before retrying; an external retry is a new write.
 For complete historical identity, `Store.Backup` and `RestoreLineageBackup`
 operate on a full database image, with validation before installing at a new
 destination. This route includes evidence buckets and retained owners. The
-JSON audit export is not a replacement for a complete backup.
+JSON audit export is not a replacement for a complete backup. From 0.22.0
+the image also contains the vectors used to rebuild the native index when
+the restored store opens with an embedding provider. See the
+[backup and restore guide](backup-and-restore.md).

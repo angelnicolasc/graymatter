@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"time"
 
@@ -248,7 +249,11 @@ func projectLegacyLineage(facts []Fact, incoming map[string][]string) {
 			continue
 		}
 		ids := incoming[f.ID]
-		sort.Strings(ids)
+		if len(ids) > 1 {
+			// The indexed path also walks these IDs in their original order.
+			ids = slices.Clone(ids)
+			sort.Strings(ids)
+		}
 		f.LineageStatus = LineageLegacyIncomplete
 		f.LegacySources = make([]LineageReference, 0, len(ids))
 		for _, id := range ids {

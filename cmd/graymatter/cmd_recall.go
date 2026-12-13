@@ -79,7 +79,7 @@ is a writer declaration, not automated verification.`,
 				return fmt.Errorf("a query is required (or pass --query one or more times)")
 			}
 			agentID, query := args[0], args[1]
-			store, err := openStore()
+			store, err := openCommandStore()
 			if err != nil {
 				return err
 			}
@@ -102,7 +102,7 @@ is a writer declaration, not automated verification.`,
 			// merge would point at terms from a store the caller did not ask
 			// about.
 			var feedback string
-			result, err := cliRecall(ctx, store, agentID, query, topK, settings)
+			result, vectorFallback, err := cliRecall(ctx, store, agentID, query, topK, settings)
 			facts, feedback = result.Facts, result.Feedback
 			scope = agentID
 			if all {
@@ -113,6 +113,7 @@ is a writer declaration, not automated verification.`,
 			if err != nil {
 				return err
 			}
+			warnRecallVectorFallback(cmd.ErrOrStderr(), vectorFallback)
 
 			issues, err := readSubjectIssues(ctx, store, recallSubjectNamespaces(agentID, settings)...)
 			if err != nil {
@@ -214,7 +215,7 @@ func runRecallBatch(cmd *cobra.Command, agentID string, queries []string, topK i
 	if len(settingsArg) > 0 {
 		settings = settingsArg[0]
 	}
-	store, err := openStore()
+	store, err := openCommandStore()
 	if err != nil {
 		return err
 	}
@@ -266,17 +267,28 @@ func runRecallBatch(cmd *cobra.Command, agentID string, queries []string, topK i
 		}
 	}
 	merged := memory.MergedFacts(batch)
+	vectorFallback := ""
+	for _, result := range batch {
+		vectorFallback = memory.MoreSevereVectorFallback(vectorFallback, retrievalVectorFallback(result.Retrieval))
+	}
+	warnRecallVectorFallback(cmd.ErrOrStderr(), vectorFallback)
 	var retrieval *memory.RetrievalMetadata
 	var failures []string
 	var notices []memory.ReviewNotice
 	for _, r := range rows {
 		notices = memory.MergeReviewNotices(notices, r.Notices)
-		if r.Retrieval != nil && (retrieval == nil || retrieval.VectorFallback == "") {
-			retrieval = r.Retrieval
+		if r.Retrieval != nil && retrieval == nil {
+			metadata := *r.Retrieval
+			retrieval = &metadata
 		}
 		if r.Error != "" {
 			failures = append(failures, r.Error)
 		}
+	}
+	if retrieval != nil {
+		retrieval.VectorFallback = vectorFallback
+	} else if jsonOut && vectorFallback != "" {
+		retrieval = &memory.RetrievalMetadata{VectorFallback: vectorFallback}
 	}
 	if len(rows) > 0 && len(failures) == len(rows) {
 		batchError = fmt.Errorf("all recall queries failed: %s", strings.Join(failures, "; "))
@@ -397,7 +409,10 @@ func cliRecallBatch(ctx context.Context, store cliStore, agentID string, queries
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			result, err := cliRecall(ctx, store, agentID, query, topK, settings)
+			result, fallback, err := cliRecall(ctx, store, agentID, query, topK, settings)
+			if result.Retrieval == nil && fallback != "" {
+				result.Retrieval = &memory.RetrievalMetadata{VectorFallback: fallback}
+			}
 			rows[i] = memory.BatchResult{Query: query, Facts: result.Facts, Retrieval: result.Retrieval, ReviewNotices: result.ReviewNotices, Err: err}
 		}()
 	}

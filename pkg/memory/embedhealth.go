@@ -3,6 +3,7 @@ package memory
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -42,8 +43,59 @@ type EmbeddingHealth struct {
 	// bbolt write succeeded but whose vector upsert has not landed yet.
 	PendingVectors int `json:"pending_vectors"`
 	// VectorSearchDegraded means affected namespaces use canonical keyword
-	// and recency ranking while vectors are pending or unavailable.
+	// and recency ranking while vectors are pending or unavailable, or that
+	// some vectors cannot be compared with the provider's queries.
 	VectorSearchDegraded bool `json:"vector_search_degraded,omitempty"`
+	// VectorIndex describes the native vector index this process built at
+	// open. Nil when the store uses an external VectorBackend, and from
+	// ReadEmbeddingHealth, which reads gray.db without building anything.
+	VectorIndex *VectorIndexHealth `json:"vector_index,omitempty"`
+}
+
+// VectorIndexHealth is the coverage of the in-memory native index.
+type VectorIndexHealth struct {
+	// State is "built", "disabled" without an embedding provider, or
+	// "unavailable" if the build failed.
+	State string `json:"state"`
+	Error string `json:"error,omitempty"`
+	// Namespaces lists every namespace the index knows, sorted by name.
+	Namespaces []VectorNamespaceHealth `json:"namespaces,omitempty"`
+	// Migration reports the one-time move of vectors into gray.db's binary
+	// bucket, when this open had anything to migrate.
+	Migration *VectorMigrationHealth `json:"migration,omitempty"`
+}
+
+// VectorNamespaceHealth is one namespace of the native index.
+type VectorNamespaceHealth struct {
+	Namespace string `json:"namespace"`
+	// Groups maps each vector length to how many facts the index holds with
+	// it now. A query only compares vectors of its own length.
+	Groups map[int]int `json:"groups"`
+	// Incomplete is set when the namespace holds vectors of more than one
+	// length: a query cannot compare the facts outside its own group.
+	Incomplete bool `json:"incomplete,omitempty"`
+	// The counts below come from the build at open. Facts is every row
+	// read; JSONFallbacks were read from their JSON because their binary
+	// vector was missing or stale; Undecodable and IdentityMismatch rows were
+	// left out of the index and out of recall.
+	Facts            int `json:"facts"`
+	JSONFallbacks    int `json:"json_fallbacks"`
+	Undecodable      int `json:"undecodable"`
+	IdentityMismatch int `json:"identity_mismatch"`
+}
+
+// VectorMigrationHealth reports what the first writable open did to move the
+// vectors into gray.db's binary bucket.
+type VectorMigrationHealth struct {
+	// Remaining facts still read from their JSON on every open.
+	Remaining int `json:"remaining"`
+	Migrated  int `json:"migrated"`
+	// Skipped is "disk_space", "disk_space_unknown" or "error" when the
+	// migration did not run or stopped; the next writable open retries.
+	Skipped   string `json:"skipped,omitempty"`
+	NeedBytes uint64 `json:"need_bytes,omitempty"`
+	FreeBytes uint64 `json:"free_bytes,omitempty"`
+	Error     string `json:"error,omitempty"`
 }
 
 // recordEmbedDegraded bumps the degradation counter and stores the last
@@ -125,10 +177,72 @@ func lastDegradedMessage(raw []byte) string {
 // EmbeddingHealth reads this store's observed embedding state.
 func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	health, err := ReadEmbeddingHealth(s.db)
-	if _, unavailable := s.vectors.(unavailableVectorStore); unavailable && err == nil {
-		health.VectorSearchDegraded = true
+	if err != nil {
+		return health, err
 	}
-	return health, err
+	if unavailable, ok := s.vectors.(unavailableVectorStore); ok {
+		health.VectorSearchDegraded = true
+		if s.nativeVectors {
+			health.VectorIndex = &VectorIndexHealth{State: "unavailable", Error: unavailable.cause.Error()}
+		}
+		return health, nil
+	}
+	index, ok := s.vectors.(*chromemVectorStore)
+	if !ok || !s.nativeVectors {
+		return health, nil
+	}
+	if s.nativeBuild == nil {
+		health.VectorIndex = &VectorIndexHealth{State: "disabled"}
+		return health, nil
+	}
+	vi := &VectorIndexHealth{State: "built"}
+	seen := map[string]bool{}
+	var names []string
+	for _, ns := range index.namespaces() {
+		seen[ns] = true
+		names = append(names, ns)
+	}
+	for ns := range s.nativeBuild {
+		if !seen[ns] {
+			names = append(names, ns)
+		}
+	}
+	sort.Strings(names)
+	stored := health.EmbedDims
+	declared := 0
+	if s.embedder != nil {
+		declared = s.embedder.Dimensions()
+	}
+	for _, ns := range names {
+		st := s.nativeBuild[ns]
+		if st == nil {
+			st = &nativeBuildStats{} // namespace first written after open
+		}
+		groups := index.groupSizes(ns)
+		nh := VectorNamespaceHealth{
+			Namespace: ns, Groups: groups, Incomplete: len(groups) > 1,
+			Facts: st.Facts, JSONFallbacks: st.Fallbacks, Undecodable: st.Undecodable, IdentityMismatch: st.IdentityMismatch,
+		}
+		// A provider whose declared dimension differs from the one recorded
+		// has not re-embedded this store yet (a read-only open after a
+		// switch): its queries will not find the stored vectors' group.
+		if len(groups) > 0 && declared > 0 && stored > 0 && declared != stored {
+			nh.Incomplete = true
+		}
+		health.VectorSearchDegraded = health.VectorSearchDegraded || nh.Incomplete
+		vi.Namespaces = append(vi.Namespaces, nh)
+	}
+	if m := s.nativeMigration; m.Missing > 0 {
+		vi.Migration = &VectorMigrationHealth{
+			Remaining: m.Missing - m.Migrated, Migrated: m.Migrated, Skipped: m.Skipped,
+			NeedBytes: m.NeedBytes, FreeBytes: m.FreeBytes,
+		}
+		if m.Err != nil {
+			vi.Migration.Error = m.Err.Error()
+		}
+	}
+	health.VectorIndex = vi
+	return health, nil
 }
 
 // CountEmbeddings counts live, non-blank content facts across all agents

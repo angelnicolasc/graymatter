@@ -33,7 +33,7 @@ with the TUI, MCP servers, and hooks.`,
 			if jsonOut {
 				return runConsolidationReport(cmd, agentID, open)
 			}
-			store, err := openStore()
+			store, err := openCommandStore()
 			if err != nil {
 				return err
 			}

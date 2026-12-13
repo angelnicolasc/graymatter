@@ -219,11 +219,7 @@ func (s *Store) persistDecayedFactTx(tx *bolt.Tx, rows *bolt.Bucket, namespace s
 	if err := hydrateCitationTx(tx, &fact); err != nil {
 		return err
 	}
-	data, err := fact.marshal()
-	if err != nil {
-		return err
-	}
-	if err := rows.Put([]byte(fact.ID), data); err != nil {
+	if err := s.writeFactRowTx(tx, rows, namespace, fact); err != nil {
 		return err
 	}
 	return idxBumpCount(tx, namespace, 0, s.cfg.StemKeywords)

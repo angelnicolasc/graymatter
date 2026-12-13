@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -64,6 +66,9 @@ func daemonStatusCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := daemon.ConnectNoSpawn(dataDir)
 			if err != nil {
+				if progress := openingDiagnostic(dataDir); progress != nil {
+					return printOpening(cmd, progress)
+				}
 				fmt.Fprintf(cmd.OutOrStdout(), "daemon: not running (dir %s)\n", dataDir)
 				if pid := daemon.ReadPIDFile(dataDir); pid != 0 {
 					fmt.Fprintf(cmd.OutOrStdout(), "  stale pid file: %d (daemon likely crashed; safe to ignore)\n", pid)
@@ -89,8 +94,14 @@ func daemonStopCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := daemon.ConnectNoSpawn(dataDir)
 			if err != nil {
-				fmt.Fprintf(cmd.OutOrStdout(), "daemon: not running (dir %s)\n", dataDir)
-				return nil
+				if handled, waitErr := stopDuringOpen(cmd); handled || waitErr != nil {
+					return waitErr
+				}
+				c, err = daemon.ConnectNoSpawn(dataDir)
+				if err != nil {
+					fmt.Fprintf(cmd.OutOrStdout(), "daemon: not running (dir %s)\n", dataDir)
+					return nil
+				}
 			}
 			defer func() { _ = c.Close() }()
 			if err := c.Shutdown(); err != nil {
@@ -101,5 +112,46 @@ func daemonStopCmd() *cobra.Command {
 			}
 			return nil
 		},
+	}
+}
+
+// Opening diagnostics never start a writer. A ready record can outlive the
+// opening on platforms where an active reader delays file removal.
+func openingDiagnostic(dir string) *daemon.OpenDeferredError {
+	state, err := daemon.ReadOpenProgress(dir)
+	if err != nil || state.Phase == "ready" {
+		return nil
+	}
+	return &daemon.OpenDeferredError{State: state}
+}
+
+func printOpening(cmd *cobra.Command, opening *daemon.OpenDeferredError) error {
+	if jsonOut {
+		return json.NewEncoder(cmd.OutOrStdout()).Encode(struct {
+			Opening daemon.OpenState `json:"opening"`
+			Message string           `json:"message"`
+		}{opening.State, opening.Error()})
+	}
+	_, err := fmt.Fprintln(cmd.OutOrStdout(), opening.Error())
+	return err
+}
+
+func stopDuringOpen(cmd *cobra.Command) (bool, error) {
+	ctx := cmd.Context()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	state, err := daemon.WaitForOpenStop(ctx, dataDir)
+	if err != nil {
+		return false, err
+	}
+	switch state.Phase {
+	case "":
+		return false, nil
+	case "paused", "failed":
+		return true, printOpening(cmd, &daemon.OpenDeferredError{State: state})
+	default:
+		_, err = fmt.Fprintf(cmd.OutOrStdout(), "daemon: not running (dir %s)\n", dataDir)
+		return true, err
 	}
 }

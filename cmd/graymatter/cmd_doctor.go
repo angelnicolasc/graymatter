@@ -136,8 +136,10 @@ Exit code is 1 only when a finding is a failure; warnings exit 0.
 With --embeddings, audits the vector channel as the store observed it:
 how many eligible live facts carry a vector, how many writes degraded to
 keyword-only because the embedder failed, the last failure's message,
-and the vector retry backlog. Deterministic like --health, and it works
-even when the daemon is down by opening the store directly.
+the vector retry backlog, how the in-memory vector index covers the store,
+and what is left of the vectors directory of 0.21.0 and earlier. With a
+daemon running it asks the daemon. With none it reads gray.db read-only
+without building an index, and that report is deterministic like --health.
 
 With --graph, reads graph analytics and provenance without starting a daemon.
 Add --html with an output path to write a separate graph render. --health,

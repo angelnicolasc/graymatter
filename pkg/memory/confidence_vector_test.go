@@ -205,10 +205,7 @@ func TestConfidenceNativeVectorFilteringAndKeywordProvider(t *testing.T) {
 }
 
 func TestConfidenceNativeVectorPopulationSnapshotBlocksConcurrentUpsert(t *testing.T) {
-	backend, err := newChromemVectorStore(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	backend := newMemoryVectorStore()
 	ctx := context.Background()
 	if err := backend.AddDocument(ctx, "population", "first", "first", []float32{1, 0}, nil); err != nil {
 		t.Fatal(err)

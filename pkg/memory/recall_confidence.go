@@ -83,9 +83,12 @@ func (p recallPolicy) eligible(raw string) bool {
 func (p recallPolicy) factor(raw string) float64 {
 	return 1 + p.weight*float64(ConfidenceLevel(raw)-1)
 }
+
+// noteVectorFallback keeps the most severe vector degradation the recall met
+// across all namespaces and queries that share the policy.
 func (p recallPolicy) noteVectorFallback(reason string) {
-	if reason != "" && p.vectorFallback != nil && *p.vectorFallback == "" {
-		*p.vectorFallback = reason
+	if reason != "" && p.vectorFallback != nil {
+		*p.vectorFallback = MoreSevereVectorFallback(*p.vectorFallback, reason)
 	}
 }
 
@@ -230,51 +233,63 @@ func (s *Store) recallAllCollectWithPolicy(ctx context.Context, agentID, query s
 
 // Untouched namespaces preserve the existing vector query contract. Revised
 // namespaces exclude retired IDs before the backend's result budget is cut.
-func (s *Store) vectorSearchWithPolicy(ctx context.Context, agentID, query string, n int, eligible map[string]int, p recallPolicy, revised bool) ([]VectorResult, error) {
+//
+// incomplete reports that the namespace holds vectors of another length than
+// the query's, which this query could not compare.
+func (s *Store) vectorSearchWithPolicy(ctx context.Context, agentID, query string, n int, eligible map[string]int, p recallPolicy, revised bool) (results []VectorResult, incomplete bool, err error) {
 	if !p.filtered() && !revised {
 		var embedding []float32
-		var err error
 		if p.embedding == nil {
 			embedding, err = s.embedder.Embed(ctx, query)
-			if err != nil {
-				return nil, nil
-			}
 		} else {
 			embedding, err = s.embedConfidenceQuery(ctx, query, p)
 		}
-		if err != nil || len(embedding) == 0 {
-			return nil, err
+		if err != nil {
+			return nil, false, queryEmbeddingError(ctx, err)
 		}
+		if len(embedding) == 0 {
+			return nil, false, nil
+		}
+		incomplete = s.vectorIndexIncomplete(agentID, len(embedding))
 		results, err := s.vectors.Query(ctx, agentID, embedding, n)
 		if err != nil {
-			return nil, err
+			return nil, incomplete, err
 		}
 		for _, result := range results {
 			if _, live := eligible[result.ID]; !live {
 				// An older store can retain external vectors after their
 				// canonical tombstones were pruned. The limited result set
 				// cannot establish which live vectors they displaced.
-				return s.searchCanonicalVectors(ctx, agentID, embedding, n, eligible)
+				results, err := s.searchCanonicalVectors(ctx, agentID, embedding, n, eligible)
+				return results, incomplete, err
 			}
 		}
-		return results, nil
+		return results, incomplete, nil
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if s.embedder == nil || s.embedder.Dimensions() == 0 {
-		return nil, nil
+		return nil, false, nil
 	}
 	emb, err := s.embedConfidenceQuery(ctx, query, p)
 	if err != nil {
-		return nil, fmt.Errorf("filtered vector embedding: %w", err)
+		return nil, false, fmt.Errorf("filtered vector embedding: %w", queryEmbeddingError(ctx, err))
 	}
 	if len(emb) == 0 {
 		if !p.filtered() {
-			return nil, nil
+			return nil, false, nil
 		}
-		return nil, fmt.Errorf("filtered vector embedding is empty")
+		return nil, false, fmt.Errorf("filtered vector embedding is empty")
 	}
+	incomplete = s.vectorIndexIncomplete(agentID, len(emb))
+	results, err = s.filteredVectorSearch(ctx, agentID, emb, n, eligible, revised)
+	return results, incomplete, err
+}
+
+// filteredVectorSearch ranks emb against the eligible population when the
+// recall filters by confidence or the namespace has revisions.
+func (s *Store) filteredVectorSearch(ctx context.Context, agentID string, emb []float32, n int, eligible map[string]int, revised bool) ([]VectorResult, error) {
 	restricted, restrictedOK := s.vectors.(EligibleVectorStore)
 	exhaustive, exhaustiveOK := s.vectors.(ExhaustiveVectorStore)
 	if !restrictedOK && !exhaustiveOK {

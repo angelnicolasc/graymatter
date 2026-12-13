@@ -79,6 +79,47 @@ func (s *Store) RecallDetailed(ctx context.Context, agentID, query string, topK 
 	return s.recallDetailedWithPolicy(ctx, agentID, query, topK, p)
 }
 
+// RecallDetailedVectorFallback is RecallDetailed that also returns the most
+// severe vector degradation the recall met, as in
+// RetrievalMetadata.VectorFallback; empty when there was none. The facts and
+// feedback are RecallDetailed's.
+func (s *Store) RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error) {
+	p, err := s.resolveRecallPolicy(RecallOptions{})
+	if err != nil {
+		return nil, "", "", err
+	}
+	var vectorFallback string
+	p.vectorFallback = &vectorFallback
+	if topK < 0 {
+		topK = 0
+	}
+	facts, feedback, err := s.recallDetailedWithPolicy(ctx, agentID, query, topK, p)
+	return facts, feedback, vectorFallback, err
+}
+
+// RecallSharedVectorFallback is RecallShared that also returns the vector
+// degradation of the recall.
+func (s *Store) RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error) {
+	facts, _, vectorFallback, err := s.RecallDetailedVectorFallback(ctx, SharedAgentID, query, topK)
+	return facts, vectorFallback, err
+}
+
+// RecallAllVectorFallback is RecallAll that also returns the most severe
+// vector degradation of the two namespaces.
+func (s *Store) RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error) {
+	policy, err := s.resolveRecallPolicy(RecallOptions{})
+	if err != nil {
+		return nil, "", err
+	}
+	var vectorFallback string
+	policy.vectorFallback = &vectorFallback
+	if topK < 0 {
+		topK = 0
+	}
+	result, err := s.recallAllWithPolicy(ctx, agentID, query, topK, policy)
+	return result.Facts, vectorFallback, err
+}
+
 func (s *Store) recallDetailedWithPolicy(ctx context.Context, agentID, query string, topK int, policy recallPolicy) ([]string, string, error) {
 	result, feedback, _, err := s.recallDetailedCollectWithPolicy(ctx, agentID, query, topK, policy, touchImmediately)
 	return result, feedback, err
@@ -369,7 +410,7 @@ func (s *Store) runRecallPipelineScanWithPolicy(ctx context.Context, agentID, qu
 	}
 	if len(stored) == 0 {
 		if vectorState.pending {
-			policy.noteVectorFallback(vectorIndexPending)
+			policy.noteVectorFallback(s.snapshotVectorFallback(vectorState))
 		}
 		return nil, nil
 	}
@@ -423,7 +464,7 @@ func (s *Store) runRecallPipelineScanWithPolicy(ctx context.Context, agentID, qu
 	}
 	if len(facts) == 0 {
 		if vectorState.pending {
-			policy.noteVectorFallback(vectorIndexPending)
+			policy.noteVectorFallback(s.snapshotVectorFallback(vectorState))
 		}
 		if !policy.preview && s.cfg.OnRecall != nil {
 			s.cfg.OnRecall(agentID, query, 0, time.Since(start))
@@ -478,6 +519,10 @@ func (s *Store) runRecallPipelineScanWithPolicy(ctx context.Context, agentID, qu
 	}
 	if vecErr != nil && (policy.filtered() || errors.Is(vecErr, errConfidenceQueryChanged)) {
 		return nil, vecErr
+	}
+	if vecErr != nil {
+		// The recall goes on without vectors, as it always has, and now says so.
+		vectorFallback = MoreSevereVectorFallback(vectorFallback, vectorIndexUnavailable)
 	}
 	// Impose the same total order rankBefore uses everywhere else — score
 	// descending, then ID ascending — before turning results into ranks. The

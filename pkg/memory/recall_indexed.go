@@ -161,6 +161,10 @@ func (s *Store) runRecallPipelineIndexedWithPolicy(ctx context.Context, agentID,
 	if vecErr != nil && (policy.filtered() || errors.Is(vecErr, errConfidenceQueryChanged)) {
 		return nil, vecErr
 	}
+	if vecErr != nil {
+		// The recall goes on without vectors, as it always has, and now says so.
+		vectorFallback = MoreSevereVectorFallback(vectorFallback, vectorIndexUnavailable)
+	}
 	sort.SliceStable(vecResults, func(i, j int) bool {
 		if vecResults[i].Similarity != vecResults[j].Similarity {
 			return vecResults[i].Similarity > vecResults[j].Similarity
@@ -392,6 +396,11 @@ func (s *Store) runRecallPipelineIndexedWithPolicy(ctx context.Context, agentID,
 	factsOut := make([]Fact, 0, len(loaded))
 	for _, f := range loaded {
 		factsOut = append(factsOut, f)
+	}
+	if len(retiredBy) > 0 {
+		// A legacy source is a direct predecessor, not the entire chain
+		// of retired IDs exposed by the compatibility field.
+		projectLegacyLineage(factsOut, retiredBy)
 	}
 	for i := range factsOut {
 		factByID[factsOut[i].ID] = &factsOut[i]

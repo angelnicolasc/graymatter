@@ -170,7 +170,7 @@ func (m tuiModel) statusContent() string {
 		provider = m.ink(provider) + m.muted(fmt.Sprintf(" · configured: %t · %s", h.ProviderConfigured, tuiPlain(h.ProviderReachability)))
 		provider += "\n" + m.muted(fmt.Sprintf("%d dimensions · %d degraded writes · %d pending vectors", h.Embedding.EmbedDims, h.Embedding.DegradedFacts, h.Embedding.PendingVectors))
 		if h.Embedding.VectorSearchDegraded {
-			provider += "\n" + m.tone("Affected namespaces use keyword and recency ranking while the vector index is unavailable", m.theme.Warning)
+			provider += "\n" + m.tone("Vector search is degraded in some namespaces; graymatter doctor --embeddings says which and why", m.theme.Warning)
 		}
 		if h.Embedding.LastDegradError != "" {
 			provider += "\n" + m.tone(tuiPlain(h.Embedding.LastDegradError), m.theme.Warning)

@@ -5,12 +5,13 @@ package harness
 import (
 	"fmt"
 
+	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/procidentity"
 	"golang.org/x/sys/windows"
 )
 
 type windowsProcessAPI struct {
 	openProcess      func(uint32, bool, uint32) (windows.Handle, error)
-	getProcessTimes  getProcessTimesFunc
+	getProcessTimes  procidentity.GetProcessTimesFunc
 	terminateProcess func(windows.Handle, uint32) error
 	closeHandle      func(windows.Handle) error
 }
@@ -33,7 +34,7 @@ func openKillTarget(pid int) (processKillTarget, error) {
 }
 
 func openWindowsKillTarget(pid int, api windowsProcessAPI) (processKillTarget, error) {
-	processID, err := windowsProcessID(pid)
+	processID, err := procidentity.WindowsPID(pid)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +50,7 @@ func openWindowsKillTarget(pid int, api windowsProcessAPI) (processKillTarget, e
 }
 
 func (t *windowsKillTarget) startTime() (int64, error) {
-	return processStartTimeFromHandle(t.pid, t.handle, t.api.getProcessTimes)
+	return procidentity.StartedFromHandle(t.pid, t.handle, t.api.getProcessTimes)
 }
 
 func (t *windowsKillTarget) terminate() error {

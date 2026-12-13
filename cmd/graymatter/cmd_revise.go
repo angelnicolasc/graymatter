@@ -161,7 +161,7 @@ func runRevise(ctx context.Context, agentID, oldText, newText, byID string, opti
 	if strings.TrimSpace(newText) == "" {
 		return fmt.Errorf("the corrected fact is required")
 	}
-	store, err := openStore()
+	store, err := openCommandStore()
 	if err != nil {
 		return err
 	}
@@ -230,7 +230,7 @@ func runRevise(ctx context.Context, agentID, oldText, newText, byID string, opti
 }
 
 func runForget(agentID, text, byID string) error {
-	store, err := openStore()
+	store, err := openCommandStore()
 	if err != nil {
 		return err
 	}

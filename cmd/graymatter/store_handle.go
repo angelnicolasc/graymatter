@@ -135,6 +135,9 @@ var (
 // in-process, and a "reconnect" would re-open bbolt while the first handle is
 // still live, which the single-writer lock would refuse.
 func openStore() (cliStore, error) {
+	if intent := initialIntent(false); intent.ExplicitFamily != "" {
+		return openWithIntent(context.Background(), dataDir, intent, false)
+	}
 	if noDaemon || os.Getenv("GRAYMATTER_NO_DAEMON") == "1" {
 		return openDirectStore()
 	}
@@ -149,21 +152,7 @@ func openStore() (cliStore, error) {
 // openStore, reconnects cannot pick up a later change to the CLI's global
 // dataDir or process working directory.
 func openStoreAt(dir string) (cliStore, error) {
-	if noDaemon || os.Getenv("GRAYMATTER_NO_DAEMON") == "1" {
-		return openDirectStoreAt(dir)
-	}
-	connect := func() (cliStore, error) {
-		client, err := daemon.Connect(dir)
-		if err != nil {
-			return nil, err
-		}
-		return daemonStore{Client: client}, nil
-	}
-	initial, err := connect()
-	if err != nil {
-		return nil, err
-	}
-	return newReconnectingStoreAt(initial, connect), nil
+	return openWithIntent(context.Background(), dir, initialIntent(false), false)
 }
 
 // --- direct (in-process) implementation --------------------------------------
@@ -180,11 +169,24 @@ func openDirectStore() (*directStore, error) {
 }
 
 func openDirectStoreAt(dir string) (*directStore, error) {
+	return openDirectWithIntent(context.Background(), dir, initialIntent(false), false)
+}
+
+func openDirectWithIntent(ctx context.Context, dir string, intent daemon.OpenIntent, hook bool) (*directStore, error) {
+	if err := daemon.WaitForOpen(ctx, dir, intent); err != nil {
+		return nil, err
+	}
 	cfg := graymatter.DefaultConfig()
 	cfg.DataDir = dir
+	opening := newDirectOpening(ctx, dir, intent, hook)
+	cfg.OnOpenProgress = opening.progress
 	mem, err := graymatter.NewWithConfig(cfg)
 	if err != nil {
 		return nil, err
+	}
+	if err := opening.owner.Ready(); err != nil {
+		_ = mem.Close()
+		return nil, fmt.Errorf("publish store readiness: %w", err)
 	}
 	store := mem.Advanced()
 	if store == nil {
@@ -322,6 +324,61 @@ func (d *directStore) RecallDetailed(ctx context.Context, agentID, query string,
 		return rd.RecallDetailed(ctx, agentID, query, topK)
 	}
 	return nil, "", fmt.Errorf("memory store does not expose RecallDetailed")
+}
+
+// RecallDetailedVectorFallback is RecallDetailed plus the vector degradation
+// of the recall; a store that cannot report it answers like RecallDetailed.
+func (d *directStore) RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error) {
+	rd, ok := d.store.(interface {
+		RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error)
+	})
+	if !ok {
+		facts, feedback, err := d.RecallDetailed(ctx, agentID, query, topK)
+		return facts, feedback, "", err
+	}
+	if topK <= 0 {
+		topK = d.mem.Config().TopK
+	}
+	return rd.RecallDetailedVectorFallback(ctx, agentID, query, topK)
+}
+
+// RecallSharedVectorFallback is RecallShared plus the vector degradation.
+func (d *directStore) RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error) {
+	rs, ok := d.store.(interface {
+		RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error)
+	})
+	if !ok {
+		facts, err := d.RecallShared(ctx, query, topK)
+		return facts, "", err
+	}
+	if topK > 0 {
+		return rs.RecallSharedVectorFallback(ctx, query, topK)
+	}
+	facts, fallback, err := rs.RecallSharedVectorFallback(ctx, query, d.mem.Config().TopK)
+	if err != nil {
+		return nil, "", fmt.Errorf("graymatter: recall shared: %w", err)
+	}
+	return facts, fallback, nil
+}
+
+// RecallAllVectorFallback is RecallAll plus the vector degradation of the two
+// namespaces.
+func (d *directStore) RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error) {
+	ra, ok := d.store.(interface {
+		RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error)
+	})
+	if !ok {
+		facts, err := d.RecallAll(ctx, agentID, query, topK)
+		return facts, "", err
+	}
+	if topK > 0 {
+		return ra.RecallAllVectorFallback(ctx, agentID, query, topK)
+	}
+	facts, fallback, err := ra.RecallAllVectorFallback(ctx, agentID, query, d.mem.Config().TopK)
+	if err != nil {
+		return nil, "", fmt.Errorf("graymatter: recall all: %w", err)
+	}
+	return facts, fallback, nil
 }
 
 // PutAlias writes an alias fact through the concrete store.

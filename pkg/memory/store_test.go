@@ -369,7 +369,9 @@ func TestEmbedDimensionValidation_RecordsOnFirstWrite(t *testing.T) {
 
 	// Simulate a mis-matched provider — must not panic, just warn.
 	mismatch := &errProvider{} // dims=768, matches → no warning expected here
-	s.handleEmbedderLifecycle(mismatch)
+	if _, err := s.prepareEmbeddingProvider(mismatch, nil); err != nil {
+		t.Fatal(err)
+	}
 
 	_ = s.Close()
 }

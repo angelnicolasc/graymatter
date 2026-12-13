@@ -461,7 +461,7 @@ func TestBucketlessStore_DefensiveBranches(t *testing.T) {
 	if got := s.PendingVectorCount(); got != 0 {
 		t.Errorf("PendingVectorCount = %d, want 0", got)
 	}
-	if m := s.snapshotPendingVectors(); len(m) != 0 {
+	if m, err := s.scanPendingVectors(nil, OpenProgress{}); err != nil || len(m) != 0 {
 		t.Errorf("snapshotPendingVectors = %v, want empty", m)
 	}
 	s.clearPendingVector("a", "b") // must not panic

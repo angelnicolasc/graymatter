@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"os"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth"
 	gmcp "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/mcp"
 )
@@ -101,19 +103,18 @@ no daemon, and serves no tools. Prepare with init --store-only, then reconnect.`
 				}
 			}
 
-			store, err := openStoreAt(route.storeDir)
-			if err != nil {
-				return fmt.Errorf("open memory: %w", err)
-			}
-			defer func() { _ = store.Close() }()
+			startup := startMCPStore(cmd.Context(), func(ctx context.Context, initial bool) (cliStore, error) {
+				return openMCPStoreContext(ctx, route.storeDir, initial)
+			}, func() (daemon.OpenState, error) { return daemon.ReadOpenProgress(route.storeDir) })
 
-			var serverOpts []gmcp.Option
+			serverOpts := []gmcp.Option{gmcp.WithStoreStartup(startup)}
 			if profile == gmcp.ToolsFull {
 				serverOpts = append(serverOpts, gmcp.WithFullCatalog())
 			} else if httpAddr == "" {
 				serverOpts = append(serverOpts, gmcp.WithLocalProjectStartup(route.agentID))
 			}
-			srv := gmcp.New(store, version, serverOpts...)
+			srv := gmcp.New(nil, version, serverOpts...)
+			defer startup.close(srv.WaitForInspection)
 
 			if httpAddr != "" {
 				return srv.ServeHTTP(httpAddr, httpOpts...)
@@ -122,7 +123,10 @@ no daemon, and serves no tools. Prepare with init --store-only, then reconnect.`
 			if !quiet {
 				fmt.Fprintln(os.Stderr, "graymatter MCP server ready (stdio)")
 			}
-			return srv.ServeStdio()
+			if err := srv.ServeStdio(); err != nil {
+				return err
+			}
+			return startup.unusedOpenError()
 		},
 	}
 	cmd.Flags().StringVar(&httpAddr, "http", "",

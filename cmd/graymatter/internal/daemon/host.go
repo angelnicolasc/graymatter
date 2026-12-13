@@ -437,6 +437,13 @@ type rememberBackend struct {
 
 func (rememberBackend) MaintenanceOnly() bool { return true }
 
+// NativeVectorIndexInMemory forwards the store's answer, so Ping advertises
+// the in-memory index only when the daemon's store builds it.
+func (b rememberBackend) NativeVectorIndexInMemory() bool {
+	native, ok := b.AdvancedStore.(interface{ NativeVectorIndexInMemory() bool })
+	return ok && native.NativeVectorIndexInMemory()
+}
+
 type reportingRememberBackend struct {
 	rememberBackend
 	memory.ReportingConsolidator

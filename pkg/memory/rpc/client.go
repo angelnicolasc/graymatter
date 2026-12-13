@@ -231,6 +231,14 @@ func (c *Client) acceptPing(resp PingResponse) error {
 	return nil
 }
 
+// OlderDaemon reports that the daemon on this connection answered a Ping
+// without NativeVectorIndexV1: it is from a version that still serves recall
+// from vectors/ and should be restarted. False until a Ping has been answered.
+func (c *Client) OlderDaemon() bool {
+	supported, known := c.Capability(NativeVectorIndexV1)
+	return known && !supported
+}
+
 // Capability reports whether the peer advertised name in its last successful
 // Ping and whether a capability response has been received on this connection.
 func (c *Client) Capability(name string) (supported, known bool) {
@@ -302,22 +310,36 @@ func (c *Client) Recall(ctx context.Context, agentID, query string, topK int) ([
 
 // RecallShared returns the top-k most relevant shared facts for query.
 func (c *Client) RecallShared(ctx context.Context, query string, topK int) ([]string, error) {
+	facts, _, err := c.RecallSharedVectorFallback(ctx, query, topK)
+	return facts, err
+}
+
+// RecallSharedVectorFallback is RecallShared that also returns the vector
+// degradation of the recall; empty from an older daemon.
+func (c *Client) RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error) {
 	var resp RecallSharedResponse
 	if err := c.call("RecallShared", &RecallSharedRequest{Query: query, TopK: topK}, &resp); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	return resp.Facts, nil
+	return resp.Facts, resp.VectorFallback, nil
 }
 
 // RecallDetailed runs the Recall ranking server-side and additionally returns
 // the weak-match vocabulary block (empty when the match is strong). The facts
 // are identical to Recall's.
 func (c *Client) RecallDetailed(ctx context.Context, agentID, query string, topK int) ([]string, string, error) {
+	facts, feedback, _, err := c.RecallDetailedVectorFallback(ctx, agentID, query, topK)
+	return facts, feedback, err
+}
+
+// RecallDetailedVectorFallback is RecallDetailed that also returns the vector
+// degradation of the recall; empty from an older daemon.
+func (c *Client) RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error) {
 	var resp RecallDetailedResponse
 	if err := c.call("RecallDetailed", &RecallDetailedRequest{AgentID: agentID, Query: query, TopK: topK}, &resp); err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
-	return resp.Facts, resp.Feedback, nil
+	return resp.Facts, resp.Feedback, resp.VectorFallback, nil
 }
 
 // PutAlias teaches the server-side store's vocabulary: term ≡ equivalents.
@@ -333,11 +355,18 @@ func (c *Client) PutAlias(ctx context.Context, agentID, term string, equivalents
 // RecallAll returns the merged agent + shared facts for query. TopK<=0 uses
 // the daemon's configured default.
 func (c *Client) RecallAll(ctx context.Context, agentID, query string, topK int) ([]string, error) {
+	facts, _, err := c.RecallAllVectorFallback(ctx, agentID, query, topK)
+	return facts, err
+}
+
+// RecallAllVectorFallback is RecallAll that also returns the most severe
+// vector degradation of the two namespaces; empty from an older daemon.
+func (c *Client) RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error) {
 	var resp RecallAllResponse
 	if err := c.call("RecallAll", &RecallAllRequest{AgentID: agentID, Query: query, TopK: topK}, &resp); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	return resp.Facts, nil
+	return resp.Facts, resp.VectorFallback, nil
 }
 
 // RecallExplain runs the Recall ranking server-side and returns one receipt

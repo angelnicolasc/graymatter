@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -12,24 +13,54 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+// failedVectorDelivery refuses every add, so the store keeps the intent.
+type failedVectorDelivery struct{ VectorStore }
+
+func (failedVectorDelivery) AddDocument(context.Context, string, string, string, []float32, map[string]string) error {
+	return errors.New("vector delivery failed")
+}
+
 func TestUtilitySearchPreservesVectorRecoveryMetadata(t *testing.T) {
-	fixture := makeNativeRecoveryFixture(t)
-	cfg := fixture.cfg
-	cfg.ReadOnly, cfg.StrictWrite = true, false
+	// One namespace keeps an undelivered vector; the other reads from an index
+	// that could not be built.
+	cfg := StoreConfig{DataDir: t.TempDir(), Embedder: &confidenceQueryEmbedder{}, CandidateRetrieval: true, StrictWrite: true}
 	s, err := Open(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
+	ctx := context.Background()
+	source := mustConfidenceFact(t, s, "revision-recovery", "old signal", "verified")
+	other := mustConfidenceFact(t, s, "other-recovery", "independent signal", "verified")
+	s.vectors = failedVectorDelivery{s.vectors}
+	replacement, err := s.ReviseFactsWithOptions(ctx, "revision-recovery", "replacement signal", WriteOptions{}, source)
+	if count := s.PendingVectorCount(); err != nil || replacement.ID == "" || count != 1 {
+		t.Fatalf("revision %+v, pending = %d: %v", replacement, count, err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg.ReadOnly, cfg.StrictWrite = true, false
+	s, err = Open(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer s.Close()
+	if _, token := recallFallback(t, s, replacement.AgentID, "signal", RecallOptions{}); token != vectorIndexPending {
+		t.Fatalf("before the index failure, fallback = %q, want %q", token, vectorIndexPending)
+	}
+	s.vectors = unavailableVectorStore{cause: errors.New("native vector index unavailable")}
 	for _, tc := range []struct {
 		fact     Fact
 		fallback string
-	}{{fixture.replacement, "pending_vector_index"}, {fixture.other, "vector_index_unavailable"}} {
-		got, err := s.SearchScoped(context.Background(), tc.fact.AgentID, []string{"signal"}, 8, false, RecallOptions{})
+	}{{replacement, vectorIndexUnavailable}, {other, vectorIndexUnavailable}} {
+		got, err := s.SearchScoped(ctx, tc.fact.AgentID, []string{"signal"}, 8, false, RecallOptions{})
 		if err != nil || len(got.Facts) != 1 || got.Facts[0].ID != tc.fact.ID || got.Facts[0].Receipt == nil || got.Facts[0].Receipt.Ranks.VectorRank != 0 {
 			t.Fatalf("canonical fallback result=%+v err=%v", got, err)
 		}
-		requireNativeRecoveryFallback(t, got.Retrieval, tc.fallback)
+		if got.Retrieval == nil || got.Retrieval.VectorFallback != tc.fallback {
+			t.Fatalf("fallback = %+v, want %q", got.Retrieval, tc.fallback)
+		}
 	}
 	if s.PendingVectorCount() != 1 {
 		t.Fatal("read-only search changed pending delivery")

@@ -51,7 +51,25 @@ type serverOptions struct {
 	instructionsSet bool
 	fullCatalog     bool
 	localProject    string
+	startup         StoreStartup
 }
+
+// StoreStartup shares one store across initialize and tool calls. Initialize
+// can return a notice while the store opens. A successful tool connection
+// remains the server's backend until shutdown.
+type StoreStartup interface {
+	ForInitialize(context.Context) (Backend, string)
+	ForTool(context.Context) (Backend, error)
+}
+
+func WithStoreStartup(startup StoreStartup) Option {
+	return func(o *serverOptions) { o.startup = startup }
+}
+
+// olderDaemonInstructions is appended to the initialize instructions when the
+// daemon serving the session predates the in-memory vector index.
+const olderDaemonInstructions = "GrayMatter notice: the daemon serving this session is from an older version, and semantic search can be incomplete. " +
+	"Tell the user to run `graymatter daemon stop`; the next session starts the current version."
 
 // WithInstructions overrides the instructions announced in the initialize
 // handshake. An empty string disables instruction injection entirely — for
@@ -76,7 +94,7 @@ func localProjectMemoryEmpty(ctx context.Context, backend Backend, project strin
 	}
 	for _, namespace := range []string{project, memory.SharedAgentID} {
 		pending, err := peeker.CheckpointPeekPending(namespace)
-		if err != nil || pending != nil {
+		if err != nil || pending != nil || ctx.Err() != nil {
 			return false
 		}
 		facts, err := backend.List(namespace)

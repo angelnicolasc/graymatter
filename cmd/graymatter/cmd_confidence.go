@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"io"
 
 	"github.com/angelnicolasc/graymatter/pkg/memory"
 	"github.com/angelnicolasc/graymatter/pkg/memory/rpc"
@@ -60,30 +62,76 @@ func useCLIConfidenceRecall(store cliStore, opts memory.RecallOptions) bool {
 	return supported || opts.Requested() || memory.DefaultConfidenceWeight != 0
 }
 
-func cliRecall(ctx context.Context, store cliStore, agentID, query string, topK int, settings recallSettings) (memory.RecallResult, error) {
+// vectorFallbackRecaller is a store whose plain recalls also return the
+// vector degradation of the recall, as in RetrievalMetadata.VectorFallback.
+type vectorFallbackRecaller interface {
+	RecallDetailedVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, string, error)
+	RecallSharedVectorFallback(ctx context.Context, query string, topK int) ([]string, string, error)
+	RecallAllVectorFallback(ctx context.Context, agentID, query string, topK int) ([]string, string, error)
+}
+
+var (
+	_ vectorFallbackRecaller = daemonStore{}
+	_ vectorFallbackRecaller = (*directStore)(nil)
+	_ vectorFallbackRecaller = (*reconnectingStore)(nil)
+)
+
+// cliRecall also returns the most severe vector degradation of the recall,
+// which the caller writes to stderr. A recall without options keeps its
+// stdout, so the token travels apart from result.Retrieval there.
+func cliRecall(ctx context.Context, store cliStore, agentID, query string, topK int, settings recallSettings) (memory.RecallResult, string, error) {
 	opts := settings.options
 	if !settings.legacy && useCLIConfidenceRecall(store, opts) {
 		backend, ok := store.(rpc.ConfidenceRecaller)
 		if !ok {
-			return memory.RecallResult{}, memory.ErrConfidenceUnsupported
+			return memory.RecallResult{}, "", memory.ErrConfidenceUnsupported
 		}
+		var result memory.RecallResult
+		var err error
 		if settings.all {
-			return backend.RecallAllWithOptions(ctx, agentID, query, topK, opts)
+			result, err = backend.RecallAllWithOptions(ctx, agentID, query, topK, opts)
+		} else {
+			if settings.shared {
+				agentID = memory.SharedAgentID
+			}
+			result, err = backend.RecallWithOptions(ctx, agentID, query, topK, opts)
 		}
-		if settings.shared {
-			agentID = memory.SharedAgentID
-		}
-		return backend.RecallWithOptions(ctx, agentID, query, topK, opts)
+		return result, retrievalVectorFallback(result.Retrieval), err
 	}
 	var result memory.RecallResult
+	var fallback string
 	var err error
+	detailed, ok := store.(vectorFallbackRecaller)
 	switch {
+	case settings.all && ok:
+		result.Facts, fallback, err = detailed.RecallAllVectorFallback(ctx, agentID, query, topK)
 	case settings.all:
 		result.Facts, err = store.RecallAll(ctx, agentID, query, topK)
+	case settings.shared && ok:
+		result.Facts, fallback, err = detailed.RecallSharedVectorFallback(ctx, query, topK)
 	case settings.shared:
 		result.Facts, err = store.RecallShared(ctx, query, topK)
+	case ok:
+		result.Facts, result.Feedback, fallback, err = detailed.RecallDetailedVectorFallback(ctx, agentID, query, topK)
 	default:
 		result.Facts, result.Feedback, err = store.RecallDetailed(ctx, agentID, query, topK)
 	}
-	return result, err
+	return result, fallback, err
+}
+
+func retrievalVectorFallback(m *memory.RetrievalMetadata) string {
+	if m == nil {
+		return ""
+	}
+	return m.VectorFallback
+}
+
+// recallVectorWarning is the stderr line of a recall whose vector search
+// degraded; %s is the vector_fallback token.
+const recallVectorWarning = "graymatter: semantic search was degraded (%s), so these results may be incomplete. Run `graymatter doctor --embeddings` for the cause."
+
+func warnRecallVectorFallback(w io.Writer, fallback string) {
+	if fallback != "" {
+		fmt.Fprintf(w, recallVectorWarning+"\n", fallback)
+	}
 }

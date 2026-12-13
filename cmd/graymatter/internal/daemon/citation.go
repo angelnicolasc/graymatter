@@ -28,6 +28,19 @@ func (b rememberBackend) RecallForHooks(ctx context.Context, namespace, query st
 	return store.RecallForHooks(ctx, namespace, query, topK)
 }
 
+func (b rememberBackend) RecallForHooksDetailed(ctx context.Context, namespace, query string, topK int, opts memory.RecallOptions) ([]string, string, error) {
+	store, ok := b.AdvancedStore.(interface {
+		RecallForHooksDetailed(context.Context, string, string, int, memory.RecallOptions) ([]string, string, error)
+	})
+	if !ok {
+		return nil, "", memory.ErrCitationUnsupported
+	}
+	if topK <= 0 {
+		topK = b.mem.Config().TopK
+	}
+	return store.RecallForHooksDetailed(ctx, namespace, query, topK, opts)
+}
+
 func (b rememberBackend) RecallForHooksWithOptions(ctx context.Context, namespace, query string, topK int, opts memory.RecallOptions) ([]string, error) {
 	store, ok := b.AdvancedStore.(interface {
 		RecallForHooksWithOptions(context.Context, string, string, int, memory.RecallOptions) ([]string, error)

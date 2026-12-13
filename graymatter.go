@@ -109,6 +109,7 @@ func NewWithConfig(cfg Config) (*Memory, error) {
 	}
 
 	store, err := memory.Open(memory.StoreConfig{
+		OnOpenProgress:          cfg.OnOpenProgress,
 		MaxQuoteBytes:           cfg.MaxQuoteBytes,
 		DataDir:                 cfg.DataDir,
 		Embedder:                embedder,
@@ -262,6 +263,10 @@ func (m *Memory) RecallAllWithOptions(ctx context.Context, agentID, query string
 //
 //	facts, _ := mem.Recall(ctx, "sales-closer", "follow up Maria")
 //	systemPrompt += "\n\n## Memory\n" + strings.Join(facts, "\n")
+//
+// The texts cannot say that vector search degraded, for example after a
+// provider change left part of the index unusable. RecallWithOptions ranks
+// the same way and names the degradation in Retrieval.VectorFallback.
 func (m *Memory) Recall(ctx context.Context, agentID, query string) ([]string, error) {
 	if m.store == nil {
 		return nil, nil // no-op mode
@@ -308,6 +313,8 @@ func (m *Memory) RememberShared(ctx context.Context, text string) error {
 }
 
 // RecallShared returns the top-k most relevant shared facts for query.
+// RecallSharedWithOptions also reports a degraded vector search, as
+// Recall's documentation describes.
 func (m *Memory) RecallShared(ctx context.Context, query string) ([]string, error) {
 	if m.store == nil {
 		return nil, nil
@@ -320,7 +327,8 @@ func (m *Memory) RecallShared(ctx context.Context, query string) ([]string, erro
 }
 
 // RecallAll merges agent-scoped and shared memory results for agentID,
-// deduplicates, and returns at most TopK combined facts.
+// deduplicates, and returns at most TopK combined facts. RecallAllWithOptions
+// also reports a degraded vector search in either namespace.
 func (m *Memory) RecallAll(ctx context.Context, agentID, query string) ([]string, error) {
 	if m.store == nil {
 		return nil, nil

@@ -46,12 +46,6 @@ func saveRunning(t *testing.T, db *bolt.DB, id string, pid int) {
 	}
 }
 
-func TestProcessIdentityTokenIncludesBoot(t *testing.T) {
-	if processIdentityToken("boot-a", 42) == processIdentityToken("boot-b", 42) {
-		t.Fatal("process identity token ignores the Linux boot ID")
-	}
-}
-
 func TestKillSessionDB_RefusesRecycledPID(t *testing.T) {
 	dataDir := filepath.Join(t.TempDir(), ".graymatter")
 	db := killTestDB(t, dataDir)

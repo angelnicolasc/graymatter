@@ -331,20 +331,24 @@ func TestPreviewDoesNotCreateMissingVectorCollection(t *testing.T) {
 	s := inspectionStore(t, false)
 	inspectionPut(t, s, "a", "database policy")
 	s.embedder = &confidenceQueryEmbedder{}
-	path := filepath.Join(s.cfg.DataDir, "vectors")
-	before, err := os.ReadDir(path)
-	if err != nil {
-		t.Fatal(err)
+	idx, ok := s.vectors.(*chromemVectorStore)
+	if !ok {
+		t.Fatalf("native index not in use: %T", s.vectors)
 	}
+	groups := func() int {
+		idx.mu.Lock()
+		defer idx.mu.Unlock()
+		return len(idx.groups["a"])
+	}
+	before := groups()
 	if _, err := s.RecallPreview(context.Background(), "a", "database", 8); err != nil {
 		t.Fatal(err)
 	}
-	after, err := os.ReadDir(path)
-	if err != nil {
-		t.Fatal(err)
+	if after := groups(); after != before {
+		t.Fatalf("preview created a vector group: %d -> %d", before, after)
 	}
-	if len(before) != len(after) {
-		t.Fatal("preview created a persistent vector collection")
+	if _, err := os.Stat(filepath.Join(s.cfg.DataDir, "vectors")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the store wrote a vectors directory: %v", err)
 	}
 }
 

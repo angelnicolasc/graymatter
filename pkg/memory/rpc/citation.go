@@ -25,7 +25,19 @@ type RecallForHooksRequest struct {
 	AgentID, Query string
 	TopK           int
 }
-type RecallForHooksResponse struct{ Facts []string }
+type RecallForHooksResponse struct {
+	Facts []string
+	// VectorFallback is the most severe vector degradation of the recall, as
+	// in memory.RetrievalMetadata. A daemon that predates it leaves it empty;
+	// NativeVectorIndexV1 marks the version that fills it.
+	VectorFallback string `json:",omitempty"`
+}
+
+// hookVectorFallbackRecaller is a backend whose hook recall reports the
+// vector degradation.
+type hookVectorFallbackRecaller interface {
+	RecallForHooksDetailed(context.Context, string, string, int, memory.RecallOptions) ([]string, string, error)
+}
 
 func citationRequested(opts memory.WriteOptions) bool { return opts.HasEvidence() }
 
@@ -133,6 +145,11 @@ func (s *Server) RecallForHooks(req *RecallForHooksRequest, resp *RecallForHooks
 	if b == nil {
 		return memory.ErrCitationUnsupported
 	}
+	if recaller, ok := s.backend.(hookVectorFallbackRecaller); ok && s.hasConfidenceCapability(ConfidenceRecallV1) && !s.rawLegacyEmptyTopK(req.TopK) {
+		var err error
+		resp.Facts, resp.VectorFallback, err = recaller.RecallForHooksDetailed(context.Background(), req.AgentID, req.Query, req.TopK, legacyRecallOptions())
+		return err
+	}
 	if recaller, ok := s.backend.(interface {
 		RecallForHooksWithOptions(context.Context, string, string, int, memory.RecallOptions) ([]string, error)
 	}); ok && s.hasConfidenceCapability(ConfidenceRecallV1) && !s.rawLegacyEmptyTopK(req.TopK) {
@@ -146,16 +163,23 @@ func (s *Server) RecallForHooks(req *RecallForHooksRequest, resp *RecallForHooks
 }
 
 func (c *Client) RecallForHooks(ctx context.Context, namespace, query string, topK int) ([]string, error) {
+	facts, _, err := c.RecallForHooksDetailed(ctx, namespace, query, topK)
+	return facts, err
+}
+
+// RecallForHooksDetailed also returns the vector degradation of the recall.
+// It is empty from an older daemon, which OlderDaemon reports.
+func (c *Client) RecallForHooksDetailed(ctx context.Context, namespace, query string, topK int) ([]string, string, error) {
 	if err := c.requireCitation(ctx); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if err := c.requireSubject(ctx); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	var resp RecallForHooksResponse
 	err := c.call("RecallForHooksWithSubjects", &RecallForHooksRequest{AgentID: namespace, Query: query, TopK: topK}, &resp)
 	if err == nil {
 		err = ctx.Err()
 	}
-	return resp.Facts, err
+	return resp.Facts, resp.VectorFallback, err
 }

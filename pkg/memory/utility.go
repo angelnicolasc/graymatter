@@ -331,11 +331,7 @@ func (s *Store) putManyWithReceipts(ctx context.Context, agentID string, inputs 
 			receipts[i] = receipt
 			collect = collect || dropped
 			revised = revised || len(plans[i].Sources) > 0
-			data, err := f.marshal()
-			if err != nil {
-				return err
-			}
-			if err = b.Put([]byte(f.ID), data); err != nil {
+			if err = s.writeFactRowTx(tx, b, agentID, *f); err != nil {
 				return err
 			}
 			if s.cfg.CandidateRetrieval {

@@ -39,6 +39,10 @@ func runStatus(cmd *cobra.Command) error {
 	out := cmd.OutOrStdout()
 
 	store, mode, err := openStatusReader()
+	var opening *daemon.OpenDeferredError
+	if errors.As(err, &opening) {
+		return printOpening(cmd, opening)
+	}
 	if err != nil && !errors.Is(err, errDoctorNoDatabase) {
 		return fmt.Errorf("open memory read-only: %w", err)
 	}

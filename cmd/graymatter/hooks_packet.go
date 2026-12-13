@@ -36,23 +36,33 @@ type hookPacketReceipt struct {
 }
 
 func hookRecallLexicalBlock(ctx context.Context, store cliStore, agent, query string) (string, hookPacketReceipt, error) {
-	project, pr, pe := hookRecallLexicalNamespace(ctx, func(ctx context.Context, k int) ([]string, error) {
-		return hookPacketRecall(ctx, store, agent, query, k, false)
-	}, query, hookUserPromptAgentTopK)
-	shared, sr, se := hookRecallLexicalNamespace(ctx, func(ctx context.Context, k int) ([]string, error) {
-		return hookPacketRecall(ctx, store, agent, query, k, true)
-	}, query, hookUserPromptSharedTopK)
+	var vectorFallback string
+	recall := func(shared bool, topK int) ([]string, hookNamespaceReceipt, error) {
+		var token string
+		facts, receipt, err := hookRecallLexicalNamespace(ctx, func(ctx context.Context, k int) ([]string, error) {
+			result, fallback, err := hookPacketRecall(ctx, store, agent, query, k, shared)
+			token = fallback // The final call supplied either the selected candidates or the native fallback.
+			return result, err
+		}, query, topK)
+		if receipt.Effective != "none" {
+			vectorFallback = memory.MoreSevereVectorFallback(vectorFallback, token)
+		}
+		return facts, receipt, err
+	}
+	project, pr, pe := recall(false, hookUserPromptAgentTopK)
+	shared, sr, se := recall(true, hookUserPromptSharedTopK)
 	r := hookPacketReceipt{Policy: "lexical", Unit: "utf8_bytes", MaxBytes: hookPacketBytes, Project: pr, Shared: sr}
-	block, issuesErr := hookSubjectWarning(ctx, store, agent, renderMemoryBlock(agent, project, shared))
-	return block, r, errors.Join(pe, se, issuesErr)
+	block, degrade := hookVectorDegradation(renderMemoryBlock(agent, project, shared), vectorFallback, errors.Join(pe, se))
+	block, issuesErr := hookSubjectWarning(ctx, store, agent, block)
+	return block, r, errors.Join(degrade, issuesErr)
 }
 
 // The general RPC Recall API retains context only for signature compatibility.
 // Use its existing timed transport here so the optional hook cannot wait for
 // a full default RPC timeout or reconnect after exhausting its own budget.
-func hookPacketRecall(ctx context.Context, store cliStore, agent, query string, k int, shared bool) ([]string, error) {
+func hookPacketRecall(ctx context.Context, store cliStore, agent, query string, k int, shared bool) ([]string, string, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if reconnecting, ok := store.(*reconnectingStore); ok {
 		store = reconnecting.snapshot()
@@ -68,7 +78,7 @@ func hookPacketRecall(ctx context.Context, store cliStore, agent, query string, 
 			timeout = time.Until(deadline)
 		}
 		if timeout <= 0 {
-			return nil, context.DeadlineExceeded
+			return nil, "", context.DeadlineExceeded
 		}
 		if shared {
 			agent = memory.SharedAgentID
@@ -78,15 +88,15 @@ func hookPacketRecall(ctx context.Context, store cliStore, agent, query string, 
 		var remoteErr netrpc.ServerError
 		if errors.As(err, &remoteErr) {
 			if strings.Contains(string(remoteErr), "can't find method") || strings.HasPrefix(string(remoteErr), memory.ErrSubjectUnsupported.Error()) {
-				return nil, memory.ErrSubjectUnsupported
+				return nil, "", memory.ErrSubjectUnsupported
 			}
 			if string(remoteErr) == memory.ErrCitationUnsupported.Error() {
-				return nil, memory.ErrCitationUnsupported
+				return nil, "", memory.ErrCitationUnsupported
 			}
 		}
-		return resp.Facts, err
+		return resp.Facts, resp.VectorFallback, err
 	}
-	return hookRecallProjection(ctx, store, agent, query, k, shared)
+	return hookRecallProjectionDetailed(ctx, store, agent, query, k, shared)
 }
 
 func hookRecallLexicalNamespace(ctx context.Context, recall func(context.Context, int) ([]string, error), query string, topK int) ([]string, hookNamespaceReceipt, error) {

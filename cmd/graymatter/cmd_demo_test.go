@@ -118,6 +118,24 @@ func TestDemoRemoveDir_AcceptsDemoContent(t *testing.T) {
 	}
 }
 
+func TestDemoRemoveDir_AcceptsRetiredVectorIndex(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"vectors.trash-20261209T000000.000000000-0", "vectors.quarantine-20261201T000000Z"} {
+		if err := os.MkdirAll(filepath.Join(dir, name, "c"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "gray.db"), []byte{}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := removeDemoDir(dir); err != nil {
+		t.Fatalf("removeDemoDir with a retired vector index: %v", err)
+	}
+	if _, statErr := os.Stat(dir); !os.IsNotExist(statErr) {
+		t.Error("demo dir should be gone after --fresh")
+	}
+}
+
 func TestDemoAgents_CorpusShape(t *testing.T) {
 	agents := demoAgents()
 	if len(agents) != 4 {

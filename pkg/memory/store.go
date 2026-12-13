@@ -63,9 +63,20 @@ type StoreConfig struct {
 	DecayHalfLife time.Duration
 
 	// VectorBackend overrides the default chromem-go vector store.
-	// If nil, a persistent chromem-go instance is created under DataDir/vectors.
+	// If nil, the native index is built in memory from the embeddings stored
+	// in gray.db on every open, and never written to disk on its own.
 	// Use this to plug in Qdrant, Weaviate, pgvector, or any VectorStore impl.
 	VectorBackend VectorStore
+
+	// OnOpenProgress, if set, receives the progress of the long steps of Open
+	// (migration, index construction and provider reconciliation). Returning
+	// an error stops Open at the next safe point, between two migration
+	// batches or between two facts of the build, and Open returns an error
+	// that wraps ErrOpenAborted. Committed migration batches stay.
+	// The callback runs synchronously and can run inside a transaction.
+	// It must not access this store. A writable open that fails after taking
+	// the lock sends a final notification with Err set before releasing it.
+	OnOpenProgress func(OpenProgress) error
 
 	// MaxAsyncConsolidations bounds concurrent background consolidations.
 	// 0 is normalised to 2 by Open().
@@ -282,6 +293,13 @@ type Store struct {
 	cfg      StoreConfig
 	readOnly bool
 
+	// nativeVectors is set when the store uses the native index, which the
+	// single fact-row write path keeps in step through the binary vector
+	// bucket. nativeBuild and nativeMigration record what Open found.
+	nativeVectors   bool
+	nativeBuild     map[string]*nativeBuildStats
+	nativeMigration nativeMigrationReport
+
 	mu sync.RWMutex
 
 	// now reads the wall clock. It exists so tests can freeze time.
@@ -329,7 +347,7 @@ type Store struct {
 }
 
 // Open creates or opens the GrayMatter store at cfg.DataDir.
-func Open(cfg StoreConfig) (*Store, error) {
+func Open(cfg StoreConfig) (_ *Store, openErr error) {
 	if cfg.MaxQuoteBytes < 0 {
 		return nil, errors.New("MaxQuoteBytes must not be negative")
 	}
@@ -349,7 +367,29 @@ func Open(cfg StoreConfig) (*Store, error) {
 		return nil, err
 	}
 
+	progress := openProgressFunc(cfg.OnOpenProgress)
+	var opened *Store
+	// Publish a failure while the writer still owns the database. A new
+	// writer can replace the progress file as soon as Close releases it.
+	defer func() {
+		if openErr == nil {
+			return
+		}
+		if !readOnly && progress != nil {
+			if err := progress(OpenProgress{Phase: "failed", Err: openErr}); err != nil {
+				openErr = errors.Join(openErr, err)
+			}
+		}
+		if opened != nil {
+			_ = opened.Close()
+		} else {
+			_ = db.Close()
+		}
+	}()
 	if !readOnly {
+		if err := progress.report(OpenProgress{Phase: "opening", Scanning: true}); err != nil {
+			return nil, err
+		}
 		// Ensure top-level buckets exist.
 		if err := db.Update(func(tx *bolt.Tx) error {
 			for _, name := range [][]byte{bucketFacts, bucketSessions, bucketMeta, bucketAgents, bucketPendingVector, bucketKGExtracted} {
@@ -365,18 +405,47 @@ func Open(cfg StoreConfig) (*Store, error) {
 			}
 			return nil
 		}); err != nil {
-			_ = db.Close()
 			return nil, fmt.Errorf("init buckets: %w", err)
 		}
 	}
 
-	// Use the caller-supplied vector backend, or default to chromem-go.
+	// Use the caller-supplied vector backend, or build the native index in
+	// memory from gray.db. A writable open first migrates whatever lacks a
+	// current binary vector mark.
 	vectors := cfg.VectorBackend
-	if vectors == nil {
-		vectors, err = openNativeVectors(cfg.DataDir, db, readOnly)
-		if err != nil {
-			_ = db.Close()
-			return nil, fmt.Errorf("open vector store: %w", err)
+	native := vectors == nil
+	var nativeBuild map[string]*nativeBuildStats
+	var nativeMigration nativeMigrationReport
+	// A provider can learn its dimensions on the first request. Only the
+	// built-in keyword provider and a missing provider rule out vectors.
+	_, keywordOnly := cfg.Embedder.(*embedding.KeywordProvider)
+	skipIndex := native && (cfg.Embedder == nil || keywordOnly)
+	if skipIndex {
+		// Keep an empty backend for the store's normal write and close paths.
+		vectors = newMemoryVectorStore()
+	} else if native {
+		if !readOnly {
+			nativeMigration, err = migrateNativeVectors(cfg.DataDir, db, progress)
+			if err != nil {
+				return nil, err
+			}
+		}
+		index := newMemoryVectorStore()
+		buildProgress := progress
+		if nativeMigration.Skipped != "" && progress != nil {
+			buildProgress = func(p OpenProgress) error {
+				p.JSONFallback = true
+				return progress(p)
+			}
+		}
+		nativeBuild, err = buildNativeIndex(db, index, buildProgress)
+		switch {
+		case errors.Is(err, ErrOpenAborted):
+			return nil, err
+		case err != nil:
+			vectors = unavailableVectorStore{cause: fmt.Errorf("native vector index unavailable: %w", err)}
+		default:
+			vectors = index
 		}
 	}
 
@@ -399,12 +468,23 @@ func Open(cfg StoreConfig) (*Store, error) {
 		shutdownCtx:    ctx,
 		shutdownCancel: cancel,
 		sema:           make(chan struct{}, cfg.MaxAsyncConsolidations),
+
+		nativeVectors:   native,
+		nativeBuild:     nativeBuild,
+		nativeMigration: nativeMigration,
 	}
 
+	opened = s
 	_, vectorsUnavailable := vectors.(unavailableVectorStore)
 
+	// The native index no longer reads vectors/. Retire it, and any
+	// quarantine 0.21.0 left, before the store serves.
+	if native && !readOnly {
+		retireLegacyVectors(cfg.DataDir)
+	}
+
 	// Hydrate known agent IDs so collections are ready.
-	if !readOnly {
+	if !readOnly && !skipIndex {
 		_ = s.loadAgents()
 	}
 
@@ -413,15 +493,21 @@ func Open(cfg StoreConfig) (*Store, error) {
 		// is queued for re-indexing under the new provider before the store
 		// starts serving, and the synchronous drain below finishes the pass
 		// so no mixed-dimension window ever reaches a query.
+		var switched bool
 		if cfg.Embedder != nil {
-			s.handleEmbedderLifecycle(cfg.Embedder)
+			switched, err = s.prepareEmbeddingProvider(cfg.Embedder, progress)
+			if err != nil {
+				return nil, err
+			}
 		}
 
 		// Drain any vector writes that did not complete on the previous run
 		// (crash between bbolt commit and vector upsert, or transient failures)
 		// - and, after a provider switch, the full re-index queued above.
-		if !vectorsUnavailable {
-			s.reconcileVectors()
+		if !skipIndex && !vectorsUnavailable {
+			if err := s.drainVectors(progress, switched); err != nil {
+				return nil, err
+			}
 		}
 
 		// Expire reformulation pairs that never reached the promotion
@@ -431,16 +517,24 @@ func Open(cfg StoreConfig) (*Store, error) {
 
 	}
 	if err := s.initSubjectReadViews(); err != nil {
-		_ = s.Close()
 		return nil, fmt.Errorf("verify subject read views: %w", err)
 	}
 	if !readOnly {
 		// Background reconcile loop: retries pending vectors on a cadence so the
 		// inconsistency window collapses to at most VectorReconcileInterval rather
 		// than "until next process restart". Disabled when the interval is 0.
-		if cfg.VectorReconcileInterval > 0 && !vectorsUnavailable {
+		if cfg.VectorReconcileInterval > 0 && !skipIndex && !vectorsUnavailable {
 			s.wg.Add(1)
 			go s.vectorReconcileLoop(cfg.VectorReconcileInterval)
+		}
+		// Delete the retired index in the background, so Open does not wait
+		// for it. Close cancels it between files.
+		if native {
+			s.wg.Add(1)
+			go func() {
+				defer s.wg.Done()
+				purgeVectorTrash(s.shutdownCtx, cfg.DataDir)
+			}()
 		}
 	}
 
@@ -490,6 +584,10 @@ func openBoltDB(path string, forceRO, strictWrite bool) (db *bolt.DB, isReadOnly
 	}
 	return db, true, nil
 }
+
+// NativeVectorIndexInMemory reports whether the store uses the native vector
+// index, built in memory from gray.db at open, rather than a VectorBackend.
+func (s *Store) NativeVectorIndexInMemory() bool { return s.nativeVectors }
 
 // IsReadOnly reports whether the store was opened in read-only mode.
 func (s *Store) IsReadOnly() bool { return s.readOnly }
@@ -625,11 +723,7 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 		if err != nil {
 			return err
 		}
-		data, err := f.marshal()
-		if err != nil {
-			return err
-		}
-		if err := b.Put([]byte(f.ID), data); err != nil {
+		if err := s.writeFactRowTx(tx, b, agentID, f); err != nil {
 			return err
 		}
 		if err := tx.Bucket(bucketAgents).Put([]byte(agentID), []byte("1")); err != nil {
@@ -732,7 +826,7 @@ func (s *Store) deleteFactTx(tx *bolt.Tx, agentID, factID string) error {
 			return err
 		}
 	}
-	if err := b.Delete([]byte(factID)); err != nil {
+	if err := s.deleteFactRowTx(tx, b, agentID, factID); err != nil {
 		return err
 	}
 	if s.cfg.CandidateRetrieval {
@@ -823,6 +917,12 @@ func (s *Store) listLiteSnapshot(ctx context.Context, agentID string) ([]Fact, r
 			if err != nil {
 				return nil // skip corrupt entries, same as List
 			}
+			if f.ID != string(key) || f.AgentID != agentID {
+				// A row whose identity does not match its key is outside the
+				// vector index too; recall skips it rather than rank it by
+				// keyword alone. doctor --embeddings counts it.
+				return nil
+			}
 			if err := view.hydrateRankedFact(tx, agentID, key, &f); err != nil {
 				return err
 			}
@@ -897,7 +997,7 @@ func (s *Store) touchRecallActivity(activity recallActivity) {
 			return nil
 		}
 		for _, f := range activity.facts {
-			if err := touchFactTx(tx, parent, f.AgentID, f.ID, f.AccessedAt, false); err != nil {
+			if err := s.touchFactTx(tx, parent, f.AgentID, f.ID, f.AccessedAt, false); err != nil {
 				return err
 			}
 		}
@@ -905,13 +1005,13 @@ func (s *Store) touchRecallActivity(activity recallActivity) {
 		if len(activity.aliases) == 1 {
 			a := activity.aliases[0]
 			for _, id := range a.factIDs {
-				if err := touchFactTx(tx, parent, a.agentID, id, a.at, true); err != nil {
+				if err := s.touchFactTx(tx, parent, a.agentID, id, a.at, true); err != nil {
 					return err
 				}
 			}
 		}
 		for key, at := range aliases {
-			if err := touchFactTx(tx, parent, key.agentID, key.factID, at, true); err != nil {
+			if err := s.touchFactTx(tx, parent, key.agentID, key.factID, at, true); err != nil {
 				return err
 			}
 		}
@@ -919,7 +1019,7 @@ func (s *Store) touchRecallActivity(activity recallActivity) {
 	})
 }
 
-func touchFactTx(tx *bolt.Tx, parent *bolt.Bucket, agentID, factID string, at time.Time, aliasOnly bool) error {
+func (s *Store) touchFactTx(tx *bolt.Tx, parent *bolt.Bucket, agentID, factID string, at time.Time, aliasOnly bool) error {
 	b := parent.Bucket([]byte(agentID))
 	if b == nil {
 		return nil
@@ -950,7 +1050,7 @@ func touchFactTx(tx *bolt.Tx, parent *bolt.Bucket, agentID, factID string, at ti
 	if err != nil {
 		return nil
 	}
-	return b.Put(key, data)
+	return s.writeFactRowDataTx(tx, b, agentID, factID, current, data)
 }
 
 // UpdateFact persists an intentional full fact modification and maintains the
@@ -1047,10 +1147,6 @@ func (s *Store) persistFactTx(tx *bolt.Tx, b *bolt.Bucket, agentID string, f Fac
 			}
 		}
 	}
-	data, err := f.marshal()
-	if err != nil {
-		return err
-	}
 	raw := b.Get([]byte(f.ID))
 	revisions := tx.Bucket(bucketGraphRevisions)
 	tracked := revisions != nil && revisions.Get(graphSourceKey(agentID, f.ID)) != nil
@@ -1074,9 +1170,9 @@ func (s *Store) persistFactTx(tx *bolt.Tx, b *bolt.Bucket, agentID string, f Fac
 		if err := idxInvalidate(tx, agentID); err != nil {
 			return err
 		}
-		return b.Put([]byte(f.ID), data)
+		return s.writeFactRowTx(tx, b, agentID, f)
 	}
-	if err := b.Put([]byte(f.ID), data); err != nil {
+	if err := s.writeFactRowTx(tx, b, agentID, f); err != nil {
 		return err
 	}
 	if err := idxAddFact(tx, f, s.cfg.StemKeywords); err != nil {
@@ -1269,19 +1365,80 @@ func (s *Store) loadAgents() error {
 // O(pending) rather than O(total): callers that never crash see this as a no-op.
 // AddDocument is idempotent so retries are safe even after partial successes.
 func (s *Store) reconcileVectors() {
-	pending := s.snapshotPendingVectors()
+	_ = s.drainVectors(nil, false)
+}
+
+func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
+	scan := OpenProgress{Phase: "draining", Scanning: true}
+	if switched {
+		scan.Phase, scan.Provider, scan.Adopted = "reembedding", s.embedder.Name(), true
+	}
+	pending, err := s.scanPendingVectors(progress, scan)
+	if err != nil {
+		return err
+	}
 	if len(pending) == 0 {
-		return
+		return nil
 	}
 	// The active dimension decides whether a fact's stored embedding is
 	// still valid: a length mismatch means the provider switched after this
 	// vector was written, and reusing it would poison similarity search.
 	targetDims, _ := s.storedEmbedDims()
 	ctx := s.shutdownCtx
+	work := OpenProgress{Phase: "draining"}
+	for _, ids := range pending {
+		work.Total += len(ids)
+	}
+	// During open the writer is exclusive, so this pass gives the exact
+	// number of provider calls without retaining decoded fact bodies.
+	var calls int
+	if progress != nil && targetDims > 0 && s.embedder != nil {
+		scan.Total = work.Total
+		if err := progress.report(scan); err != nil {
+			return err
+		}
+		for agent, ids := range pending {
+			for _, id := range ids {
+				f, ok := s.loadFact(agent, id)
+				if ok && !f.IsSuperseded() && f.Embeddable() && len(f.Embedding) != targetDims {
+					calls++
+					if scan.Phase != "reembedding" {
+						scan.Phase, scan.Provider, scan.Adopted = "reembedding", s.embedder.Name(), true
+						if err := progress.report(scan); err != nil {
+							return err
+						}
+					}
+				}
+				scan.Done++
+				if scan.Done%1000 == 0 {
+					if err := progress.report(scan); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	if calls > 0 || switched && progress != nil {
+		work = OpenProgress{Phase: "reembedding", Provider: s.embedder.Name(), Adopted: true, Total: calls}
+	}
+	if err := progress.report(work); err != nil {
+		return err
+	}
 	for agentID, factIDs := range pending {
 		for _, factID := range factIDs {
 			if ctx.Err() != nil {
-				return
+				return ctx.Err()
+			}
+			// Queue entries that do not require a provider call still
+			// advance the open, but must not inflate the conversion count.
+			if work.Visited > 0 && work.Visited%100 == 0 {
+				if err := progress.report(work); err != nil {
+					return err
+				}
+			}
+			work.Visited++
+			if work.Phase == "draining" {
+				work.Done++
 			}
 			f, ok := s.loadFact(agentID, factID)
 			if !ok {
@@ -1298,15 +1455,41 @@ func (s *Store) reconcileVectors() {
 				s.clearPendingVector(agentID, factID)
 				continue
 			}
-			if err := s.reindexFact(ctx, agentID, &f, targetDims); err != nil {
-				if s.cfg.OnVectorIndexError != nil {
-					s.cfg.OnVectorIndexError(agentID, factID, err)
+			call := work.Phase == "reembedding" && len(f.Embedding) != targetDims
+			if call {
+				work.Deadline = time.Now().Add(openProviderTimeout(s.embedder))
+				if err := progress.report(work); err != nil {
+					return err
 				}
-				continue // marker stays: retried on the next cadence tick
 			}
-			s.clearPendingVector(agentID, factID)
+			err := s.reindexFact(ctx, agentID, &f, targetDims)
+			if err == nil {
+				s.clearPendingVector(agentID, factID)
+			} else if s.cfg.OnVectorIndexError != nil {
+				s.cfg.OnVectorIndexError(agentID, factID, err)
+			}
+			if call {
+				work.Deadline = time.Time{}
+				if err == nil {
+					work.Done++
+				}
+				if err := progress.report(work); err != nil {
+					return err
+				}
+			}
 		}
 	}
+	if work.Phase == "draining" {
+		return progress.report(work)
+	}
+	return nil
+}
+
+func openProviderTimeout(provider embedding.Provider) time.Duration {
+	if _, ollama := provider.(*embedding.OllamaProvider); ollama {
+		return 3*30*time.Second + 1500*time.Millisecond
+	}
+	return 30 * time.Second
 }
 
 // reindexFact lands one fact in the vector store under the active dimension.
@@ -1416,9 +1599,9 @@ func (s *Store) clearPendingVector(agentID, factID string) {
 	})
 }
 
-func (s *Store) snapshotPendingVectors() map[string][]string {
+func (s *Store) scanPendingVectors(progress openProgressFunc, scan OpenProgress) (map[string][]string, error) {
 	out := make(map[string][]string)
-	_ = s.db.View(func(tx *bolt.Tx) error {
+	err := s.db.View(func(tx *bolt.Tx) error {
 		root := tx.Bucket(bucketPendingVector)
 		if root == nil {
 			return nil
@@ -1432,14 +1615,17 @@ func (s *Store) snapshotPendingVectors() map[string][]string {
 				return nil
 			}
 			agentID := string(k)
-			_ = sub.ForEach(func(fk, _ []byte) error {
+			return sub.ForEach(func(fk, _ []byte) error {
 				out[agentID] = append(out[agentID], string(fk))
+				scan.Done++
+				if scan.Done%1000 == 0 {
+					return progress.report(scan)
+				}
 				return nil
 			})
-			return nil
 		})
 	})
-	return out
+	return out, err
 }
 
 func (s *Store) loadFact(agentID, factID string) (Fact, bool) {
@@ -1457,18 +1643,18 @@ func (s *Store) loadFact(agentID, factID string) (Fact, bool) {
 	return f, ok
 }
 
-// handleEmbedderLifecycle reconciles the active provider with the store's
+// prepareEmbeddingProvider reconciles the active provider with the store's
 // recorded embedding state. First provider ever seen: record its dimensions.
 // Same dimensions as before: nothing to do. Different dimensions - the
 // signature of a provider switch: queue every live fact for re-indexing and
 // adopt the new dimension durably. The caller's synchronous reconcileVectors
 // drain then re-embeds the queue before the store serves a single query, so
 // stale vectors from the old provider can never poison search results.
-func (s *Store) handleEmbedderLifecycle(emb embedding.Provider) {
+func (s *Store) prepareEmbeddingProvider(emb embedding.Provider, progress openProgressFunc) (bool, error) {
 	const metaKeyDims = "embed_dims"
 	current := emb.Dimensions()
 	if current <= 0 {
-		return // provider doesn't know its dims yet (e.g. Ollama before first call)
+		return false, nil // provider doesn't know its dims yet (e.g. Ollama before first call)
 	}
 
 	var stored int
@@ -1487,16 +1673,20 @@ func (s *Store) handleEmbedderLifecycle(emb embedding.Provider) {
 	})
 	if !haveStored {
 		s.recordEmbedDimensions(current)
-		return
+		return false, nil
 	}
 	if stored == current {
-		return
+		return false, nil
 	}
 
 	log.Printf("graymatter: embedding provider switch detected (stored dims %d -> %d via %s). "+
 		"Re-indexing all live facts under the new provider before serving.",
 		stored, current, emb.Name())
 
+	scan := OpenProgress{Phase: "reembedding", Provider: emb.Name(), Scanning: true}
+	if err := progress.report(scan); err != nil {
+		return false, err
+	}
 	queued := 0
 	err := s.updateSubjectReadMetadata(func(tx *bolt.Tx) error {
 		mb := tx.Bucket(bucketMeta)
@@ -1504,8 +1694,7 @@ func (s *Store) handleEmbedderLifecycle(emb embedding.Provider) {
 			return fmt.Errorf("meta bucket missing")
 		}
 		val, _ := json.Marshal(current)
-		// Adopt the new dimension durably first: a crash mid-reindex must not
-		// lose the intent, and the reconciler compares against this value.
+		// The dimension and the work queue become durable together.
 		if err := mb.Put([]byte(metaKeyDims), val); err != nil {
 			return err
 		}
@@ -1514,7 +1703,7 @@ func (s *Store) handleEmbedderLifecycle(emb embedding.Provider) {
 		if parent == nil || pendingRoot == nil {
 			return nil // nothing stored yet
 		}
-		return parent.ForEach(func(agentKey, _ []byte) error {
+		err := parent.ForEach(func(agentKey, _ []byte) error {
 			agentBucket := parent.Bucket(agentKey)
 			if agentBucket == nil {
 				return nil
@@ -1527,6 +1716,12 @@ func (s *Store) handleEmbedderLifecycle(emb embedding.Provider) {
 				if factVal == nil {
 					return nil
 				}
+				scan.Done++
+				if scan.Done%1000 == 0 {
+					if err := progress.report(scan); err != nil {
+						return err
+					}
+				}
 				f, err := unmarshalFact(factVal)
 				if err != nil || f.IsSuperseded() || !f.Embeddable() {
 					return nil // retired facts and aliases are ineligible
@@ -1535,12 +1730,18 @@ func (s *Store) handleEmbedderLifecycle(emb embedding.Provider) {
 				return pending.Put(factKey, []byte{1})
 			})
 		})
+		if err != nil {
+			return err
+		}
+		// Returning an error here rolls back both the new dimension and
+		// every queue entry. Conversion starts only after this commit.
+		return progress.report(scan)
 	})
 	if err != nil {
-		log.Printf("graymatter: reindex queueing failed (dims adopted; retried on next open): %v", err)
-		return
+		return false, fmt.Errorf("prepare embedding provider: %w", err)
 	}
 	log.Printf("graymatter: %d fact(s) queued for re-index under %s", queued, emb.Name())
+	return true, nil
 }
 
 // recordEmbedDimensions writes the embedding dimension to meta if not already set.
@@ -1560,6 +1761,14 @@ func (s *Store) recordEmbedDimensions(dims int) {
 func (s *Store) addToVector(ctx context.Context, agentID string, f Fact) error {
 	if !f.Embeddable() {
 		return nil
+	}
+	if native, ok := s.vectors.(*chromemVectorStore); ok {
+		// The add runs after the fact's transaction, so a retirement or a
+		// delete can commit and remove the fact from the index in between.
+		// Re-check under the population lock that removals also take.
+		return native.addIfCurrent(ctx, agentID, f.ID, f.Embedding, func() (bool, error) {
+			return s.currentNativeVector(agentID, f.ID, f.Embedding)
+		})
 	}
 	metadata := map[string]string{
 		"agent_id":   agentID,

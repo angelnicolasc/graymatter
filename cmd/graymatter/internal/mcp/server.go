@@ -84,6 +84,8 @@ type Server struct {
 	mcpSrv          *server.MCPServer
 	fullCatalog     bool
 	citationWriteMu sync.Mutex
+	inspectionMu    sync.Mutex
+	inspection      *startupInspection
 }
 
 // New creates a configured MCP server on top of backend, announcing version
@@ -104,23 +106,63 @@ func New(backend Backend, version string, opts ...Option) *Server {
 	if cfg.fullCatalog && !cfg.instructionsSet {
 		cfg.instructions = serverInstructions
 	}
+	s := &Server{backend: backend, version: version, fullCatalog: cfg.fullCatalog}
 	hooks := &server.Hooks{}
 	if !cfg.fullCatalog {
 		hooks.AddAfterListTools(coreCatalog)
-		if cfg.localProject != "" && !cfg.instructionsSet {
-			hooks.AddAfterInitialize(func(ctx context.Context, _ any, _ *mcp.InitializeRequest, result *mcp.InitializeResult) {
-				if localProjectMemoryEmpty(ctx, backend, cfg.localProject) {
-					result.Instructions = emptyCoreServerInstructions
-				}
-			})
-		}
 	}
-	s := &Server{backend: backend, version: version, fullCatalog: cfg.fullCatalog}
+	hooks.AddAfterInitialize(func(ctx context.Context, _ any, _ *mcp.InitializeRequest, result *mcp.InitializeResult) {
+		ready := backend
+		if cfg.startup != nil {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, InitializeStoreTimeout)
+			defer cancel()
+			var notice string
+			ready, notice = cfg.startup.ForInitialize(ctx)
+			if notice != "" {
+				result.Instructions = strings.TrimSpace(result.Instructions + "\n\n" + notice)
+			}
+		}
+		if ready == nil {
+			return
+		}
+		base := result.Instructions
+		inspect := func() string {
+			text := base
+			if !cfg.fullCatalog && cfg.localProject != "" && !cfg.instructionsSet && localProjectMemoryEmpty(ctx, ready, cfg.localProject) {
+				text = emptyCoreServerInstructions
+			}
+			if older, ok := ready.(interface{ OlderDaemon() bool }); ok && older.OlderDaemon() {
+				text = strings.TrimSpace(text + "\n\n" + olderDaemonInstructions)
+			}
+			return text
+		}
+		if cfg.startup == nil {
+			result.Instructions = inspect()
+		} else if text, ok := s.inspectForInitialize(ctx, inspect); ok {
+			result.Instructions = text
+		}
+	})
 	s.mcpSrv = server.NewMCPServer(serverName, version,
 		server.WithToolCapabilities(true),
 		server.WithInstructions(cfg.instructions),
 		server.WithHooks(hooks),
 	)
+	if cfg.startup != nil {
+		// Handlers inspect optional capabilities on the concrete backend. Publish
+		// it once, before any tool handler can read it, including concurrent HTTP calls.
+		var connected sync.Once
+		s.mcpSrv.Use(func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
+			return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+				store, err := cfg.startup.ForTool(ctx)
+				if err != nil {
+					return toolError(err.Error())
+				}
+				connected.Do(func() { s.backend = store })
+				return next(ctx, req)
+			}
+		})
+	}
 	s.registerTools()
 	return s
 }
