@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -104,17 +105,25 @@ func doJSON(t *testing.T, method, url string, body any) (statusCode int, respBod
 // Authorization header at all.
 func doJSONAuth(t *testing.T, method, url string, body any, token string) (statusCode int, respBody []byte) {
 	t.Helper()
+	statusCode, respBody, err := sendTestJSON(method, url, body, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return statusCode, respBody
+}
+
+func sendTestJSON(method, url string, body any, token string) (int, []byte, error) {
 	var r io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
 		if err != nil {
-			t.Fatalf("marshal request: %v", err)
+			return 0, nil, fmt.Errorf("marshal request: %w", err)
 		}
 		r = bytes.NewReader(data)
 	}
 	req, err := http.NewRequestWithContext(context.Background(), method, url, r)
 	if err != nil {
-		t.Fatalf("new request: %v", err)
+		return 0, nil, fmt.Errorf("new request: %w", err)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -124,11 +133,14 @@ func doJSONAuth(t *testing.T, method, url string, body any, token string) (statu
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Fatalf("do request: %v", err)
+		return 0, nil, fmt.Errorf("do request: %w", err)
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(resp.Body)
-	return resp.StatusCode, data
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return resp.StatusCode, nil, fmt.Errorf("read response (status %d): %w", resp.StatusCode, err)
+	}
+	return resp.StatusCode, data, nil
 }
 
 // TestHealthz_ReportsStoreLoss is the readiness half of issue #19. The endpoint
@@ -382,9 +394,8 @@ func TestUnknownRoute(t *testing.T) {
 	}
 }
 
-// TestConcurrentRememberAndRecall validates that the single-store architecture
-// (Fase-0A fix) handles concurrent reads and writes without races or errors.
-// Before the fix, bbolt's file lock caused every concurrent request to fail.
+// TestConcurrentRememberAndRecall exercises concurrent reads and writes
+// through a single store and checks that every write was persisted.
 func TestConcurrentRememberAndRecall(t *testing.T) {
 	base, stop := startTestServer(t)
 	defer stop()
@@ -392,8 +403,6 @@ func TestConcurrentRememberAndRecall(t *testing.T) {
 	const writers = 10
 	const readers = 10
 	const factsPerWriter = 5
-
-	errs := make(chan string, (writers+readers)*factsPerWriter)
 
 	// Pre-populate one fact so recall has something to return.
 	status, body := doJSON(t, http.MethodPost, base+"/remember", map[string]string{
@@ -404,44 +413,38 @@ func TestConcurrentRememberAndRecall(t *testing.T) {
 		t.Fatalf("seed remember failed: %d %s", status, body)
 	}
 
-	done := make(chan struct{})
-	// Writers.
-	for w := 0; w < writers; w++ {
-		go func(id int) {
-			for i := 0; i < factsPerWriter; i++ {
-				st, b := doJSON(t, http.MethodPost, base+"/remember", map[string]string{
+	// Workers must report request failures without calling Fatal. Wait for
+	// every worker before checking the store, even if a request failed.
+	var workers sync.WaitGroup
+	for id := range writers {
+		workers.Go(func() {
+			for i := range factsPerWriter {
+				st, b, err := sendTestJSON(http.MethodPost, base+"/remember", map[string]string{
 					"agent": "concurrent-agent",
 					"text":  fmt.Sprintf("writer %d fact %d", id, i),
-				})
-				if st != http.StatusOK {
-					errs <- fmt.Sprintf("writer %d/%d: status %d body %s", id, i, st, b)
+				}, testToken)
+				if err != nil {
+					t.Errorf("writer %d/%d: %v", id, i, err)
+				} else if st != http.StatusOK {
+					t.Errorf("writer %d/%d: status %d body %s", id, i, st, b)
 				}
 			}
-			done <- struct{}{}
-		}(w)
+		})
 	}
-	// Readers.
-	for r := 0; r < readers; r++ {
-		go func(id int) {
-			for i := 0; i < factsPerWriter; i++ {
-				st, b := doJSON(t, http.MethodGet,
-					fmt.Sprintf("%s/recall?agent=concurrent-agent&q=fact&k=5", base), nil)
-				if st != http.StatusOK {
-					errs <- fmt.Sprintf("reader %d/%d: status %d body %s", id, i, st, b)
+	for id := range readers {
+		workers.Go(func() {
+			for i := range factsPerWriter {
+				st, b, err := sendTestJSON(http.MethodGet,
+					fmt.Sprintf("%s/recall?agent=concurrent-agent&q=fact&k=5", base), nil, testToken)
+				if err != nil {
+					t.Errorf("reader %d/%d: %v", id, i, err)
+				} else if st != http.StatusOK {
+					t.Errorf("reader %d/%d: status %d body %s", id, i, st, b)
 				}
 			}
-			done <- struct{}{}
-		}(r)
+		})
 	}
-
-	for i := 0; i < writers+readers; i++ {
-		<-done
-	}
-	close(errs)
-
-	for e := range errs {
-		t.Error(e)
-	}
+	workers.Wait()
 
 	// Verify all written facts are persisted.
 	st, body := doJSON(t, http.MethodGet,
