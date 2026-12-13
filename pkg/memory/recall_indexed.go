@@ -397,6 +397,11 @@ func (s *Store) runRecallPipelineIndexedWithPolicy(ctx context.Context, agentID,
 	for _, f := range loaded {
 		factsOut = append(factsOut, f)
 	}
+	if len(retiredBy) > 0 {
+		// A legacy source is a direct predecessor, not the entire chain
+		// of retired IDs exposed by the compatibility field.
+		projectLegacyLineage(factsOut, retiredBy)
+	}
 	for i := range factsOut {
 		factByID[factsOut[i].ID] = &factsOut[i]
 	}
