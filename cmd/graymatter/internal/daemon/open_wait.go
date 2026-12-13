@@ -22,6 +22,7 @@ const (
 )
 
 type openWait struct {
+	stopOwner      OpenState // live owner observed before the RPC handoff
 	dir            string
 	mode           openMode
 	intent         OpenIntent
@@ -166,9 +167,10 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 			switch s.Phase {
 			case "failed", "paused":
 				if w.mode == openStop {
-					if !stopping {
+					if !stopping && !w.live(s) {
 						return nil, s, nil
 					}
+					stopping = true
 					if s.Direct {
 						released, err := w.directReleased()
 						if err != nil || released {
@@ -191,6 +193,9 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 					return nil, s, fmt.Errorf("%s%s", s.Description(), daemonLogTail(w.dir))
 				}
 			case "ready":
+				if w.mode == openStop && w.stopOwner.PID == 0 && !s.Direct && w.live(s) {
+					w.stopOwner = s
+				}
 				if !ready {
 					deadline = now.Add(connectBudget)
 					ready = true
@@ -198,6 +203,9 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 				watch = ownerWatch{}
 			default:
 				if w.live(s) {
+					if w.mode == openStop {
+						w.stopOwner = s
+					}
 					if w.intent.DeferLong && s.Long() && w.mode != openStop {
 						return nil, s, &OpenDeferredError{State: s}
 					}

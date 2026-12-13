@@ -100,18 +100,26 @@ func NewServer(backend Backend, consolidateCfg memory.ConsolidateConfig) *Server
 	return s
 }
 
-// trackConn registers an authenticated connection for shutdown teardown.
-func (s *Server) trackConn(c net.Conn) {
+// admitConn makes shutdown responsible for the connection before authentication.
+func (s *Server) admitConn(c net.Conn) bool {
 	s.connsMu.Lock()
+	defer s.connsMu.Unlock()
+	select {
+	case <-s.stop:
+		return false
+	default:
+	}
 	s.conns[c] = struct{}{}
-	s.connsMu.Unlock()
+	s.wg.Add(1)
+	return true
 }
 
-// untrackConn removes a connection after its codec loop exits.
+// untrackConn releases a connection once its handler has closed it.
 func (s *Server) untrackConn(c net.Conn) {
 	s.connsMu.Lock()
 	delete(s.conns, c)
 	s.connsMu.Unlock()
+	s.wg.Done()
 }
 
 // touch updates the last-activity timestamp to now.
@@ -185,11 +193,23 @@ func (s *Server) authenticate(conn net.Conn) bool {
 //
 // Serve blocks; run it in its own goroutine.
 func (s *Server) Serve(listener net.Listener) error {
-	// Publish the listener under connsMu so a concurrent Stop (which closes
-	// it to unblock Accept) cannot race the assignment.
+	// Count the accept loop as well. Stop must wait for a connection returned
+	// by Accept even if shutdown won the race to admit it.
 	s.connsMu.Lock()
+	select {
+	case <-s.stop:
+		s.connsMu.Unlock()
+		_ = listener.Close()
+		return nil
+	default:
+	}
+	s.wg.Add(1)
 	s.listener = listener
 	s.connsMu.Unlock()
+	defer func() {
+		s.wg.Done()
+		s.wg.Wait()
+	}()
 
 	rpcSrv := rpc.NewServer()
 	if err := rpcSrv.RegisterName(ServiceName, s); err != nil {
@@ -207,30 +227,29 @@ func (s *Server) Serve(listener net.Listener) error {
 			select {
 			case <-s.stop:
 				// Graceful shutdown — listener was closed by Stop.
-				s.wg.Wait()
 				return nil
 			default:
 			}
 			// Surfaceable error.
 			s.listenErr.Store(err)
-			s.wg.Wait()
 			return err
 		}
 
-		s.wg.Add(1)
+		if !s.admitConn(conn) {
+			_ = conn.Close()
+			return nil
+		}
 		go func(c net.Conn) {
-			defer s.wg.Done()
+			defer s.untrackConn(c)
 			defer func() { _ = c.Close() }()
 
 			if s.token != "" && !s.authenticate(c) {
 				return // wrong or missing token: drop before any dispatch
 			}
 
-			s.trackConn(c)
 			atomic.AddInt64(&s.activeConns, 1)
 			defer func() {
 				atomic.AddInt64(&s.activeConns, -1)
-				s.untrackConn(c)
 				// Idle countdown starts when the last client leaves, not at
 				// its last RPC — otherwise a long-lived quiet client could
 				// outlive the timeout and get its daemon killed under it.
@@ -242,21 +261,24 @@ func (s *Server) Serve(listener net.Listener) error {
 	}
 }
 
-// Stop closes the listener, tears down active client connections, and waits
-// for their codec loops to drain. In-flight calls already dispatched to the
-// backend complete; idle connections are cut. Safe to call multiple times.
+// Stop closes the listener and all admitted connections, including those
+// authenticating, then waits for the accept loop and handlers to finish.
+// In-flight calls already dispatched to the backend complete. Safe to repeat.
 func (s *Server) Stop() {
 	s.stopOnce.Do(func() {
-		close(s.stop)
-		s.cancelInspections()
 		s.connsMu.Lock()
-		if s.listener != nil {
-			_ = s.listener.Close()
+		close(s.stop)
+		listener, conns := s.listener, s.conns
+		s.conns = nil // Stop owns this map. Subsequent admissions are closed.
+		s.connsMu.Unlock()
+
+		s.cancelInspections()
+		if listener != nil {
+			_ = listener.Close()
 		}
-		for c := range s.conns {
+		for c := range conns {
 			_ = c.Close()
 		}
-		s.connsMu.Unlock()
 	})
 	s.wg.Wait()
 }

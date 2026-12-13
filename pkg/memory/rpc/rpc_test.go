@@ -280,6 +280,69 @@ func TestServer_StopUnblocksServe(t *testing.T) {
 	}
 }
 
+// The pipe stays at the authentication preamble until Stop closes it. The
+// test observes ownership without depending on the production timeout.
+type shutdownConn struct{ net.Conn }
+
+func (shutdownConn) SetReadDeadline(time.Time) error { return nil }
+
+type shutdownListener struct {
+	first      net.Conn
+	nextAccept chan struct{}
+	closed     chan struct{}
+}
+
+func (l *shutdownListener) Accept() (net.Conn, error) {
+	if l.first != nil {
+		conn := l.first
+		l.first = nil
+		return conn, nil
+	}
+	close(l.nextAccept)
+	<-l.closed
+	return nil, net.ErrClosed
+}
+
+func (l *shutdownListener) Addr() net.Addr { return &net.TCPAddr{} }
+
+func (l *shutdownListener) Close() error {
+	close(l.closed)
+	return nil
+}
+
+func TestStopOwnsAcceptedConnectionsBeforeTheyBecomeActive(t *testing.T) {
+	pipe, peer := net.Pipe()
+	defer peer.Close()
+	conn := shutdownConn{pipe}
+	srv := NewServer(nil, nil)
+	srv.SetAuthToken(mustToken(t))
+	activity := srv.LastActivity()
+	ln := &shutdownListener{first: conn, nextAccept: make(chan struct{}), closed: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(ln) }()
+	<-ln.nextAccept
+	srv.connsMu.Lock()
+	_, admitted := srv.conns[conn]
+	srv.connsMu.Unlock()
+	if !admitted || srv.ActiveConns() != 0 {
+		_ = peer.Close() // Let an untracked handler exit on regression.
+		t.Errorf("pending connection: admitted=%t, active=%d", admitted, srv.ActiveConns())
+	}
+	srv.Stop()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	srv.connsMu.Lock()
+	remaining := len(srv.conns)
+	srv.connsMu.Unlock()
+	if remaining != 0 || srv.ActiveConns() != 0 {
+		t.Fatalf("after stop: tracked=%d, active=%d", remaining, srv.ActiveConns())
+	}
+	if !srv.LastActivity().Equal(activity) {
+		t.Error("closing a pending connection changed last activity")
+	}
+}
+
 func mustToken(t *testing.T) string {
 	t.Helper()
 	tok, err := GenerateToken()
