@@ -71,6 +71,7 @@ func TestLexicalHookStore_PublicLifecycle(t *testing.T) {
 			}
 			first := hook("before-correction")
 			if !strings.Contains(first, old) || !strings.Contains(first, shared) || strings.Contains(first, "midnight") {
+				logInitialHookFailure(t, dir)
 				t.Fatalf("initial packet: %q", first)
 			}
 			call := func(tool string, arguments map[string]any) map[string]any {
@@ -145,5 +146,35 @@ func TestLexicalHookStore_PublicLifecycle(t *testing.T) {
 				t.Fatalf("reopened hook: %s", out)
 			}
 		})
+	}
+}
+
+// Inspect only the synthetic store, after the first hook has returned and
+// before cleanup can stop the daemon or remove the opening record.
+func logInitialHookFailure(t *testing.T, dir string) {
+	t.Helper()
+	redact := strings.NewReplacer(dir, "<store>", strings.ReplaceAll(dir, `\`, `\\`), "<store>")
+	for _, name := range []string{"open-progress.json", "hooks.log", "daemon.log"} {
+		f, err := os.Open(filepath.Join(dir, name))
+		if err != nil {
+			t.Logf("%s: %s", name, redact.Replace(err.Error()))
+			continue
+		}
+		defer f.Close()
+		info, err := f.Stat()
+		if err != nil {
+			t.Logf("%s: %s", name, redact.Replace(err.Error()))
+			continue
+		}
+		size := info.Size()
+		if size > 4096 {
+			size = 4096
+		}
+		tail := make([]byte, size)
+		if _, err := f.ReadAt(tail, info.Size()-size); err != nil {
+			t.Logf("%s: %s", name, redact.Replace(err.Error()))
+			continue
+		}
+		t.Logf("%s (tail): %s", name, redact.Replace(string(tail)))
 	}
 }

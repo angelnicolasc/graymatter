@@ -30,3 +30,18 @@ func openRecordReader(path string) (*os.File, error) {
 	}
 	return os.NewFile(uintptr(h), path), nil
 }
+
+// The Windows record opener returns CreateFile errors directly. Lstat
+// wraps its attribute query or fallback open in a PathError. Errors on a
+// handle that was already opened are not a race with marker removal.
+func progressRemovalConflict(err error) bool {
+	if pe, ok := err.(*os.PathError); ok {
+		switch pe.Op {
+		case "GetFileAttributesEx", "FindFirstFile", "CreateFile", "Lstat", "lstat":
+			err = pe.Err
+		default:
+			return false
+		}
+	}
+	return err == windows.ERROR_ACCESS_DENIED || err == windows.ERROR_SHARING_VIOLATION
+}
