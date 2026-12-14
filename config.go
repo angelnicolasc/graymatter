@@ -157,6 +157,11 @@ type Config struct {
 	// ReadOnly when both are set.
 	StrictWrite bool
 
+	// DeferSubjectViews builds each namespace's subject view on first use.
+	// A failure to start the read transaction for verification then surfaces
+	// on that access. The default is false, so Open preloads all views.
+	DeferSubjectViews bool
+
 	// SignalWeights sets how much vector similarity, keyword relevance and
 	// recency each contribute to the fused ranking.
 	// Default: nil, meaning memory.DefaultSignalWeights() — vector 1.0,
@@ -247,6 +252,7 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		ConfidenceWeight:        memory.DefaultConfidenceWeight,
+		DeferSubjectViews:       false,
 		DataDir:                 ".graymatter",
 		TopK:                    8,
 		EmbeddingMode:           EmbeddingAuto,

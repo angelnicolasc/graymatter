@@ -10,12 +10,29 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+// Keep the verification context for a failed transaction start when the
+// reader builds its own view. Return validation and cancellation errors intact.
+func (s *Store) viewForSubjectRead(read func(*bolt.Tx) error) error {
+	if !s.cfg.DeferSubjectViews {
+		return s.db.View(read)
+	}
+	started := false
+	err := s.db.View(func(tx *bolt.Tx) error {
+		started = true
+		return read(tx)
+	})
+	if !started && err != nil {
+		return fmt.Errorf("verify subject read views: %w", err)
+	}
+	return err
+}
+
 // The subject fence covers the complete retrieval, including multi-query
 // selection callbacks. Comparing exact heads prevents two different IDs from
 // representing successive versions of one subject in a single result.
 func (s *Store) subjectReadFence(ctx context.Context, namespaces []string) (map[string][sha256.Size]byte, error) {
 	out := make(map[string][sha256.Size]byte, len(namespaces))
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		for _, ns := range namespaces {
 			if err := ctx.Err(); err != nil {
 				return err

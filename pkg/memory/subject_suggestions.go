@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/angelnicolasc/graymatter/internal/testhook"
 	bolt "go.etcd.io/bbolt"
 	"golang.org/x/text/unicode/norm"
 )
@@ -70,6 +71,7 @@ func similarFactSuggestions(namespace, text string, facts []Fact) SuggestionResu
 }
 
 func canonicalFactsTx(tx *bolt.Tx, namespace string) ([]Fact, error) {
+	testhook.CanonicalFactsScan()
 	var facts []Fact
 	b := lineageRowBucket(tx, namespace)
 	if b == nil {

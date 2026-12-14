@@ -68,6 +68,7 @@ func Run(opts RunOptions) (runErr error) {
 	cfg := graymatter.DefaultConfig()
 	cfg.DataDir = absDir
 	cfg.StrictWrite = true
+	cfg.DeferSubjectViews = true
 	opening := NewOpenOwner(absDir, nil)
 	cfg.OnOpenProgress = func(p memory.OpenProgress) error {
 		if p.Err != nil {

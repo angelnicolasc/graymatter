@@ -72,7 +72,7 @@ func (issues *SubjectIssues) nonempty() *SubjectIssues {
 // metadata, or access counters. Repeated namespaces are counted once.
 func (s *Store) SubjectIssues(ctx context.Context, namespaces []string) (SubjectIssues, error) {
 	var out SubjectIssues
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		seen := make(map[string]bool, len(namespaces))
 		for _, namespace := range namespaces {
 			if err := ctx.Err(); err != nil {
@@ -97,7 +97,7 @@ func (s *Store) SubjectIssues(ctx context.Context, namespaces []string) (Subject
 // pruned by an earlier writer, using the subject buckets as the inventory.
 func (s *Store) SubjectIssuesByNamespace(ctx context.Context) (map[string]SubjectIssues, error) {
 	out := make(map[string]SubjectIssues)
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		return walkLineageNamespaces(tx.Bucket(bucketSubjectHeads), "", func(namespace string, _ *bolt.Bucket) error {
 			if err := ctx.Err(); err != nil {
 				return err

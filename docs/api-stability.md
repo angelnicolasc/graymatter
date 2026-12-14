@@ -42,6 +42,12 @@ safe boundary. A writable open that fails reports the original error in a
 final notification before releasing the database lock. Returning an error
 from that notification cannot resume the open.
 
+`Config.DeferSubjectViews` and `memory.StoreConfig.DeferSubjectViews` default
+to false. The daemon enables this option to build each namespace's subject
+view on first use. That operation pays the cost of validating the view and
+reports any failure to start the read transaction for verification. The
+same subject, fact identity, and short ID checks apply in both modes.
+
 The provider base URL fields are additive. Initialize `Config` with named fields
 or start from `DefaultConfig`. Positional struct literals require every field.
 Provider URL configuration adds no required method to `ConsolidateConfig`,

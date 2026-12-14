@@ -120,6 +120,7 @@ func NewWithConfig(cfg Config) (*Memory, error) {
 		VectorReconcileInterval: cfg.VectorReconcileInterval,
 		ReadOnly:                cfg.ReadOnly,
 		StrictWrite:             cfg.StrictWrite,
+		DeferSubjectViews:       cfg.DeferSubjectViews,
 		SignalWeights:           cfg.SignalWeights,
 		ConfidenceWeight:        cfg.ConfidenceWeight,
 		MinRelevance:            cfg.MinRelevance,

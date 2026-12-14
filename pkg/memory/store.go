@@ -109,6 +109,11 @@ type StoreConfig struct {
 	// with ReadOnly (StrictWrite wins).
 	StrictWrite bool
 
+	// DeferSubjectViews skips preloading subject views during Open. The first
+	// access that needs a namespace's view builds it in its own transaction
+	// and reports any failure to start that read transaction.
+	DeferSubjectViews bool
+
 	// SignalWeights sets how much each retrieval signal contributes to the
 	// fused ranking. nil — the zero value, and what every caller before
 	// v0.10.0 passes — means DefaultSignalWeights(), which is bit-for-bit the
@@ -514,10 +519,11 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		// threshold within their evidence window: stale evidence must
 		// not promote vocabulary months later.
 		s.pruneReformPairs()
-
 	}
-	if err := s.initSubjectReadViews(); err != nil {
-		return nil, fmt.Errorf("verify subject read views: %w", err)
+	if !cfg.DeferSubjectViews {
+		if err := s.initSubjectReadViews(); err != nil {
+			return nil, fmt.Errorf("verify subject read views: %w", err)
+		}
 	}
 	if !readOnly {
 		// Background reconcile loop: retries pending vectors on a cadence so the
@@ -845,7 +851,7 @@ func (s *Store) deleteFactTx(tx *bolt.Tx, agentID, factID string) error {
 // List returns all facts for agentID, sorted newest first.
 func (s *Store) List(agentID string) ([]Fact, error) {
 	var facts []Fact
-	if err := s.db.View(func(tx *bolt.Tx) error {
+	if err := s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		parent := tx.Bucket(bucketFacts)
 		if parent == nil {
 			// Read-only open of an empty or pre-bucketing database: there are
@@ -898,7 +904,7 @@ func (s *Store) listLiteSnapshot(ctx context.Context, agentID string) ([]Fact, r
 	}
 	var facts []Fact
 	var vectorState recallVectorState
-	if err := s.db.View(func(tx *bolt.Tx) error {
+	if err := s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		vectorState = recallVectorStateTx(tx, agentID)
 		view := s.subjectReadView(tx, agentID)
 		parent := tx.Bucket(bucketFacts)

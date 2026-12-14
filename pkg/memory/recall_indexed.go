@@ -65,7 +65,7 @@ func (s *Store) runRecallPipelineIndexedWithPolicy(ctx context.Context, agentID,
 	var initial indexState
 	var initialFound bool
 	var vectorState recallVectorState
-	if err := s.db.View(func(tx *bolt.Tx) error {
+	if err := s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		vectorState = recallVectorStateTx(tx, agentID)
 		if policy.metadata {
 			initial, initialFound = idxReadState(tx, agentID)
@@ -733,7 +733,7 @@ func (s *Store) idxFetchIntoContext(ctx context.Context, agentID string, ids map
 	if len(ids) == 0 {
 		return nil
 	}
-	return s.db.View(func(tx *bolt.Tx) error {
+	return s.viewForSubjectRead(func(tx *bolt.Tx) error {
 		got, err := s.idxLoadFactsContext(ctx, tx, agentID, ids)
 		if err != nil {
 			return err
