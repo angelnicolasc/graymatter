@@ -69,8 +69,32 @@ type Graph struct {
 // A node-ID scheme change schedules re-extraction with typed IDs. Existing
 // rows remain available because a rebuild cannot reproduce all legacy support.
 func Open(db *bolt.DB) (*Graph, error) {
+	// Even an empty write advances the transaction ID, invalidating the
+	// memory store's read views. Check all prerequisites in one snapshot.
+	buckets := [][]byte{bucketNodes, bucketEdges, bucketKGMeta, bucketSupportEdges}
+	var current bool
+	if err := db.View(func(tx *bolt.Tx) error {
+		for _, name := range buckets {
+			if tx.Bucket(name) == nil {
+				return nil
+			}
+		}
+		meta := tx.Bucket(bucketKGMeta)
+		if string(meta.Get([]byte(metaKeyScheme))) != idSchemeVersion {
+			return nil
+		}
+		state, err := migrationState(meta)
+		current = state.Version == edgeProvenanceVersion && state.Complete
+		return err
+	}); err != nil {
+		return nil, fmt.Errorf("kg: init buckets: %w", err)
+	}
+	if current {
+		return &Graph{db: db}, nil
+	}
+
 	if err := db.Update(func(tx *bolt.Tx) error {
-		for _, name := range [][]byte{bucketNodes, bucketEdges, bucketKGMeta, bucketSupportEdges} {
+		for _, name := range buckets {
 			if _, err := tx.CreateBucketIfNotExists(name); err != nil {
 				return err
 			}

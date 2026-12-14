@@ -1,7 +1,9 @@
 package kg
 
 import (
+	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +20,147 @@ func openRawGraph(t *testing.T, dir string) (*bolt.DB, func()) {
 		t.Fatalf("open bolt: %v", err)
 	}
 	return db, func() { _ = db.Close() }
+}
+
+func openAndVerifyGraph(t *testing.T, db *bolt.DB) int {
+	t.Helper()
+	if _, err := Open(db); err != nil {
+		t.Fatal(err)
+	}
+	var id int
+	if err := db.View(func(tx *bolt.Tx) error {
+		id = tx.ID()
+		for _, name := range [][]byte{bucketNodes, bucketEdges, bucketKGMeta, bucketSupportEdges} {
+			if tx.Bucket(name) == nil {
+				return fmt.Errorf("missing bucket %q", name)
+			}
+		}
+		meta := tx.Bucket(bucketKGMeta)
+		if got := string(meta.Get([]byte(metaKeyScheme))); got != idSchemeVersion {
+			return fmt.Errorf("ID scheme = %q, want %q", got, idSchemeVersion)
+		}
+		state, err := migrationState(meta)
+		if err != nil {
+			return err
+		}
+		if state.Version != edgeProvenanceVersion || !state.Complete {
+			return fmt.Errorf("expected a completed inventory, got %+v", state)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func TestOpenInitializesNewGraphWithoutWritingOnReopen(t *testing.T) {
+	db, cleanup := openRawGraph(t, t.TempDir())
+	defer cleanup()
+	before := openAndVerifyGraph(t, db)
+	if after := openAndVerifyGraph(t, db); after != before {
+		t.Fatalf("reopening a current graph changed the transaction ID from %d to %d", before, after)
+	}
+}
+
+func TestOpenRestoresMissingGraphBucket(t *testing.T) {
+	for _, name := range [][]byte{bucketNodes, bucketEdges, bucketKGMeta, bucketSupportEdges} {
+		t.Run(string(name), func(t *testing.T) {
+			g, cleanup := openTestGraph(t)
+			defer cleanup()
+			if err := g.db.Update(func(tx *bolt.Tx) error { return tx.DeleteBucket(name) }); err != nil {
+				t.Fatal(err)
+			}
+			openAndVerifyGraph(t, g.db)
+		})
+	}
+}
+
+func TestOpenResetsOldSchemeWithCurrentInventory(t *testing.T) {
+	g, cleanup := openTestGraph(t)
+	defer cleanup()
+	watermark := []byte("kg_extracted")
+	if err := g.db.Update(func(tx *bolt.Tx) error {
+		if err := tx.Bucket(bucketKGMeta).Put([]byte(metaKeyScheme), []byte("1")); err != nil {
+			return err
+		}
+		b, err := tx.CreateBucket(watermark)
+		if err != nil {
+			return err
+		}
+		return b.Put([]byte("agent\x00fact"), []byte("digest"))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	openAndVerifyGraph(t, g.db)
+	if err := g.db.View(func(tx *bolt.Tx) error {
+		if b := tx.Bucket(watermark); b == nil || b.Stats().KeyN != 0 {
+			t.Error("expected an empty extraction watermark bucket")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOpenAdvancesOneBatchPerCallForOutdatedInventory(t *testing.T) {
+	g, cleanup := openTestGraph(t)
+	defer cleanup()
+	const total = provenanceBatchSize + 1
+	if err := g.db.Update(func(tx *bolt.Tx) error {
+		for i := range total {
+			edge := Edge{From: fmt.Sprintf("a-%03d", i), To: "b", Relation: "related_to"}
+			if err := linkTx(tx, edge, SourceSupport{}, true); err != nil {
+				return err
+			}
+		}
+		return tx.Bucket(bucketKGMeta).Put(provenanceMigrationKey, []byte(`{"version":0,"complete":true}`))
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []int{provenanceBatchSize, total} {
+		graph, err := Open(g.db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		report, err := graph.ProvenanceReport()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if report.MigrationVersion != edgeProvenanceVersion || report.MigrationExamined != want ||
+			report.MigrationComplete != (want == total) {
+			t.Fatalf("expected %d of %d rows examined, got %+v", want, total, report)
+		}
+	}
+}
+
+func TestOpenPreservesNewerAndRejectsMalformedCheckpoints(t *testing.T) {
+	g, cleanup := openTestGraph(t)
+	defer cleanup()
+	newer := fmt.Sprintf(`{"version":%d,"complete":false,"extra":42}`, edgeProvenanceVersion+1)
+	for _, raw := range []string{newer, "{"} {
+		if err := g.db.Update(func(tx *bolt.Tx) error {
+			return tx.Bucket(bucketKGMeta).Put(provenanceMigrationKey, []byte(raw))
+		}); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Open(g.db)
+		if raw == newer {
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), "provenance migration checkpoint") {
+			t.Fatalf("expected a checkpoint error, got %v", err)
+		}
+		if err := g.db.View(func(tx *bolt.Tx) error {
+			if got := string(tx.Bucket(bucketKGMeta).Get(provenanceMigrationKey)); got != raw {
+				t.Errorf("checkpoint changed from %q to %q", raw, got)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func TestOpen_PreservesV1GraphAndResetsWatermark(t *testing.T) {
