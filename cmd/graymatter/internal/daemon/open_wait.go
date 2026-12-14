@@ -123,6 +123,7 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 	var watch ownerWatch
 	var baseline OpenState
 	var lastErr error
+	var rechecked bool
 	started := w.now()
 	deadline := started.Add(connectBudget)
 	delay := 25 * time.Millisecond
@@ -136,6 +137,21 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 		missing := errors.Is(err, os.ErrNotExist)
 		partial := errors.Is(err, errInvalidOpenState)
 		if err != nil && !missing && !partial {
+			// Windows can deny an open while the daemon removes its ready
+			// record. Only during a known handoff, use the next scheduled
+			// poll once. The new observation goes through all normal checks.
+			if w.mode == openConnect && !rechecked && !watch.last.Direct &&
+				(spawned || watch.last.PID != 0) && progressRemovalConflict(err) &&
+				w.now().Add(delay).Before(deadline) {
+				rechecked = true
+				if err := w.sleep(ctx, delay); err != nil {
+					return nil, OpenState{}, err
+				}
+				if !w.now().Before(deadline) {
+					return nil, OpenState{}, err
+				}
+				continue
+			}
 			return nil, OpenState{}, err
 		}
 		if partial && watch.last.PID == 0 && polled && !now.Before(started.Add(time.Second)) {
