@@ -16,20 +16,38 @@ the database read-only. Use the same embedding model for your queries.
 This also works with database images from `Store.Backup` and
 `RestoreLineageBackup` ([#152](https://github.com/angelnicolasc/graymatter/issues/152)).
 
+### Security
+
+Deleted facts could leave readable text in the old search index. In 0.21.0
+and earlier, deleting a fact through the Go or REST API, or removing it
+through automatic pruning, could leave a copy of its text in `vectors/`.
+
+Starting with 0.22.0, GrayMatter builds its native search index in memory.
+The first time you open a store for writing, GrayMatter starts removing
+the old index files in the background. Run `graymatter doctor --embeddings`
+to check for leftover files.
+
+Deletion does not guarantee secure erasure. Text can remain in unused pages
+of `gray.db` and in copies of your data. Treat exports and
+existing backups, including the copy you made before upgrading, as sensitive.
+
 ### Upgrading from 0.21.0
 
-1. Close your clients and disable hooks and services that could restart the daemon. Run `graymatter daemon stop` and wait for the process to exit. **Back up the entire data directory, including `vectors/`, before you upgrade.**
-2. Install 0.22.0 and restart your MCP server and clients. The first writable open removes the old `vectors/` index. With an embedding provider, GrayMatter also saves a compact copy of the vectors in `gray.db`. The database grows during this step. Check available disk space before upgrading.
+1. Close your clients and disable hooks and services that could restart the daemon. Run `graymatter daemon stop` and wait for the process to exit. Back up the entire data directory, including `vectors/`, before you upgrade.
+2. Check available disk space, install 0.22.0 and restart your MCP server and clients. The first writable open removes the old `vectors/` index.
+
+   Your first startup after upgrading can take longer. With an embedding provider, GrayMatter saves a compact copy of the stored vectors in `gray.db`, which increases the size of the database. In an earlier Linux benchmark with 100,000 facts, the median conversion time was 24.9 seconds. Run `graymatter status` in another terminal to check progress. Later startups don't repeat the conversion.
+
 3. To go back, stop 0.22.0 and restore the pre-upgrade backup in a separate directory. Keep the upgraded store for any writes made since the backup.
 
-**Opening the upgraded directory with 0.21.0 is unsupported.** Facts added in
+Opening the upgraded directory with 0.21.0 is unsupported. Facts added in
 0.22.0 can still match keywords in 0.21.0 but may have no vector rank, so a
 search by meaning alone can miss them. Returning to 0.22.0 can require
 rebuilding every vector entry. See the [backup and restore guide](https://github.com/angelnicolasc/graymatter/blob/v0.22.0/docs/backup-and-restore.md).
 
 ### Fixed
 
-- **Faster daemon startup.** The daemon builds each namespace's subject view on first use. The first operation that needs the view validates it. Reopening an up-to-date knowledge graph now uses a read transaction, so it leaves existing views intact.
+- **Faster startup.** The daemon now prepares each namespace when you first use it. Large stores open faster, although the first search or write in a namespace does that preparation.
 - **Reliable search after reopening.** Facts whose IDs used to map to the same index filename stay searchable. Indexed results also include direct predecessors recorded by older stores.
 - **Daemon shutdown.** `graymatter daemon stop` waits for the daemon to exit and release the store lock. With older daemons, it tells you when it could verify lock release but could not confirm process exit.
 - **Windows startup.** Clients retry a transient file sharing conflict when the daemon finishes opening the store.
@@ -49,16 +67,16 @@ search result fell from 30.36 s to 13.32 s. In all five runs, 0.21.0
 needed a second command after the first timed out waiting for the daemon.
 The timing includes both attempts. Version 0.22.0 answered on the first try.
 
-**After a cold start, subsequent queries were about 9% slower** than in
+After a cold start, subsequent queries were about 9% slower than in
 0.21.0 on the same 100,000-fact store. This comparison covers queries two
 through five. The cause is unknown.
 
-The Linux run completed 57 of 60 measurements before the time limit,
+The Linux run completed 57 of 60 measurements,
 including four of five cold-start query comparisons. All 20 startup checks
 at 10,000 and 50,000 facts finished in under nine seconds. An interrupted
 50,000-fact migration resumed without losing facts.
 
-Windows passed CI. **We did not run physical tests on Windows for this release.**
+Windows passed CI. I did not run physical tests on Windows for this release.
 Recovery after an interrupted migration on NTFS, Windows startup times
 and transfers between Windows and Linux remain unverified.
 

@@ -94,13 +94,22 @@ the copy.
    Otherwise it uses keyword search. Moving to a different machine can
    change that selection.
 3. Start the same release with the restored directory and the original
-   embedding model. Check a known fact and a checkpoint if you use them.
-   Then search for a fact using different words that mean the same thing.
-   A successful keyword search alone cannot confirm that semantic search
-   works.
-4. With the 0.22.0 daemon running, use `graymatter doctor --embeddings`
-   to check index coverage and look for namespaces with mixed vector
-   lengths. Without a daemon, the command inspects the stored facts.
+   embedding model. In 0.22.0, first run `graymatter doctor --embeddings`.
+   With the daemon running, this shows index coverage and identifies
+   namespaces with mixed vector lengths. Without a daemon, the command
+   inspects the stored facts.
+4. Search for a familiar fact using different words. For example, if you
+   saved "We store our invoices in Dropbox," try the following query.
+   Replace `my-project` with your agent ID.
+
+   ```bash
+   graymatter recall my-project "Where can I find old bills?" --explain --json
+   ```
+
+   Find the expected fact in `facts` and check its `ranks.vector_rank`.
+   A positive value confirms that vector search found it. A zero means
+   another signal returned it. Check a saved checkpoint too if you use
+   checkpoints.
 
 A change in embedding dimensions can cause GrayMatter to generate new
 embeddings for your facts. A query can only match vectors of the same
