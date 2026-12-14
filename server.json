@@ -8,11 +8,11 @@
     "url": "https://github.com/angelnicolasc/graymatter",
     "source": "github"
   },
-  "version": "0.21.0",
+  "version": "0.22.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/angelnicolasc/graymatter:0.21.0",
+      "identifier": "ghcr.io/angelnicolasc/graymatter:0.22.0",
       "transport": {
         "type": "stdio"
       }

@@ -8,26 +8,59 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
-A `gray.db` restored on its own now keeps semantic search. [Backup and restore guide](docs/backup-and-restore.md)
+## [0.22.0] - 2026-12-14
 
-### Fixed
-
-- **Restoring `gray.db` alone no longer loses semantic search** ([#152](https://github.com/angelnicolasc/graymatter/issues/152)). The native vector index is built in memory from `gray.db` when the store opens with an embedding provider, including in read-only mode. A copied `gray.db`, a store moved to another machine and an image from `Store.Backup` and `RestoreLineageBackup` all keep semantic search. Through 0.21.0, a missing `vectors/` could leave recall silently ranking by keywords and recency. Version 0.21.0 could repair missing vectors in namespaces with revisions.
-- **Facts with colliding index filenames stay searchable after reopening.** In the old chromem-go index, two fact IDs in the same namespace could map to the same filename. On reopening, the index could return only the last vector written to that file. The in-memory index uses each fact's full ID.
-- **Recall says when vector search degraded.** `vector_fallback` gains `embedding_provider_unavailable`, when the provider fails to embed the query, and `vector_index_incomplete`, when some vectors have another length than the query. An index error that recall used to swallow is reported as `vector_index_unavailable`. When recalls are combined, the most severe reason wins. MCP batch search reports it without confidence options too. The hooks add one line to the injected block and record it in `hooks.log`. `graymatter recall` warns on stderr. Batch JSON output also reports `retrieval.vector_fallback` when search degrades, even without confidence options.
-
-### Changed
-
-- **`vectors/` is retired.** Nothing reads it any more. The first writable open renames it to `vectors.trash-*` and deletes it in the background, together with any `vectors.quarantine-*` left by earlier versions. Exclude `vectors/`, `vectors.quarantine-*` and `vectors.trash-*` from backups of 0.22.0 stores.
-- **One-time move of the vectors into `gray.db`.** The first writable open with an embedding provider after upgrading copies each fact's vector into a binary bucket, so later opens do not decode every fact. On my Linux test machine this took about 9 seconds for 30,000 facts and 25 seconds for 100,000, and `gray.db` grew by about 4.2 KB per fact with 768-dimension vectors. A later writable open with an embedding provider resumes an interrupted migration. If free space runs low, migration stops before the next batch and the store reads the remaining vectors from JSON.
-- **`doctor --embeddings` asks the running daemon** instead of opening `gray.db` beside it. It reports the daemon's index in `vector-index-coverage`, including a skipped or stopped move, and names leftover `vectors*` entries in `legacy-vector-index`. Without a daemon it reads the store without building an index.
-- **Older daemons are named.** A daemon now advertises `native-vector-index-in-memory-v1`. When a client of this version meets a daemon without it, the CLI prints one line on stderr, an MCP session gets a notice in its instructions and `doctor` warns. Run `graymatter daemon stop` and the next command starts this version.
+**Restoring `gray.db` now restores semantic search.** GrayMatter rebuilds its
+native search index in memory from the stored vectors, even when you open
+the database read-only. Use the same embedding model for your queries.
+This also works with database images from `Store.Backup` and
+`RestoreLineageBackup` ([#152](https://github.com/angelnicolasc/graymatter/issues/152)).
 
 ### Upgrading from 0.21.0
 
-1. Stop every binary that could start a daemon for the data directory: MCP servers pinned to another version, Docker images, another installation. Then take a cold copy of the whole data directory, `vectors/` included. Going back to 0.21.0 needs it, because 0.22.0 retires `vectors/`.
-2. Install 0.22.0 and restart the MCP server and its clients. The first writable open with an embedding provider copies existing vectors into a binary bucket in `gray.db`.
-3. To roll back, stop every 0.22.0 binary, restore the pre-upgrade copy into a separate data directory, and run 0.21.0 on it. Going back in the same directory is not supported.
+1. Close your clients and disable hooks and services that could restart the daemon. Run `graymatter daemon stop` and wait for the process to exit. **Back up the entire data directory, including `vectors/`, before you upgrade.**
+2. Install 0.22.0 and restart your MCP server and clients. The first writable open removes the old `vectors/` index. With an embedding provider, GrayMatter also saves a compact copy of the vectors in `gray.db`. The database grows during this step. Check available disk space before upgrading.
+3. To go back, stop 0.22.0 and restore the pre-upgrade backup in a separate directory. Keep the upgraded store for any writes made since the backup.
+
+**Opening the upgraded directory with 0.21.0 is unsupported.** Facts added in
+0.22.0 can still match keywords in 0.21.0 but may have no vector rank, so a
+search by meaning alone can miss them. Returning to 0.22.0 can require
+rebuilding every vector entry. See the [backup and restore guide](https://github.com/angelnicolasc/graymatter/blob/v0.22.0/docs/backup-and-restore.md).
+
+### Fixed
+
+- **Faster daemon startup.** The daemon builds each namespace's subject view on first use. The first operation that needs the view validates it. Reopening an up-to-date knowledge graph now uses a read transaction, so it leaves existing views intact.
+- **Reliable search after reopening.** Facts whose IDs used to map to the same index filename stay searchable. Indexed results also include direct predecessors recorded by older stores.
+- **Daemon shutdown.** `graymatter daemon stop` waits for the daemon to exit and release the store lock. With older daemons, it tells you when it could verify lock release but could not confirm process exit.
+- **Windows startup.** Clients retry a transient file sharing conflict when the daemon finishes opening the store.
+
+### Changed
+
+- **Opening progress.** Use `graymatter status` or `graymatter doctor --embeddings` to check migration progress. If space runs low, GrayMatter keeps completed batches and reads the remaining vectors from the facts. Migration resumes on a later writable open with an embedding provider. MCP can initialize while memory tools wait for the store. If a hook reports a failed write, retry it after the store opens.
+- **Search diagnostics.** The CLI, TUI, MCP and hooks report degraded vector search. In JSON, `retrieval.vector_fallback` can report `embedding_provider_unavailable`, `vector_index_incomplete` or `vector_index_unavailable`. Batch results include the reason even without confidence options. Combined results report the most severe reason.
+- **Daemon diagnostics.** `graymatter doctor --embeddings` reports the running daemon's index coverage and any leftover index directories. Without a daemon it inspects stored facts. The CLI and MCP warn if an older daemon is still using `vectors/`. Run `graymatter daemon stop` so the next command starts 0.22.0.
+- **Go library.** Use `OnOpenProgress` to observe store initialization. Set `DeferSubjectViews` to opt into the daemon's first-use behavior. Library callers still get eager validation by default.
+
+### Performance and platform coverage
+
+On Linux with 100,000 facts and a warm cache, median startup fell from
+21.95 s in 0.21.0 to 3.00 s in 0.22.0. Median time to the first useful
+search result fell from 30.36 s to 13.32 s. In all five runs, 0.21.0
+needed a second command after the first timed out waiting for the daemon.
+The timing includes both attempts. Version 0.22.0 answered on the first try.
+
+**After a cold start, subsequent queries were about 9% slower** than in
+0.21.0 on the same 100,000-fact store. This comparison covers queries two
+through five. The cause is unknown.
+
+The Linux run completed 57 of 60 measurements before the time limit,
+including four of five cold-start query comparisons. All 20 startup checks
+at 10,000 and 50,000 facts finished in under nine seconds. An interrupted
+50,000-fact migration resumed without losing facts.
+
+Windows passed CI. **We did not run physical tests on Windows for this release.**
+Recovery after an interrupted migration on NTFS, Windows startup times
+and transfers between Windows and Linux remain unverified.
 
 ---
 
@@ -1381,7 +1414,8 @@ See [`docs/api-stability.md`](docs/api-stability.md) for the list of stable publ
 
 See [`docs/api-stability.md`](docs/api-stability.md) for the list of stable public identifiers and the compatibility promise for the v0.x series.
 
-[Unreleased]: https://github.com/angelnicolasc/graymatter/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/angelnicolasc/graymatter/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/angelnicolasc/graymatter/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/angelnicolasc/graymatter/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/angelnicolasc/graymatter/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/angelnicolasc/graymatter/compare/v0.19.1...v0.20.0

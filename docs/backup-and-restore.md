@@ -1,18 +1,19 @@
 # Backup and restore
 
-This guide answers five questions: how to take a routine backup, what makes up
-a complete store, how to restore one, how to move a store to another machine,
-and where to keep it. The answers differ between versions. Run
-`graymatter --version` to see which one you have.
+Run `graymatter --version` before you make a backup. The files you need
+depend on which version will open the copy.
 
-Up to 0.21.0, the semantic search index lived in `vectors/`, next to
-`gray.db`. Restoring `gray.db` alone kept every fact but could silently lose
-semantic search ([#152]). Version 0.21.0 could repair missing vectors in
-namespaces with a revision history. From 0.22.0, opening the store with an
-embedding provider rebuilds the in-memory index from `gray.db`.
-Keyword-only searches can use the store without rebuilding the index.
+- **0.22.0** keeps facts, checkpoints and embeddings in `gray.db`. Keep
+  `MEMORY.md` with it. When you open the copy with the same embedding
+  model, GrayMatter rebuilds the native search index in memory.
+- **0.21.0 and earlier** also need the matching `vectors/` directory.
+  Without it, you can still find facts by keyword but miss them when
+  searching by meaning ([#152](https://github.com/angelnicolasc/graymatter/issues/152)).
 
-[#152]: https://github.com/angelnicolasc/graymatter/issues/152
+**Before upgrading**, [make a cold backup](#1-routine-backups) that includes
+`vectors/`. The first time 0.22.0 opens your store for writing, it removes
+that index. Keep the backup in a separate directory in case you need to
+[go back to 0.21.0](#going-back-to-0210).
 
 ## What is in a data directory
 
@@ -33,8 +34,9 @@ Check each store separately if the MCP server and hooks use different paths.
 
 | Entry | What it is | In a backup |
 |---|---|---|
-| `gray.db` | Facts, their stored embeddings, checkpoints. From 0.22.0 also a copy of each fact's vector in a compact form, which only makes opening faster | Yes |
-| `MEMORY.md` | The marker `graymatter init` writes | Yes |
+| `gray.db` | Facts, embeddings, checkpoints and, from 0.22.0, compact copies of the vectors for faster startup | Yes |
+| `MEMORY.md` | The marker `graymatter init` writes | Yes, if present |
+| `kg.auto` | Enables automatic graph updates after `graymatter init --kg` | Yes, if present |
 | `daemon.log` | A log | Optional |
 | `graymatter.addr`, `graymatter.pid`, `graymatter.sock` | Belong to the running daemon | No, and never restore them |
 | `vectors/` | The search index of 0.21.0 and earlier | Yes up to 0.21.0. No from 0.22.0 |
@@ -46,96 +48,90 @@ From 0.22.0 nothing reads `vectors/`. The first writable open renames it to
 
 ## 1. Routine backups
 
-No version has a backup command in the CLI. The procedure I support is a cold
-copy, taken while nothing is using the store:
+For a routine backup, copy the files while the store is closed. The CLI
+has no backup command.
 
-1. Close all clients that use the store, including MCP clients. Disable
-   anything that could restart them. A client that reconnects can start
-   the daemon again.
-2. Note the PID that `graymatter daemon status` shows, run
-   `graymatter daemon stop`, and wait until that process has exited.
-   `daemon status` also says "not running" when it cannot connect, so it does
-   not prove the store is closed.
-3. Copy the data directory, leaving out the entries the table above marks
-   "No". With 0.21.0 or earlier that means keeping `vectors/`. With 0.22.0
-   `gray.db` and `MEMORY.md` are enough.
-4. Start your clients again.
+1. Close your clients and MCP servers. Disable hooks, services and
+   automatic restarts that could reopen the store.
+2. Note the process ID shown by `graymatter daemon status` and run
+   `graymatter daemon stop`. Wait for the process to exit. In 0.21.0,
+   `daemon: stopping` only confirms the request. Check that the process
+   has exited before copying anything. A status of "not running" can also
+   mean the client could not connect.
+3. Copy the data directory to a separate location, excluding the entries
+   marked "No" in the table above. For 0.21.0 or earlier, copy `vectors/`
+   and `gray.db` together.
+4. Once the copy is complete, restart your clients or proceed with the
+   upgrade.
 
-The Go library has `Store.Backup`, which writes a consistent image of
-`gray.db` from a read transaction while the store is open. With 0.21.0 that
-image leaves out `vectors/`, so restoring from it alone can lose semantic search.
-From 0.22.0 the image is enough to restore both memory and semantic search.
-I still recommend the cold copy for routine backups until I have tested
-`Store.Backup` under concurrent writes.
+If you use the Go library, `Store.Backup` writes a consistent image of
+`gray.db` from a read transaction while the store is open. In 0.22.0 that
+image includes what you need for semantic search. In 0.21.0 it leaves out
+`vectors/`. Prefer a cold copy for routine backups, especially if other
+processes write to the store.
 
 ## 2. What makes up a complete store
 
-With 0.22.0, `gray.db` holds everything: the facts, their embeddings,
-checkpoints, and the vectors the search index is built from. `MEMORY.md`
-marks the directory as initialized; keep it with the rest.
+With 0.22.0, `gray.db` contains the data you need for both keyword and
+semantic search. You can use keyword search without an embedding provider.
+For 0.21.0 and earlier, restore `gray.db` and `vectors/` from the same
+backup. Mixing copies can leave search results out of date.
 
-With 0.21.0 and earlier, a complete store is `gray.db`, `MEMORY.md` and
-`vectors/`, copied together from the same cold copy.
+Keep `MEMORY.md` and `kg.auto` if present. They preserve initialization
+and automatic graph settings when you restore the directory.
 
 ## 3. Restore
 
-Restore into a new directory and keep the original until you have checked the
-copy.
+Restore into an empty directory. Keep the original until you've checked
+the copy.
 
-**With 0.22.0**, copy `gray.db` (and `MEMORY.md`) into an empty data
-directory and start your clients. When the store opens with an embedding
-provider, it builds the native index from the stored vectors. To check the restore, open it with the same release and look for a
-known fact, a checkpoint if you use them, and something you would only find by
-meaning. With the daemon running, `graymatter doctor --embeddings` reports
-how many vectors its index holds and whether any namespace contains vectors
-of different lengths. Without a daemon, the command inspects the stored facts.
+1. Copy the files for the version you plan to run. If you're rolling back,
+   follow [Going back to 0.21.0](#going-back-to-0210) before starting any
+   clients.
+2. Check the embedding model and the environment of the process that will
+   open the store. In automatic mode GrayMatter tries a reachable Ollama
+   server first, then OpenAI if configured, then Voyage if configured.
+   Otherwise it uses keyword search. Moving to a different machine can
+   change that selection.
+3. Start the same release with the restored directory and the original
+   embedding model. Check a known fact and a checkpoint if you use them.
+   Then search for a fact using different words that mean the same thing.
+   A successful keyword search alone cannot confirm that semantic search
+   works.
+4. With the 0.22.0 daemon running, use `graymatter doctor --embeddings`
+   to check index coverage and look for namespaces with mixed vector
+   lengths. Without a daemon, the command inspects the stored facts.
 
-Semantic search also needs an embedding provider that embeds your queries with
-the same model that wrote the stored vectors. Facts whose vectors have another
-length than your queries are still found by keywords and recency, and
-`doctor --embeddings` names the namespaces that hold them. Vectors from
-another model of the same length cannot be told apart, so restore with the
-provider you wrote them with.
-
-**With 0.21.0 or earlier**, restore `gray.db` and `vectors/` together, from
-the same cold copy. A `gray.db` without its `vectors/` keeps every fact, but
-recall can fall back to keyword and recency order without saying anything is
-wrong.
-
-**A 0.21.0 copy while 0.22.0 is installed.** Opening a data directory for
-writing with 0.22.0 retires its `vectors/`. That is fine if you want to keep
-using 0.22.0. If you want to run the copy with 0.21.0 instead, stop every
-0.22.0 binary that could open it first (MCP servers, the daemon, hooks), and
-restore it into a separate directory.
+A change in embedding dimensions can cause GrayMatter to generate new
+embeddings for your facts. A query can only match vectors of the same
+length. Vectors from different models can have the same length, so a
+matching length alone cannot confirm that you chose the right model.
 
 ## 4. Moving to another machine
 
-Moving a store is a restore on the other machine. With 0.22.0, `gray.db` and
-`MEMORY.md` are enough; with 0.21.0 and earlier, copy the whole directory as
-in step 3 of the backup. I have not yet tested a cold copy between Linux and
-Windows. Keep the original until you have checked the copy on the destination.
+Follow the [restore steps](#3-restore) on the destination. Check the data
+directory in each MCP client and hook, especially if a relative path or the
+working directory changed. For transfers between Linux and Windows, keep
+the original until you've verified both keyword and semantic search on the
+destination. Cross-platform restores remain unverified.
 
 ## Upgrading, and going back
 
-Opening an older store with a newer release is the normal upgrade path.
-Before upgrading to 0.22.0:
+Make a [cold backup](#1-routine-backups) with 0.21.0 before you start
+0.22.0. Keep the original backup untouched. Check that MCP servers, hooks
+and containers all use the version you intend to run.
 
-1. Stop every binary that could start a daemon for that directory: MCP
-   servers pinned to another version, Docker images, another installation.
-2. Take a cold copy of the whole data directory, `vectors/` included. Going
-   back to 0.21.0 needs it, because 0.22.0 retires `vectors/`.
+The first time you open the store for writing with an embedding provider,
+0.22.0 saves a compact copy of each vector in `gray.db`. This can slow down
+the first open. With 768-dimensional vectors, the database can grow by
+about 4.2 KB per fact. Migration needs additional free space, especially on
+Windows.
 
-The first writable open with an embedding provider in 0.22.0 copies the
-stored vectors into a binary bucket in `gray.db`. On the Linux machine I
-measured, that took about 9 seconds for 30,000 facts and 25 seconds for
-100,000, and `gray.db` grew by about 4.2 KB per fact with 768-dimension
-vectors. The store checks free space before migration and before each batch,
-using the actual vector lengths for that batch. If space runs low, the store
-keeps completed batches and reads the remaining vectors from the facts'
-JSON, which is slower. A later writable open with an embedding provider can
-resume the migration. While the daemon that tried the move is running,
-`graymatter doctor --embeddings` reports it, with how much space it needs
-and how much is free.
+If free space runs low, GrayMatter keeps completed batches and reads the
+remaining vectors from the facts, which takes longer. Run
+`graymatter doctor --embeddings` while the daemon is running to see the
+space needed and the space available. Free up space and reopen the store
+for writing with an embedding provider to resume.
 
 ### While the store is opening
 
@@ -159,20 +155,32 @@ store. During a long migration or re-embedding, a session hook may skip
 context. If a hook reports that it could not save a fact, send it again
 after the store opens. Hooks do not queue those writes.
 
-To go back, restore the copy you took before upgrading into a separate
-directory and run it with its original release. Opening an upgraded store
-in place with an older binary is an untested, unsupported rollback path.
+### Going back to 0.21.0
+
+**Restore the backup you made before upgrading.** Opening the upgraded
+directory with 0.21.0 is unsupported. If you do, facts you added in 0.22.0
+may still appear in keyword searches but have no vector rank. A search
+using different words can miss them. If you open that directory again in
+0.22.0, GrayMatter may have to rebuild every vector entry, which can delay
+startup.
+
+1. Close clients and disable hooks and services that could restart the
+   daemon. Run `graymatter daemon stop` and wait for it to exit. Keep the
+   upgraded directory intact so you can recover any facts you added or
+   changed after the backup.
+2. Restore the entire pre-upgrade backup in a **separate directory**.
+   Keep `gray.db` and its matching `vectors/` together.
+3. Point 0.21.0 and its clients at that directory. Check a fact by keyword
+   and by meaning before you resume work.
 
 ## 5. Where to keep the store
 
-Do not put the live store in git: `gray.db` is a binary file that changes all
-the time. If the data directory is inside your checkout, `git clean -fdx`
-can delete it, and a fresh clone will lack the untracked store. Keep a backup
-outside the checkout. If the configured data directory is elsewhere, back up
-that directory.
+Keep your live store and a backup outside your Git checkout. If your data
+directory is inside the checkout, `git clean -fdx` can remove an untracked
+store. A fresh clone cannot restore those files. Check the directory shown
+by `graymatter doctor` before you clean or replace a checkout.
 
-There is no lossless text format. `graymatter export --format json` is good
-for reading your facts, but `graymatter import` recreates them as new facts,
-without their IDs, timestamps, pins or relationships, so it is not a backup.
-For full historical identity, the Go library's `Store.Backup` and
-`RestoreLineageBackup` work on a complete database image.
+Use `graymatter export --format json` to read your facts. Importing that
+file creates new facts without their original IDs, timestamps, pins or
+relationships. To preserve that history, keep a complete database image.
+Go callers can use `Store.Backup` and `RestoreLineageBackup`.
