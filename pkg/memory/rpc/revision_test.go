@@ -114,10 +114,11 @@ func TestAtomicRevisionPreservesOldWireRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const method = ServiceName + ".ReviseWithOptions"
 	// The previous request has no Context field.
 	req := struct{ AgentID, Target, Text string }{"a", old.Text, "new text"}
 	var resp ReviseWithOptionsResponse
-	if err := client.CallService(ServiceName, "ReviseWithOptions", &req, &resp, time.Second); err != nil || resp.Error != "" {
+	if err := client.rpc.Call(method, &req, &resp); err != nil || resp.Error != "" {
 		t.Fatalf("old wire request: %+v %v", resp, err)
 	}
 	if resp.Fact.ID == "" || resp.Fact.Text != "new text" {
@@ -125,8 +126,9 @@ func TestAtomicRevisionPreservesOldWireRequest(t *testing.T) {
 	}
 	invalid := struct{ AgentID, Target, Text string }{"a", "missing source", "must not persist"}
 	var invalidResp ReviseWithOptionsResponse
-	if err := client.CallService(ServiceName, "ReviseWithOptions", &invalid, &invalidResp, time.Second); err == nil {
-		t.Fatal("old wire request lost the RPC-level failure")
+	var serverErr netrpc.ServerError
+	if err := client.rpc.Call(method, &invalid, &invalidResp); !errors.As(err, &serverErr) {
+		t.Fatalf("missing target: want RPC server error, got %v", err)
 	}
 	facts, err := store.List("a")
 	if err != nil || len(facts) != 2 {
