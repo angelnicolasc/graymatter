@@ -118,17 +118,19 @@ func TestDaemonSpawnHonorsInitKGSentinel(t *testing.T) {
 		if !ok || by != "project-a" {
 			t.Fatal("daemon did not report the launching project's ID")
 		}
-		var graph, family bool
+		var graph, auto, family bool
 		for _, entry := range entries {
 			switch entry.Name {
 			case "kg.auto":
 				graph = entry.Source == "store" && entry.Value == "true"
+			case "embedding.mode":
+				auto = entry.Source == "default" && entry.Value == "auto"
 			case "embedding.family":
 				family = true
 			}
 		}
-		if !graph || family {
-			t.Fatal("expected graph auto-population with no active embedding provider")
+		if !graph || !auto || family {
+			t.Fatal("expected graph auto-population and automatic embedding with no active provider")
 		}
 	}
 }

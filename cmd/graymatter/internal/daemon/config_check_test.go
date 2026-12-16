@@ -44,6 +44,10 @@ func (f *configFixture) RefreshDaemonConfig(context.Context) error {
 
 func isolatedConfig(t *testing.T) graymatter.Config {
 	t.Helper()
+	t.Setenv("GRAYMATTER_EMBEDDING", "")
+	if err := os.Unsetenv("GRAYMATTER_EMBEDDING"); err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range []string{
 		"OPENAI_API_KEY", "VOYAGE_API_KEY", "ANTHROPIC_API_KEY",
 		"OPENAI_BASE_URL", "VOYAGE_BASE_URL", "ANTHROPIC_BASE_URL",
@@ -84,7 +88,7 @@ func TestOllamaEndpointIdentityAndPrivacy(t *testing.T) {
 			cfg := isolatedConfig(t)
 			t.Setenv("GRAYMATTER_OLLAMA_URL", tc.endpoint)
 			cfg.OllamaURL = tc.endpoint
-			f := configFixture{load: captureDaemonConfig(cfg, "ollama", false, "default")}
+			f := configFixture{load: captureDaemonConfig(cfg, func() string { return "ollama" }, false, "default")}
 			f.entries = f.load()
 			checkWire := func() string {
 				t.Helper()
@@ -170,7 +174,7 @@ func TestOllamaEndpointScope(t *testing.T) {
 	} {
 		cfg.OllamaURL = tc.remote
 		t.Setenv("GRAYMATTER_OLLAMA_URL", tc.remote)
-		f := configFixture{load: captureDaemonConfig(cfg, tc.family, false, "default")}
+		f := configFixture{load: captureDaemonConfig(cfg, func() string { return tc.family }, false, "default")}
 		f.entries = f.load()
 		t.Setenv("GRAYMATTER_OLLAMA_URL", tc.local)
 		r, err := CheckConfig(t.Context(), &f, cfg.DataDir, false)
@@ -304,7 +308,8 @@ func TestConfigSecretScopeAndRotation(t *testing.T) {
 	const key = "synthetic-" + "credential"
 	t.Setenv("OPENAI_API_KEY", key)
 	cfg.OpenAIAPIKey = key
-	f := configFixture{load: captureDaemonConfig(cfg, "openai", false, "default")}
+	openAI := func() string { return "openai" }
+	f := configFixture{load: captureDaemonConfig(cfg, openAI, false, "default")}
 	f.entries = f.load()
 	if !reflect.DeepEqual(f.entries, f.load()) {
 		t.Fatal("ping changed with a stable configuration")
@@ -315,7 +320,7 @@ func TestConfigSecretScopeAndRotation(t *testing.T) {
 	}
 	other := cfg
 	other.DataDir = t.TempDir()
-	if reflect.DeepEqual(f.entries, captureDaemonConfig(other, "openai", false, "default")()) {
+	if reflect.DeepEqual(f.entries, captureDaemonConfig(other, openAI, false, "default")()) {
 		t.Fatal("the same key was recognizable across stores")
 	}
 	name := filepath.Join(cfg.DataDir, "config.salt")
@@ -334,6 +339,9 @@ func TestConfigSecretScopeAndRotation(t *testing.T) {
 		}
 		if err != nil || r.Conflict != nil || len(r.Warnings) != count || r.Unverified != unverified {
 			t.Fatal("unexpected key comparison")
+		}
+		if r.Unverified != readOnly || (readOnly && !strings.Contains(r.Detail, "key.openai comparison unavailable")) {
+			t.Fatal("missing salt was mistaken for a completed comparison")
 		}
 		for _, e := range f.entries {
 			if e.Class == "secret" && e.Value != "" && strings.Contains(fmt.Sprint(r), e.Value) {
@@ -360,18 +368,18 @@ func TestConfigSecretScopeAndRotation(t *testing.T) {
 	check(false, 0, false, 0)
 	// A cold restore may have the database but no salt.
 	remove()
-	restored := captureDaemonConfig(cfg, "openai", false, "default")
+	restored := captureDaemonConfig(cfg, func() string { return "openai" }, false, "default")
 	if _, err := readConfigSalt(cfg.DataDir); err != nil || reflect.DeepEqual(f.entries, restored()) {
 		t.Fatal("a fresh daemon did not regenerate the missing salt")
 	}
 }
 
-func TestConfigWireUsesStoreSaltAndOmitsUnsupportedMode(t *testing.T) {
+func TestConfigWireUsesStoreSaltAndReportsDefaultMode(t *testing.T) {
 	cfg := isolatedConfig(t)
 	cfg.VoyageAPIKey = "synthetic-voyage-value"
 	for _, dir := range []string{cfg.DataDir, t.TempDir()} {
 		cfg.DataDir = dir
-		load := captureDaemonConfig(cfg, "voyage", false, "default")
+		load := captureDaemonConfig(cfg, func() string { return "voyage" }, false, "default")
 		salt, err := readConfigSalt(dir)
 		if err != nil {
 			t.Fatal(err)
@@ -379,11 +387,11 @@ func TestConfigWireUsesStoreSaltAndOmitsUnsupportedMode(t *testing.T) {
 		mac := hmac.New(sha256.New, salt[:])
 		mac.Write([]byte(cfg.VoyageAPIKey))
 		want := hex.EncodeToString(mac.Sum(nil)[:8])
-		found := false
+		found, mode := false, false
 		for _, entry := range load() {
 			switch entry.Name {
 			case "embedding.mode":
-				t.Fatal("daemon advertised a mode it cannot apply")
+				mode = entry.Class == "identity" && entry.Value == "auto" && entry.Source == "default"
 			case "key.voyage":
 				found = entry.Class == "secret" && entry.Value == want && entry.Source == "env"
 			default:
@@ -392,8 +400,8 @@ func TestConfigWireUsesStoreSaltAndOmitsUnsupportedMode(t *testing.T) {
 				}
 			}
 		}
-		if !found {
-			t.Fatal("missing store-scoped fingerprint")
+		if !found || !mode {
+			t.Fatal("missing default mode or store-scoped fingerprint")
 		}
 	}
 }
@@ -405,7 +413,7 @@ func TestConfigComparesOnlyActiveSelections(t *testing.T) {
 	cfg.StemKeywords = false
 	cfg.AnthropicAPIKey = "sample-extraction"
 	t.Setenv("GRAYMATTER_KG_LLM_EXTRACT", "1")
-	remote := captureDaemonConfig(cfg, "ollama", true, "flag")()
+	remote := captureDaemonConfig(cfg, func() string { return "ollama" }, true, "flag")()
 	t.Setenv("GRAYMATTER_KG_LLM_EXTRACT", "")
 	salt, err := readConfigSalt(cfg.DataDir)
 	if err != nil {
@@ -439,7 +447,7 @@ func TestConfigComparesOnlyActiveSelections(t *testing.T) {
 	if r := compare(); r.Conflict == nil || strings.Contains(r.Conflict.Error(), "private.invalid") {
 		t.Fatal("expected a private endpoint conflict")
 	}
-	remote = captureDaemonConfig(cfg, "keyword", false, "default")()
+	remote = captureDaemonConfig(cfg, func() string { return "keyword" }, false, "default")()
 	if r := compare(); r.Conflict != nil || len(r.Extraction) != 0 {
 		t.Fatal("inactive extraction or embeddings produced a warning")
 	}

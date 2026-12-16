@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	graymatter "github.com/angelnicolasc/graymatter"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/audit"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg"
@@ -52,12 +53,28 @@ func ConnectContextWithIntent(ctx context.Context, dir string, intent OpenIntent
 	return connectOpening(ctx, dir, intent, true)
 }
 func connectOpening(ctx context.Context, dir string, intent OpenIntent, dedicated bool) (*Client, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	cfg := graymatter.DefaultConfig()
+	if err := ValidateEmbedding(cfg); err != nil {
+		return nil, err
+	}
 	w, err := newOpenWait(dir, openConnect, intent, dedicated)
 	if err != nil {
 		return nil, err
 	}
 	c, _, err := w.run(ctx)
-	return c, err
+	if err != nil {
+		return nil, err
+	}
+	// A live but incompatible daemon is not a failed dial. Never spawn
+	// another one or pass a request to this connection.
+	if err := c.checkPing(ctx, cfg); err != nil {
+		_ = c.Close()
+		return nil, err
+	}
+	return c, nil
 }
 
 // ConnectNoSpawn only tries the published RPC endpoint.
@@ -113,6 +130,9 @@ func daemonArgs(absDir, startedBy string) []string {
 // spawnDaemonContext launches an independent daemon and reaps it when it exits.
 func spawnDaemonContext(ctx context.Context, absDir, startedBy string) error {
 	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := ValidateEmbedding(graymatter.DefaultConfig()); err != nil {
 		return err
 	}
 	exe, err := resolveExecutable()

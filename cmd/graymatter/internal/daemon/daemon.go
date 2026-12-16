@@ -69,6 +69,9 @@ func Run(opts RunOptions) (runErr error) {
 	}
 
 	cfg := graymatter.DefaultConfig()
+	if err := ValidateEmbedding(cfg); err != nil {
+		return fmt.Errorf("daemon: %w", err)
+	}
 	cfg.DataDir = absDir
 	cfg.StrictWrite = true
 	cfg.DeferSubjectViews = true
@@ -135,7 +138,7 @@ func Run(opts RunOptions) (runErr error) {
 	if opts.StartedBy != "" {
 		startedBy = ProjectID(opts.StartedBy)
 	}
-	srv.SetDaemonConfig(startedBy, captureDaemonConfig(cfg, mem.EmbeddingFamily(), kgAuto, kgSource))
+	srv.SetDaemonConfig(startedBy, captureDaemonConfig(cfg, mem.EmbeddingFamily, kgAuto, kgSource))
 	srv.RegisterExtra(HostServiceName, &Host{
 		mem:       mem,
 		db:        db,

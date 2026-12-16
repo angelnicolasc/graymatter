@@ -45,13 +45,16 @@ func (s *observedMaintenance) ConsolidateWithReport(ctx context.Context, id stri
 	return s.Store.ConsolidateWithReport(ctx, id, cfg)
 }
 
-func checkConsolidationCommand(t *testing.T, entries func() []rpc.ConfigEntry, hint string) {
+func checkConsolidationCommand(t *testing.T, entries func() []rpc.ConfigEntry, hint string, mode ...string) {
 	t.Helper()
 	var backend *observedMaintenance
 	dir := observeConfigServer(t, entries, func(s *memory.Store) rpc.Backend {
 		backend = &observedMaintenance{Store: s}
 		return backend
 	})
+	if len(mode) > 0 {
+		t.Setenv("GRAYMATTER_EMBEDDING", mode[0])
+	}
 	bin := buildE2EBinary(t)
 	cmd := exec.CommandContext(t.Context(), bin, "--dir", dir, "consolidate", "sample", "--json")
 	var stderr bytes.Buffer

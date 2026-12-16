@@ -174,10 +174,16 @@ func openDirectStoreAt(dir string) (*directStore, error) {
 }
 
 func openDirectWithIntent(ctx context.Context, dir string, intent daemon.OpenIntent, hook bool) (*directStore, error) {
-	if err := daemon.WaitForOpen(ctx, dir, intent); err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	cfg := graymatter.DefaultConfig()
+	if err := daemon.ValidateEmbedding(cfg); err != nil {
+		return nil, err
+	}
+	if err := daemon.WaitForOpen(ctx, dir, intent); err != nil {
+		return nil, err
+	}
 	cfg.DataDir = dir
 	opening := newDirectOpening(ctx, dir, intent, hook)
 	cfg.OnOpenProgress = opening.progress
