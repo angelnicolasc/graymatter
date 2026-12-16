@@ -16,6 +16,7 @@ const (
 	vectorIndexPending        = "pending_vector_index"
 	vectorIndexChanged        = "vector_index_changed"
 	vectorIndexIncomplete     = "vector_index_incomplete"
+	vectorIndexUnembedded     = "vector_index_unembedded"
 )
 
 // vectorFallbackPrecedence orders the vector degradations from the most
@@ -27,6 +28,7 @@ var vectorFallbackPrecedence = []string{
 	vectorIndexPending,
 	vectorIndexChanged,
 	vectorIndexIncomplete,
+	vectorIndexUnembedded,
 }
 
 // MoreSevereVectorFallback returns the more severe of two vector_fallback

@@ -304,6 +304,7 @@ type Store struct {
 	nativeVectors   bool
 	nativeBuild     map[string]*nativeBuildStats
 	nativeMigration nativeMigrationReport
+	inventory       *vectorInventory
 
 	mu sync.RWMutex
 
@@ -477,6 +478,7 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		nativeVectors:   native,
 		nativeBuild:     nativeBuild,
 		nativeMigration: nativeMigration,
+		inventory:       newVectorInventory(nativeBuild),
 	}
 
 	opened = s
@@ -692,6 +694,7 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 
 	var emb []float32
 	var embedErr error
+	keyword := automaticKeyword(s.embedder)
 	if (Fact{Kind: kind}).Embeddable() && s.embedder != nil {
 		emb, embedErr = s.embedder.Embed(ctx, text)
 		if embedErr != nil {
@@ -729,7 +732,7 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 		if err != nil {
 			return err
 		}
-		if err := s.writeFactRowTx(tx, b, agentID, f); err != nil {
+		if err := s.writeNewFactTx(tx, b, agentID, f, keyword && embedErr == nil); err != nil {
 			return err
 		}
 		if err := tx.Bucket(bucketAgents).Put([]byte(agentID), []byte("1")); err != nil {

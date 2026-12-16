@@ -564,7 +564,7 @@ const hookVectorDegradedLine = "_Semantic search was degraded (%s), so this cont
 // matching receipt to its degrade error, which the caller writes to hooks.log
 // while injecting the block. An empty block stays empty: nothing is injected.
 func hookVectorDegradation(block, fallback string, degrade error) (string, error) {
-	if block == "" || fallback == "" {
+	if block == "" || !warnAboutVectorFallback(fallback) {
 		return block, degrade
 	}
 	block += "\n" + fmt.Sprintf(hookVectorDegradedLine, fallback)

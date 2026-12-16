@@ -100,6 +100,7 @@ type nativeBuildStats struct {
 	Undecodable      int
 	IdentityMismatch int
 	Ineligible       int
+	Unembedded       int
 }
 
 type openProgressFunc func(OpenProgress) error
@@ -422,19 +423,21 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 				m = mark.Get(id)
 			}
 			if factRowMarkMatches(m, raw) {
-				switch factRowMarkStatus(m) {
+				var enc []byte
+				if vecBucket != nil {
+					enc = vecBucket.Get(id)
+				}
+				switch markedVectorStatus(factRowMarkStatus(m), enc, raw, ns, id) {
 				case markUndecodable:
 					st.Undecodable++
 					return nil
 				case markIdentityMismatch:
 					st.IdentityMismatch++
 					return nil
-				}
-				var enc []byte
-				if vecBucket != nil {
-					enc = vecBucket.Get(id)
-				}
-				if enc == nil {
+				case markUnembedded:
+					st.Unembedded++
+					fallthrough
+				case markExcluded:
 					st.Ineligible++
 					return nil
 				}
@@ -457,6 +460,9 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 				return nil
 			}
 			if f.IsSuperseded() || f.IsAlias() || len(f.Embedding) == 0 {
+				if needsEmbedding(f) {
+					st.Unembedded++
+				}
 				st.Ineligible++
 				return nil
 			}

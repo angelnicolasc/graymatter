@@ -25,7 +25,7 @@ func recallFallback(t *testing.T, s *Store, ns, query string, opts RecallOptions
 }
 
 func TestVectorFallbackPrecedence(t *testing.T) {
-	order := []string{"embedding_provider_unavailable", "vector_index_unavailable", "pending_vector_index", "vector_index_changed", "vector_index_incomplete"}
+	order := []string{"embedding_provider_unavailable", "vector_index_unavailable", "pending_vector_index", "vector_index_changed", "vector_index_incomplete", "vector_index_unembedded"}
 	for i := range order {
 		for j := range order {
 			want := order[min(i, j)]

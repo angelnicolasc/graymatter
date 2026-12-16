@@ -2,7 +2,6 @@ package memory
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 
 	bolt "go.etcd.io/bbolt"
@@ -11,8 +10,9 @@ import (
 // EmbeddingCoverage is how many live content facts could carry a vector and
 // how many do, as stored in gray.db.
 type EmbeddingCoverage struct {
-	EligibleFacts   int `json:"eligible_facts"`
-	FactsWithVector int `json:"facts_with_vector"`
+	EligibleFacts         int            `json:"eligible_facts"`
+	FactsWithVector       int            `json:"facts_with_vector"`
+	UnembeddedByNamespace map[string]int `json:"unembedded_by_namespace,omitempty"`
 }
 
 // InspectHealthCoverage is InspectHealth with Coverage filled. It reads every
@@ -46,10 +46,17 @@ func (s *Store) embeddingCoverage(ctx context.Context) (EmbeddingCoverage, error
 				m = mark.Get(id)
 			}
 			marked := factRowMarkMatches(m, raw)
-			if marked && factRowMarkStatus(m) != 0 {
-				return nil
+			var f Fact
+			var err error
+			if marked {
+				switch factRowMarkStatus(m) {
+				case markUndecodable, markIdentityMismatch, markExcluded:
+					return nil
+				}
+				f, err = unmarshalFactLite(raw)
+			} else {
+				f, err = unmarshalFact(raw)
 			}
-			f, err := unmarshalFactLite(raw)
 			if err != nil || f.ID != string(id) || f.AgentID != string(ns) {
 				return nil
 			}
@@ -57,15 +64,13 @@ func (s *Store) embeddingCoverage(ctx context.Context) (EmbeddingCoverage, error
 				return nil
 			}
 			c.EligibleFacts++
-			if marked {
-				if vec != nil && vec.Get(id) != nil {
-					c.FactsWithVector++
-				}
-				return nil
-			}
-			var full Fact
-			if json.Unmarshal(raw, &full) == nil && len(full.Embedding) > 0 {
+			if len(f.Embedding) > 0 || marked && vec != nil && vec.Get(id) != nil {
 				c.FactsWithVector++
+			} else {
+				if c.UnembeddedByNamespace == nil {
+					c.UnembeddedByNamespace = make(map[string]int)
+				}
+				c.UnembeddedByNamespace[string(ns)]++
 			}
 			return nil
 		})

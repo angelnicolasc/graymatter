@@ -121,7 +121,8 @@ type RetrievalMetadata struct {
 	ConfidenceWeight float64 `json:"confidence_weight"`
 	Policy           string  `json:"policy"`
 	KG               string  `json:"kg"`
-	// VectorFallback gives the reason a recall skipped external vector ranking.
+	// VectorFallback names the most severe reason vector ranking was
+	// unavailable or covered only part of the namespace.
 	VectorFallback string `json:"vector_fallback,omitempty"`
 }
 

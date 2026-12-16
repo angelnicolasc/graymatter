@@ -19,8 +19,8 @@ import (
 //	                                    alias, with an embedding)
 //	vector_mark/<namespace>/<fact id> = CRC-32C(row) | len(row), both
 //	                                    little-endian uint32, for every fact,
-//	                                    plus a status byte for a row the
-//	                                    index must leave out and count
+//	                                    plus a status byte for rows that
+//	                                    cannot enter the index
 //
 // A mark that matches the row means the binary entry (or its absence) is
 // current. A missing or stale mark sends the build to the fact's JSON, which
@@ -37,11 +37,13 @@ var castagnoli = crc32.MakeTable(crc32.Castagnoli)
 
 const vectorMarkLen = 8
 
-// Status of a marked row the index leaves out for a reason doctor reports.
-// An eligible or plainly ineligible row carries no status byte.
+// Rows with a vector need no status byte. Older marks without a binary
+// vector can describe a live fact, an alias, or a retired fact.
 const (
 	markUndecodable      byte = 1
 	markIdentityMismatch byte = 2
+	markUnembedded       byte = 3
+	markExcluded         byte = 4
 )
 
 func factRowMark(raw []byte, status byte) []byte {
@@ -74,6 +76,13 @@ func rowStatus(f Fact, decodeErr error, namespace string, key []byte) byte {
 		return markUndecodable
 	case f.ID != string(key) || f.AgentID != namespace:
 		return markIdentityMismatch
+	case f.IsSuperseded() || !f.Embeddable():
+		return markExcluded
+	case len(f.Embedding) == 0:
+		if needsEmbedding(f) {
+			return markUnembedded
+		}
+		return markExcluded
 	}
 	return 0
 }
@@ -151,6 +160,7 @@ func (s *Store) writeFactRowTx(tx *bolt.Tx, rows *bolt.Bucket, namespace string,
 // writeFactRowDataTx is writeFactRowTx for a caller that already holds the
 // marshaled row and the key it was read from.
 func (s *Store) writeFactRowDataTx(tx *bolt.Tx, rows *bolt.Bucket, namespace, key string, f Fact, data []byte) error {
+	s.trackVectorChange(tx, rows, namespace, key, rowStatus(f, nil, namespace, []byte(key)))
 	if err := rows.Put([]byte(key), data); err != nil {
 		return err
 	}
@@ -159,6 +169,7 @@ func (s *Store) writeFactRowDataTx(tx *bolt.Tx, rows *bolt.Bucket, namespace, ke
 
 // deleteFactRowTx removes a fact row together with its binary vector and mark.
 func (s *Store) deleteFactRowTx(tx *bolt.Tx, rows *bolt.Bucket, namespace, id string) error {
+	s.trackVectorChange(tx, rows, namespace, id, markExcluded)
 	if err := rows.Delete([]byte(id)); err != nil {
 		return err
 	}

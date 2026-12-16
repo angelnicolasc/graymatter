@@ -21,6 +21,7 @@ import (
 const (
 	metaKeyVectorDegraded     = "vector_degraded"
 	metaKeyVectorDegradedLast = "vector_degraded_last"
+	metaKeyKeywordWrites      = "keyword_writes"
 	maxDegradedErrBytes       = 256
 )
 
@@ -36,6 +37,10 @@ type EmbeddingHealth struct {
 	// error. Keyword providers that return (nil, nil) do not count: that is
 	// supported configuration, not failure.
 	DegradedFacts int `json:"degraded_facts"`
+	// KeywordWrites counts content facts committed while automatic provider
+	// selection temporarily used keyword search. A deliberate keyword choice
+	// and a failed embedding request do not increment this lifetime count.
+	KeywordWrites int `json:"keyword_writes,omitempty"`
 	// LastDegradError is the most recent embedder error, truncated. Empty
 	// when nothing has degraded.
 	LastDegradError string `json:"last_degrade_error,omitempty"`
@@ -74,6 +79,8 @@ type VectorNamespaceHealth struct {
 	// Incomplete is set when the namespace holds vectors of more than one
 	// length: a query cannot compare the facts outside its own group.
 	Incomplete bool `json:"incomplete,omitempty"`
+	// Unembedded counts live, nonblank content facts without an embedding.
+	Unembedded int `json:"unembedded,omitempty"`
 	// The counts below come from the build at open. Facts is every row
 	// read; JSONFallbacks were read from their JSON because their binary
 	// vector was missing or stale; Undecodable and IdentityMismatch rows were
@@ -96,6 +103,21 @@ type VectorMigrationHealth struct {
 	NeedBytes uint64 `json:"need_bytes,omitempty"`
 	FreeBytes uint64 `json:"free_bytes,omitempty"`
 	Error     string `json:"error,omitempty"`
+}
+
+// writeNewFactTx counts an automatic keyword write in the same transaction
+// as the new fact. Metadata changes and vector repairs never enter this path.
+func (s *Store) writeNewFactTx(tx *bolt.Tx, rows *bolt.Bucket, namespace string, f Fact, keyword bool) error {
+	if err := s.writeFactRowTx(tx, rows, namespace, f); err != nil {
+		return err
+	}
+	if !keyword || !needsEmbedding(f) {
+		return nil
+	}
+	meta := tx.Bucket(bucketMeta)
+	key := []byte(metaKeyKeywordWrites)
+	n, _ := strconv.Atoi(string(meta.Get(key)))
+	return meta.Put(key, []byte(strconv.Itoa(n+1)))
 }
 
 // recordEmbedDegraded bumps the degradation counter and stores the last
@@ -155,6 +177,9 @@ func ReadEmbeddingHealth(db *bolt.DB) (EmbeddingHealth, error) {
 		if v := b.Get([]byte(metaKeyVectorDegradedLast)); v != nil {
 			h.LastDegradError = lastDegradedMessage(v)
 		}
+		if v := b.Get([]byte(metaKeyKeywordWrites)); v != nil {
+			h.KeywordWrites, _ = strconv.Atoi(string(v))
+		}
 		return nil
 	})
 	if err != nil {
@@ -204,8 +229,18 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	}
 	for ns := range s.nativeBuild {
 		if !seen[ns] {
+			seen[ns] = true
 			names = append(names, ns)
 		}
+	}
+	if v := s.inventory; v != nil {
+		v.mu.RLock()
+		for ns := range v.unembedded {
+			if !seen[ns] {
+				names = append(names, ns)
+			}
+		}
+		v.mu.RUnlock()
 	}
 	sort.Strings(names)
 	stored := health.EmbedDims
@@ -221,7 +256,8 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 		groups := index.groupSizes(ns)
 		nh := VectorNamespaceHealth{
 			Namespace: ns, Groups: groups, Incomplete: len(groups) > 1,
-			Facts: st.Facts, JSONFallbacks: st.Fallbacks, Undecodable: st.Undecodable, IdentityMismatch: st.IdentityMismatch,
+			Unembedded: s.unembeddedCount(ns),
+			Facts:      st.Facts, JSONFallbacks: st.Fallbacks, Undecodable: st.Undecodable, IdentityMismatch: st.IdentityMismatch,
 		}
 		// A provider whose declared dimension differs from the one recorded
 		// has not re-embedded this store yet (a read-only open after a
@@ -229,7 +265,8 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 		if len(groups) > 0 && declared > 0 && stored > 0 && declared != stored {
 			nh.Incomplete = true
 		}
-		health.VectorSearchDegraded = health.VectorSearchDegraded || nh.Incomplete
+		health.VectorSearchDegraded = health.VectorSearchDegraded || nh.Incomplete ||
+			nh.Unembedded > 0 && s.hasEmbeddingProvider()
 		vi.Namespaces = append(vi.Namespaces, nh)
 	}
 	if m := s.nativeMigration; m.Missing > 0 {
