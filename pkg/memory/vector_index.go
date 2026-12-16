@@ -447,6 +447,10 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 					return nil
 				}
 				st.Added++
+				if !idx.route.accepts(tx, nsb, id, enc) {
+					idx.excluded.add(ns, string(id))
+					return nil
+				}
 				return idx.AddDocument(ctx, ns, string(id), "", vector, nil)
 			}
 			st.Fallbacks++
@@ -467,6 +471,10 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 				return nil
 			}
 			st.Added++
+			if !idx.route.accepts(tx, nsb, id, encodeVector(f.Embedding)) {
+				idx.excluded.add(ns, f.ID)
+				return nil
+			}
 			return idx.AddDocument(ctx, ns, f.ID, "", f.Embedding, nil)
 		})
 	})

@@ -111,6 +111,9 @@ func (s *Store) writeNewFactTx(tx *bolt.Tx, rows *bolt.Bucket, namespace string,
 	if err := s.writeFactRowTx(tx, rows, namespace, f); err != nil {
 		return err
 	}
+	if err := s.recordVectorTx(tx, namespace, f); err != nil {
+		return err
+	}
 	if !keyword || !needsEmbedding(f) {
 		return nil
 	}

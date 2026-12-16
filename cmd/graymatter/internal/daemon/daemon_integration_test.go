@@ -75,6 +75,10 @@ func withBuiltDaemon(t *testing.T) {
 // Provider-specific behavior has separate tests with explicit local fakes.
 func isolateTestDaemonProviders(t *testing.T) {
 	t.Helper()
+	t.Setenv("GRAYMATTER_EMBEDDING", "")
+	if err := os.Unsetenv("GRAYMATTER_EMBEDDING"); err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "VOYAGE_API_KEY", "GRAYMATTER_USAGE_ALIAS"} {
 		t.Setenv(name, "")
 	}

@@ -1,10 +1,7 @@
 // Package embedding provides pluggable vector embedding backends for GrayMatter.
 //
-// Auto-detection order:
-//  1. Ollama (default — sends GET /api/tags)
-//  2. OpenAI API (if OPENAI_API_KEY is set)
-//  3. Voyage AI API (if VOYAGE_API_KEY is set)
-//  4. Keyword-only fallback (zero network deps)
+// Automatic selection follows the store's provider family. A store with no
+// live embeddings tries Ollama, OpenAI, Voyage, then keyword-only search.
 package embedding
 
 import (
@@ -54,11 +51,11 @@ const (
 )
 
 // Provider generates float32 vector embeddings from text.
-// A nil return from Embed signals keyword-only mode to the caller.
+// A nil vector without an error signals keyword-only mode.
 type Provider interface {
-	// Embed returns a vector for text. Returns nil if unavailable.
+	// Embed returns a vector for text or an error if the provider is unavailable.
 	Embed(ctx context.Context, text string) ([]float32, error)
-	// Dimensions returns the embedding dimension (0 for keyword provider).
+	// Dimensions returns the embedding dimension, or zero when unknown or unused.
 	Dimensions() int
 	// Name is a human-readable identifier used in logs and stats.
 	Name() string
@@ -90,8 +87,8 @@ func newEmbeddingHTTPClient(provider, baseURL string) (string, httpDoer, error) 
 	return providerurl.Endpoint(base, "embeddings"), client, nil
 }
 
-// AutoDetect selects the best available Provider given cfg.
-// It probes network endpoints with a short timeout so startup is fast.
+// AutoDetect builds an explicit provider or returns an Automatic that waits
+// for the store's identity before selecting any provider.
 func AutoDetect(cfg Config) Provider {
 	switch cfg.Mode {
 	case ModeOllama:
@@ -112,14 +109,24 @@ func AutoDetect(cfg Config) Provider {
 	case ModeKeyword:
 		return NewKeyword()
 	default: // ModeAuto
-		if ollamaReachable(cfg.OllamaURL) {
-			return NewOllama(cfg)
-		}
-		if cfg.OpenAIAPIKey != "" {
-			return NewOpenAI(cfg)
-		}
-		return voyageOrKeyword(cfg)
+		return NewAutomatic(cfg)
 	}
+}
+
+// NewAutomatic defers provider selection until the store supplies its identity.
+func NewAutomatic(cfg Config) *Automatic {
+	return NewAutomaticWithProbe(cfg, nil)
+}
+
+// NewAutomaticWithProbe substitutes a caller-supplied Ollama availability
+// check. A nil probe uses the standard HTTP check.
+func NewAutomaticWithProbe(cfg Config, probe func(context.Context, string) bool) *Automatic {
+	cfg.OpenAIBaseURL = providerurl.Select(cfg.OpenAIBaseURL, providerurl.OpenAIEnv, providerurl.OpenAIDefault)
+	cfg.VoyageBaseURL = providerurl.Select(cfg.VoyageBaseURL, providerurl.VoyageEnv, providerurl.VoyageDefault)
+	if probe == nil {
+		probe = ollamaReachable
+	}
+	return &Automatic{cfg: cfg, probe: probe}
 }
 
 // voyageOrKeyword returns a Voyage provider when a Voyage API key is set,
@@ -137,12 +144,16 @@ func voyageOrKeyword(cfg Config) Provider {
 // Only a 200 counts as reachable: a captive portal or proxy answers 404/302
 // for unknown paths, and treating that as "Ollama is here" sends every
 // embedding into guaranteed-failing calls whose failures Put then swallows.
-func ollamaReachable(baseURL string) bool {
+func ollamaReachable(ctx context.Context, baseURL string) bool {
 	if baseURL == "" {
 		return false
 	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/tags", nil)
+	if err != nil {
+		return false
+	}
 	c := &http.Client{Timeout: 500 * time.Millisecond}
-	resp, err := c.Get(baseURL + "/api/tags")
+	resp, err := c.Do(req)
 	if err != nil {
 		return false
 	}

@@ -88,8 +88,9 @@ func (s *Store) vectorIndexIncomplete(namespace string, queryLength int) bool {
 // those without an embedding. It survives a complete enqueue/drain cycle
 // while a query is outside bbolt calling the embedding or vector provider.
 type recallVectorState struct {
-	revision uint64
-	pending  bool
+	revision   uint64
+	pending    bool
+	converting bool
 }
 
 func (s *Store) noteRevisionVectorTx(tx *bolt.Tx, agentID string) error {
@@ -105,6 +106,10 @@ func (s *Store) noteRevisionVectorTx(tx *bolt.Tx, agentID string) error {
 	return err
 }
 
+const conversionIntent byte = 2
+
+func isConversionIntent(raw []byte) bool { return len(raw) == 1 && raw[0] == conversionIntent }
+
 func recallVectorStateTx(tx *bolt.Tx, agentID string) recallVectorState {
 	root := tx.Bucket(bucketPendingVector)
 	if root == nil {
@@ -115,14 +120,28 @@ func recallVectorStateTx(tx *bolt.Tx, agentID string) recallVectorState {
 		return recallVectorState{}
 	}
 	first, _ := b.Cursor().First()
-	return recallVectorState{revision: b.Sequence(), pending: first != nil}
+	state := recallVectorState{revision: b.Sequence(), pending: first != nil}
+	if state.pending && readProviderRecord(tx).converting {
+		state.converting = true
+		cursor := b.Cursor()
+		for key, value := cursor.First(); key != nil; key, value = cursor.Next() {
+			if !isConversionIntent(value) {
+				state.converting = false
+				break
+			}
+		}
+	}
+	return state
 }
 
 func (s *Store) snapshotVectorFallback(snapshot recallVectorState) string {
+	if s.providerUnavailable() {
+		return vectorProviderUnavailable
+	}
 	if _, unavailable := s.vectors.(unavailableVectorStore); unavailable {
 		return vectorIndexUnavailable
 	}
-	if snapshot.pending {
+	if snapshot.pending && !(snapshot.converting && s.nativeVectors && s.route.strict) {
 		return vectorIndexPending
 	}
 	return ""
@@ -153,7 +172,7 @@ func (s *Store) searchSnapshotVectors(ctx context.Context, agentID, query string
 	if current.revision != snapshot.revision {
 		fallback = MoreSevereVectorFallback(fallback, vectorIndexChanged)
 	}
-	if current.pending {
+	if current.pending && (current.revision != snapshot.revision || !(current.converting && s.nativeVectors && s.route.strict)) {
 		fallback = MoreSevereVectorFallback(fallback, vectorIndexPending)
 	}
 	if queryErr != nil && !errors.Is(queryErr, errConfidenceQueryChanged) {
@@ -170,6 +189,11 @@ func (s *Store) searchSnapshotVectors(ctx context.Context, agentID, query string
 	}
 	if fallback != "" {
 		return nil, fallback, nil
+	}
+	if queryErr == nil && current.pending {
+		// During a conversion the native index contains only confirmed
+		// destination vectors. Preserve their contribution and flag the gap.
+		return results, vectorIndexPending, nil
 	}
 	if queryErr == nil && incomplete {
 		// The vectors that can be compared still rank; the signal says some
@@ -204,7 +228,8 @@ func (s *Store) searchCanonicalVectors(ctx context.Context, agentID string, quer
 			if err != nil {
 				return err
 			}
-			if fact.IsSuperseded() || fact.IsAlias() || len(fact.Embedding) != len(query) {
+			if fact.IsSuperseded() || fact.IsAlias() || len(fact.Embedding) != len(query) ||
+				!s.route.accepts(tx, []byte(agentID), []byte(id), encodeVector(fact.Embedding)) {
 				continue
 			}
 			dot, norm := 0.0, 0.0

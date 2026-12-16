@@ -146,8 +146,11 @@ func TestAutoDetectLegacyAnthropicMode(t *testing.T) {
 
 func TestAutoDetectChainEndsInKeywordWithoutKeys(t *testing.T) {
 	// Empty OllamaURL short-circuits the probe; no OpenAI or Voyage keys set.
-	p := AutoDetect(Config{Mode: ModeAuto})
-	if _, ok := p.(*KeywordProvider); !ok {
-		t.Errorf("auto without keys: got %T, want *KeywordProvider", p)
+	p := AutoDetect(Config{Mode: ModeAuto}).(*Automatic)
+	if err := p.Select(context.Background(), StoreIdentity{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if p.Name() != "keyword-only" || p.Dimensions() != 0 || p.Family() != "" || !p.TemporaryKeyword() || p.Unavailable() {
+		t.Error("a new store without a provider must use keyword-only search")
 	}
 }

@@ -1,6 +1,7 @@
 package embedding
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -20,16 +21,16 @@ func TestOllamaReachableRequiresExactOK(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(tc.status)
 		}))
-		if got := ollamaReachable(srv.URL); got != tc.want {
+		if got := ollamaReachable(context.Background(), srv.URL); got != tc.want {
 			t.Errorf("status %d: reachable = %v, want %v", tc.status, got, tc.want)
 		}
 		srv.Close()
 	}
 
-	if ollamaReachable("") {
+	if ollamaReachable(context.Background(), "") {
 		t.Error("empty URL must be unreachable")
 	}
-	if ollamaReachable("http://127.0.0.1:1") {
+	if ollamaReachable(context.Background(), "http://127.0.0.1:1") {
 		t.Error("connection refused must be unreachable")
 	}
 }

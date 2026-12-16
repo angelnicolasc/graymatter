@@ -78,6 +78,9 @@ func New(dataDir string) *Memory {
 // Provider base URLs are selected when the handle is constructed. An invalid
 // base URL for an active provider prevents store initialization.
 func NewWithConfig(cfg Config) (*Memory, error) {
+	if err := cfg.ValidateEmbedding(); err != nil {
+		return nil, fmt.Errorf("graymatter: %w", err)
+	}
 	cfg.AnthropicBaseURL = providerurl.Select(cfg.AnthropicBaseURL, providerurl.AnthropicEnv, providerurl.AnthropicDefault)
 	cfg.OpenAIBaseURL = providerurl.Select(cfg.OpenAIBaseURL, providerurl.OpenAIEnv, providerurl.OpenAIDefault)
 	cfg.VoyageBaseURL = providerurl.Select(cfg.VoyageBaseURL, providerurl.VoyageEnv, providerurl.VoyageDefault)
@@ -140,21 +143,10 @@ func NewWithConfig(cfg Config) (*Memory, error) {
 	}, nil
 }
 
-// EmbeddingFamily reports the built-in provider selected when the store
-// opened, or an empty string if the provider is unknown.
+// EmbeddingFamily reports the active built-in provider, or an empty string
+// if no provider is active or the family is unknown.
 func (m *Memory) EmbeddingFamily() string {
-	switch m.embedder.(type) {
-	case *embedding.OllamaProvider:
-		return "ollama"
-	case *embedding.OpenAIProvider:
-		return "openai"
-	case *embedding.VoyageProvider:
-		return "voyage"
-	case *embedding.KeywordProvider:
-		return "keyword"
-	default:
-		return ""
-	}
+	return embedding.Family(m.embedder)
 }
 
 // Healthy reports whether this Memory is backed by a real store. Returns false

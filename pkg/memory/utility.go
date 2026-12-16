@@ -379,7 +379,9 @@ func (s *Store) putManyWithReceipts(ctx context.Context, agentID string, inputs 
 	}
 	for i, f := range facts {
 		if len(f.Embedding) > 0 {
-			s.recordEmbedDimensions(len(f.Embedding))
+			if !s.builtInProvider() {
+				s.recordEmbedDimensions(len(f.Embedding))
+			}
 			if err := s.addToVector(ctx, agentID, f); err != nil {
 				if s.cfg.OnVectorIndexError != nil {
 					s.cfg.OnVectorIndexError(agentID, f.ID, err)

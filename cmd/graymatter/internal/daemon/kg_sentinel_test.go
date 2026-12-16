@@ -124,11 +124,11 @@ func TestDaemonSpawnHonorsInitKGSentinel(t *testing.T) {
 			case "kg.auto":
 				graph = entry.Source == "store" && entry.Value == "true"
 			case "embedding.family":
-				family = entry.Value == "keyword"
+				family = true
 			}
 		}
-		if !graph || !family {
-			t.Fatal("daemon did not report its effective graph setting and embedding provider")
+		if !graph || family {
+			t.Fatal("expected graph auto-population with no active embedding provider")
 		}
 	}
 }

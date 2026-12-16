@@ -76,16 +76,21 @@ type voyageEmbedResponse struct {
 }
 
 func (v *VoyageProvider) Embed(ctx context.Context, text string) ([]float32, error) {
+	return v.embed(ctx, text, true)
+}
+
+func (v *VoyageProvider) embed(ctx context.Context, text string, useCache bool) ([]float32, error) {
 	if v.initErr != nil {
 		return nil, v.initErr
 	}
-	// Check cache.
-	v.mu.Lock()
-	if emb, ok := v.cache[text]; ok {
+	if useCache {
+		v.mu.Lock()
+		emb, ok := v.cache[text]
 		v.mu.Unlock()
-		return emb, nil
+		if ok {
+			return emb, nil
+		}
 	}
-	v.mu.Unlock()
 
 	body, err := json.Marshal(voyageEmbedRequest{
 		Model: voyageModel,
@@ -117,12 +122,14 @@ func (v *VoyageProvider) Embed(ctx context.Context, text string) ([]float32, err
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil, fmt.Errorf("voyage embed decode: %w", err)
 	}
-	if len(result.Data) == 0 {
+	if len(result.Data) == 0 || len(result.Data[0].Embedding) == 0 {
 		return nil, fmt.Errorf("voyage embed: empty response")
 	}
 
 	emb := result.Data[0].Embedding
-	v.store(text, emb)
+	if useCache {
+		v.store(text, emb)
+	}
 	return emb, nil
 }
 

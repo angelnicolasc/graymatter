@@ -62,6 +62,9 @@ type automaticProvider interface {
 }
 
 func automaticKeyword(provider embedding.Provider) bool {
+	if auto, ok := provider.(*embedding.Automatic); ok {
+		return auto.TemporaryKeyword()
+	}
 	p, ok := provider.(automaticProvider)
 	return ok && provider.Dimensions() == 0 && p.Family() == ""
 }

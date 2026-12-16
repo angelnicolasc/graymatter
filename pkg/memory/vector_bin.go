@@ -190,11 +190,20 @@ func (s *Store) syncNativeVectorTx(tx *bolt.Tx, namespace, id string, raw []byte
 	if raw != nil && f != nil && indexEligible(*f, namespace, key) {
 		enc := encodeVector(f.Embedding)
 		if !bytes.Equal(vec.Get(key), enc) {
+			if err := forgetVectorSource(tx, ns, key); err != nil {
+				return err
+			}
+			if vec.Get(key) != nil {
+				s.removeFromIndexOnCommit(tx, namespace, id)
+			}
 			if err := vec.Put(key, enc); err != nil {
 				return err
 			}
 		}
 	} else {
+		if err := forgetVectorSource(tx, ns, key); err != nil {
+			return err
+		}
 		if vec.Get(key) != nil {
 			if err := vec.Delete(key); err != nil {
 				return err
@@ -253,6 +262,9 @@ func (s *Store) currentNativeVector(namespace, id string, embedding []float32) (
 		var m []byte
 		if mark != nil {
 			m = mark.Get(key)
+		}
+		if !s.route.accepts(tx, []byte(namespace), key, encodeVector(embedding)) {
+			return nil
 		}
 		if factRowMarkMatches(m, raw) {
 			current = factRowMarkStatus(m) == 0 && vec != nil && bytes.Equal(vec.Get(key), encodeVector(embedding))
