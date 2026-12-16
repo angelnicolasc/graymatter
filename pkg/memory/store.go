@@ -310,6 +310,8 @@ type Store struct {
 	nativeMigration nativeMigrationReport
 	inventory       *vectorInventory
 	route           vectorRoute
+	model           modelRecord
+	unboundReadOnly bool
 
 	mu sync.RWMutex
 
@@ -493,6 +495,7 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 	}
 
 	opened = s
+	s.model.current.Store(&record.model)
 	_, vectorsUnavailable := vectors.(unavailableVectorStore)
 
 	// The native index no longer reads vectors/. Retire it, and any

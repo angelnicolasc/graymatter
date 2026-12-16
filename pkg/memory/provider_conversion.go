@@ -193,6 +193,9 @@ func (s *Store) finishConversion() error {
 		if pendingVectorCountTx(tx) != 0 {
 			return nil
 		}
+		if err := s.finishModelTx(tx); err != nil {
+			return err
+		}
 		return tx.Bucket(bucketMeta).Delete(conversionKey)
 	})
 }

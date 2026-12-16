@@ -15,6 +15,7 @@ const (
 	vectorIndexUnavailable    = "vector_index_unavailable"
 	vectorIndexPending        = "pending_vector_index"
 	vectorIndexChanged        = "vector_index_changed"
+	vectorModelMismatch       = "vector_model_mismatch"
 	vectorIndexIncomplete     = "vector_index_incomplete"
 	vectorIndexUnembedded     = "vector_index_unembedded"
 )
@@ -27,6 +28,7 @@ var vectorFallbackPrecedence = []string{
 	vectorIndexUnavailable,
 	vectorIndexPending,
 	vectorIndexChanged,
+	vectorModelMismatch,
 	vectorIndexIncomplete,
 	vectorIndexUnembedded,
 }

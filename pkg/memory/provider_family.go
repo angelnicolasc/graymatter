@@ -27,6 +27,7 @@ var (
 // Only a successful embedding write establishes the source of a vector.
 type providerRecord struct {
 	family, origin string
+	model          string
 	dims           int
 	converting     bool
 	strict         bool
@@ -40,6 +41,7 @@ func readProviderRecord(tx *bolt.Tx) providerRecord {
 	r := providerRecord{
 		family:     string(b.Get(familyKey)),
 		origin:     string(b.Get(originKey)),
+		model:      string(b.Get(modelKey)),
 		converting: b.Get(conversionKey) != nil,
 		strict:     b.Get(strictFamilyKey) != nil,
 	}
@@ -89,6 +91,9 @@ func (s *Store) selectAutomatic(auto *embedding.Automatic, r providerRecord, liv
 		family = r.route()
 	}
 	identity := embedding.StoreIdentity{Family: family, Dimensions: r.dims, Bound: bound}
+	if bound {
+		identity.RegisteredModel = r.model
+	}
 	return auto.Select(s.shutdownCtx, identity, func(family, origin string, dims int) error {
 		if s.readOnly || bound {
 			return nil
@@ -105,10 +110,8 @@ func (s *Store) prepareEmptyStore(ctx context.Context, dims int) error {
 			return err
 		}
 		b := tx.Bucket(bucketMeta)
-		for _, k := range [][]byte{familyKey, originKey, strictFamilyKey} {
-			if err := b.Delete(k); err != nil {
-				return err
-			}
+		if err := s.clearEmptyProviderTx(tx); err != nil {
+			return err
 		}
 		if err := putProvider(b, "", "", dims); err != nil {
 			return err
@@ -118,6 +121,17 @@ func (s *Store) prepareEmptyStore(ctx context.Context, dims int) error {
 		}
 		return ctx.Err()
 	})
+}
+
+func (s *Store) clearEmptyProviderTx(tx *bolt.Tx) error {
+	b := tx.Bucket(bucketMeta)
+	s.model.setOnCommit(tx, "")
+	for _, k := range [][]byte{familyKey, originKey, strictFamilyKey, modelKey, targetModelKey} {
+		if err := b.Delete(k); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Store) retryAutomatic(ctx context.Context, auto *embedding.Automatic) error {
@@ -213,6 +227,9 @@ func (s *Store) recordVectorTx(tx *bolt.Tx, namespace string, f Fact) error {
 	} else if r.family != family {
 		return errors.New("embedding provider changed during write")
 	}
+	if err := s.recordModelTx(tx, r.converting); err != nil {
+		return err
+	}
 	if !s.nativeVectors {
 		return nil
 	}
@@ -260,6 +277,9 @@ func routeAtOpen(db *bolt.DB, provider embedding.Provider) (providerRecord, vect
 }
 
 func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, progress openProgressFunc) (bool, error) {
+	// Read-only selection cannot clear stale metadata on disk. Ignore it
+	// for this open only when neither live vectors nor a conversion need it.
+	s.unboundReadOnly = s.readOnly && !live && !r.converting
 	if auto, ok := s.embedder.(*embedding.Automatic); ok {
 		if !live && !r.converting {
 			s.route = vectorRoute{}
@@ -285,6 +305,9 @@ func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, p
 	err := s.updateSubjectReadMetadata(func(tx *bolt.Tx) error {
 		meta := tx.Bucket(bucketMeta)
 		if err := putProvider(meta, route.family, "explicit", route.dims); err != nil {
+			return err
+		}
+		if err := meta.Delete(targetModelKey); err != nil {
 			return err
 		}
 		for _, key := range [][]byte{conversionKey, strictFamilyKey} {

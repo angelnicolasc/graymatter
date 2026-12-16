@@ -373,6 +373,9 @@ func (s *Store) runRecallPipelineWithPolicy(ctx context.Context, agentID, query 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if s.differentModel() {
+		policy.noteVectorFallback(vectorModelMismatch)
+	}
 	// A gap in coverage still allows ranking the available vectors.
 	// Record it even when a confidence filter selects no rows.
 	if s.unembeddedCount(agentID) > 0 && s.hasEmbeddingProvider() {
