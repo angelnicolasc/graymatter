@@ -72,6 +72,114 @@ func TestConfigEndpointIdentity(t *testing.T) {
 	}
 }
 
+func TestOllamaEndpointIdentityAndPrivacy(t *testing.T) {
+	const base = "https://private-host.invalid"
+	for _, tc := range []struct{ name, endpoint, other string }{
+		{"credentials", "https://private-user:first-pass@private-host.invalid", "https://private-user:other-pass@private-host.invalid"},
+		{"query", base + "?token=first-query", base + "?token=other-query"},
+		{"fragment", base + "#first-fragment", base + "#other-fragment"},
+		{"empty delimiters", base + "?", base + "#"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := isolatedConfig(t)
+			t.Setenv("GRAYMATTER_OLLAMA_URL", tc.endpoint)
+			cfg.OllamaURL = tc.endpoint
+			f := configFixture{load: captureDaemonConfig(cfg, "ollama", false, "default")}
+			f.entries = f.load()
+			checkWire := func() string {
+				t.Helper()
+				wire, err := json.Marshal(rpc.PingResponse{Config: f.entries})
+				if err != nil || strings.Contains(string(wire), "private-") ||
+					strings.Contains(string(wire), "first-") || strings.Contains(string(wire), tc.endpoint) {
+					t.Fatal("private endpoint material in ping")
+				}
+				for _, e := range f.entries {
+					if e.Name == ollamaEndpointSecret && e.Class == "secret" && len(e.Value) == 16 {
+						return e.Value
+					}
+				}
+				t.Fatal("missing store-scoped endpoint fingerprint")
+				return ""
+			}
+			first := checkWire()
+			check := func(raw string, conflict bool) {
+				t.Helper()
+				t.Setenv("GRAYMATTER_OLLAMA_URL", raw)
+				f.refreshes = 0
+				report, err := CheckConfig(t.Context(), &f, cfg.DataDir, false)
+				if err != nil || (report.Conflict != nil) != conflict || report.Unverified ||
+					len(report.Warnings)+len(report.Extraction) != 0 || f.refreshes != 1 {
+					t.Fatal("unexpected endpoint negotiation")
+				}
+				tag := checkWire()
+				text := fmt.Sprint(report, report.Conflict)
+				for _, part := range []string{raw, tc.endpoint, "private-", "first-", "other-", tag, first} {
+					if strings.Contains(text, part) {
+						t.Fatal("private endpoint material in diagnostics")
+					}
+				}
+				status := "same"
+				if conflict {
+					status = "different"
+					if !strings.Contains(report.Conflict.Error(), "embedding endpoint") {
+						t.Fatal("wrong identity conflict")
+					}
+				}
+				if !strings.Contains(report.Detail, "embedding.url.ollama (client env, daemon env) "+status) {
+					t.Fatal("missing endpoint comparison")
+				}
+			}
+			check(tc.endpoint, false)
+			check(tc.other, true)
+
+			path := filepath.Join(cfg.DataDir, "config.salt")
+			if err := os.Remove(path); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("GRAYMATTER_OLLAMA_URL", tc.endpoint)
+			report, err := CheckConfig(t.Context(), &f, cfg.DataDir, true)
+			if err != nil || !report.Unverified || report.Conflict == nil {
+				t.Fatal("two unavailable fingerprints were treated as equal")
+			}
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Fatal("diagnostics recreated the salt")
+			}
+			check(tc.endpoint, false)
+			if checkWire() == first {
+				t.Fatal("the new salt did not change the fingerprint")
+			}
+		})
+	}
+}
+
+func TestOllamaEndpointScope(t *testing.T) {
+	cfg := isolatedConfig(t)
+	const plain = "http://localhost:11434"
+	const private = plain + "?token=private-value"
+	for _, tc := range []struct {
+		family, remote, local string
+		conflict              bool
+		refreshes             int
+	}{
+		{"ollama", plain, private, true, 1},
+		{"ollama", private, plain, true, 0},
+		{"ollama", private, "", false, 0},
+		{"ollama", plain, "http://LOCALHOST:11434", false, 0},
+		{"keyword", private, private, false, 0},
+		{"openai", plain, private, false, 0},
+	} {
+		cfg.OllamaURL = tc.remote
+		t.Setenv("GRAYMATTER_OLLAMA_URL", tc.remote)
+		f := configFixture{load: captureDaemonConfig(cfg, tc.family, false, "default")}
+		f.entries = f.load()
+		t.Setenv("GRAYMATTER_OLLAMA_URL", tc.local)
+		r, err := CheckConfig(t.Context(), &f, cfg.DataDir, false)
+		if err != nil || (r.Conflict != nil) != tc.conflict || f.refreshes != tc.refreshes || r.Unverified {
+			t.Fatal("unexpected endpoint selection or salt refresh")
+		}
+	}
+}
+
 func TestConfigSaltPublication(t *testing.T) {
 	dir := t.TempDir()
 	var results [24]configSalt

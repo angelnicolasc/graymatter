@@ -30,7 +30,7 @@ type configPeer interface {
 	RefreshDaemonConfig(context.Context) error
 }
 
-// CheckConfig uses the negotiated connection. Only a key comparison needs
+// CheckConfig uses the negotiated connection. Only a secret comparison needs
 // a fresh ping between two reads of the same generation of the store salt.
 func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool) (ConfigReport, error) {
 	if err := ctx.Err(); err != nil {
@@ -44,7 +44,7 @@ func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool
 	entries, started, supported := peer.DaemonConfig()
 	var salt configSalt
 	stable := false
-	if supported && len(selectedKeys(entries, cfg)) > 0 {
+	if supported && len(local.selectedSecrets(entries)) > 0 {
 		for i := 0; i < 3; i++ {
 			before, err := readConfigSalt(dir)
 			if err != nil && !readOnly {
@@ -66,7 +66,7 @@ func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool
 	}
 	report := compareConfig(local.entries(salt, stable), entries, started, supported)
 	if supported && !stable {
-		for _, name := range selectedKeys(entries, cfg) {
+		for _, name := range local.selectedSecrets(entries) {
 			report.Unverified = true
 			report.Detail += " · " + name + " comparison unavailable (store salt unavailable or changed)"
 		}
@@ -74,7 +74,7 @@ func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool
 	return report, nil
 }
 
-func selectedKeys(entries []rpc.ConfigEntry, cfg graymatter.Config) []string {
+func (s configSnapshot) selectedSecrets(entries []rpc.ConfigEntry) []string {
 	var family string
 	var graph, extract bool
 	for _, item := range entries {
@@ -88,11 +88,24 @@ func selectedKeys(entries []rpc.ConfigEntry, cfg graymatter.Config) []string {
 		}
 	}
 	var names []string
-	if (family == "openai" && cfg.OpenAIAPIKey != "") || (family == "voyage" && cfg.VoyageAPIKey != "") {
-		names = append(names, "key."+family)
-	}
-	if graph && extract && cfg.AnthropicAPIKey != "" {
-		names = append(names, "key.anthropic")
+	for _, k := range s.keys {
+		if k.value == "" {
+			continue
+		}
+		switch k.name {
+		case ollamaEndpointSecret:
+			if family == "ollama" {
+				names = append(names, "embedding.url.ollama")
+			}
+		case "key.anthropic":
+			if graph && extract {
+				names = append(names, k.name)
+			}
+		case "key.openai", "key.voyage":
+			if k.name == "key."+family {
+				names = append(names, k.name)
+			}
+		}
 	}
 	return names
 }
@@ -156,7 +169,12 @@ func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bo
 			continue
 		}
 		status := "same"
-		if want.Value != got.Value || (strings.Contains(want.Name, "url.") && want.Value == "") {
+		same := want.Value == got.Value
+		if strings.Contains(want.Name, "url.") && want.Value == "" {
+			same = want.Name == "embedding.url.ollama" && got.Value == "" &&
+				samePrivateEndpoint(local, byName[ollamaEndpointSecret])
+		}
+		if !same {
 			status = "different"
 			var warning string
 			switch want.Class {
@@ -193,4 +211,18 @@ func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bo
 		report.Detail += fmt.Sprintf(" · %s (client %s, daemon %s) %s", want.Name, want.Source, got.Source, status)
 	}
 	return report
+}
+
+// Empty public endpoints alone never establish identity. Both peers must
+// have supplied a fingerprint from the same generation of the store salt.
+func samePrivateEndpoint(local []rpc.ConfigEntry, remote rpc.ConfigEntry) bool {
+	if remote.Class != "secret" || remote.Value == "" {
+		return false
+	}
+	for _, item := range local {
+		if item.Name == ollamaEndpointSecret && item.Class == "secret" {
+			return item.Value == remote.Value
+		}
+	}
+	return false
 }

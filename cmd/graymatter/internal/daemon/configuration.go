@@ -21,6 +21,8 @@ type configSnapshot struct {
 
 type configKey struct{ name, value string }
 
+const ollamaEndpointSecret = "secret.ollama_endpoint"
+
 func (s configSnapshot) entries(salt configSalt, valid bool) []rpc.ConfigEntry {
 	out := append([]rpc.ConfigEntry(nil), s.public...)
 	if valid {
@@ -67,6 +69,10 @@ func configEndpoint(provider, raw string) string {
 	var u *url.URL
 	var err error
 	if provider == "ollama" {
+		// Even an empty query or fragment changes where Ollama appends its route.
+		if strings.ContainsAny(raw, "?#") {
+			return ""
+		}
 		u, err = url.Parse(raw)
 	} else {
 		u, err = providerurl.Parse(provider, raw)
@@ -106,7 +112,8 @@ func snapshotConfig(cfg graymatter.Config, family string, auto bool, kgSource st
 	}
 	add("embedding.model.ollama", "identity", ollamaTag(cfg.OllamaModel), env("GRAYMATTER_OLLAMA_MODEL"))
 	add("embedding.model.openai", "identity", cfg.OpenAIModel, env("GRAYMATTER_OPENAI_MODEL"))
-	add("embedding.url.ollama", "identity", configEndpoint("ollama", cfg.OllamaURL), env("GRAYMATTER_OLLAMA_URL"))
+	ollamaEndpoint := configEndpoint("ollama", cfg.OllamaURL)
+	add("embedding.url.ollama", "identity", ollamaEndpoint, env("GRAYMATTER_OLLAMA_URL"))
 	add("embedding.url.openai", "identity", configEndpoint("openai", cfg.OpenAIBaseURL), env(providerurl.OpenAIEnv))
 	add("embedding.url.voyage", "identity", configEndpoint("voyage", cfg.VoyageBaseURL), env(providerurl.VoyageEnv))
 	add("consolidate.llm", "setting", cfg.ConsolidateLLM, source(cfg.AnthropicAPIKey != ""))
@@ -130,6 +137,12 @@ func snapshotConfig(cfg graymatter.Config, family string, auto bool, kgSource st
 		{"key.openai", cfg.OpenAIAPIKey},
 		{"key.voyage", cfg.VoyageAPIKey},
 		{"key.anthropic", cfg.AnthropicAPIKey},
+	}
+	// Keep endpoint mismatches in the identity class. When no public form
+	// is safe, compare the exact input through a separate, domain-separated
+	// secret in the ping. Never put the raw URL in a public entry.
+	if ollamaEndpoint == "" && cfg.OllamaURL != "" && (family == "" || family == "ollama") {
+		s.keys = append(s.keys, configKey{ollamaEndpointSecret, "embedding.url.ollama\x00" + cfg.OllamaURL})
 	}
 	return s
 }

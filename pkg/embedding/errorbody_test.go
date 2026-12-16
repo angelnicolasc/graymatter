@@ -82,3 +82,36 @@ func TestOllamaEmbed_BoundsHostileErrorBody(t *testing.T) {
 		t.Errorf("error message is %d bytes; the body read is not bounded", len(err.Error()))
 	}
 }
+
+type echoEndpointTransport struct{ status int }
+
+func (tr echoEndpointTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if tr.status == 0 {
+		return nil, errors.New(req.URL.String())
+	}
+	return &http.Response{
+		StatusCode: tr.status,
+		Body:       io.NopCloser(strings.NewReader(req.URL.String())),
+	}, nil
+}
+
+func TestOllamaPrivateEndpointErrors(t *testing.T) {
+	for _, tc := range []struct {
+		endpoint string
+		status   int
+		want     string
+	}{
+		{"http://private-user:private-pass@private-host.invalid", 0, "request failed"},
+		{"http://private-host.invalid?token=private-query", 403, "status 403"},
+		{"http://private-host.invalid#private-fragment", 200, "invalid response"},
+		{"http://private-user:%zz@private-host.invalid", 0, "invalid request URL"},
+		{"http://private-host.invalid:bad", 0, "invalid request URL"},
+	} {
+		provider := NewOllama(Config{OllamaURL: tc.endpoint})
+		provider.httpClient.Transport = echoEndpointTransport{tc.status}
+		_, err := provider.Embed(t.Context(), "sample")
+		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "private-") {
+			t.Fatal("missing or unsafe embedding diagnostic")
+		}
+	}
+}

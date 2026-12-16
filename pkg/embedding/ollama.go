@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -56,6 +57,9 @@ func (o *OllamaProvider) Embed(ctx context.Context, text string) ([]float32, err
 	// Retry up to 3 attempts with exponential backoff.
 	// Each attempt rebuilds the request because the body reader is consumed.
 	backoff := 500 * time.Millisecond
+	// Transport errors and response bodies can echo endpoint credentials
+	// into the store's embedding diagnostics.
+	private := strings.ContainsAny(o.baseURL, "@?#")
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
 		if attempt > 0 {
@@ -70,20 +74,33 @@ func (o *OllamaProvider) Embed(ctx context.Context, text string) ([]float32, err
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
 			o.baseURL+"/api/embeddings", bytes.NewReader(body))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("ollama embed: invalid request URL")
+		}
+		if req.URL.Host == "" || (req.URL.Scheme != "http" && req.URL.Scheme != "https") {
+			private = true
 		}
 		req.Header.Set("Content-Type", "application/json")
 
 		resp, err := o.httpClient.Do(req)
 		if err != nil {
 			lastErr = err
+			if private {
+				if ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+				lastErr = fmt.Errorf("request failed")
+			}
 			continue
 		}
 
 		if resp.StatusCode != http.StatusOK {
 			body := errorBody(resp.Body)
 			resp.Body.Close()
-			lastErr = fmt.Errorf("ollama embed: status %d: %s", resp.StatusCode, body)
+			if private {
+				lastErr = fmt.Errorf("status %d", resp.StatusCode)
+			} else {
+				lastErr = fmt.Errorf("ollama embed: status %d: %s", resp.StatusCode, body)
+			}
 			continue
 		}
 
@@ -91,7 +108,11 @@ func (o *OllamaProvider) Embed(ctx context.Context, text string) ([]float32, err
 		decErr := json.NewDecoder(resp.Body).Decode(&result)
 		resp.Body.Close()
 		if decErr != nil {
-			lastErr = fmt.Errorf("ollama embed decode: %w", decErr)
+			if private {
+				lastErr = fmt.Errorf("invalid response")
+			} else {
+				lastErr = fmt.Errorf("ollama embed decode: %w", decErr)
+			}
 			continue
 		}
 

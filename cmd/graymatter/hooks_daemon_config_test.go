@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +18,74 @@ import (
 )
 
 const hookEndpointMismatch = "This project selects a different embedding endpoint. Stop the daemon and try again."
+
+func TestHookPrivateOllamaEndpoint(t *testing.T) {
+	const raw = "https://private-user:private-pass@private-host.invalid?key=private-query#private-fragment"
+	salt := make([]byte, 32)
+	fingerprint := func(endpoint string) string {
+		mac := hmac.New(sha256.New, salt)
+		mac.Write([]byte("embedding.url.ollama\x00" + endpoint))
+		return hex.EncodeToString(mac.Sum(nil)[:8])
+	}
+	tag := fingerprint(raw)
+	for _, tc := range []struct{ name, endpoint, status, outcome string }{
+		{"same", raw, "ok", "ok"},
+		{"different", raw + "-changed", "fail", "skipped"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("GRAYMATTER_OLLAMA_URL", tc.endpoint)
+			stderr, err := os.CreateTemp(t.TempDir(), "stderr-*")
+			if err != nil {
+				t.Fatal(err)
+			}
+			original := os.Stderr
+			os.Stderr = stderr
+			t.Cleanup(func() {
+				os.Stderr = original
+				stderr.Close()
+			})
+			dir := configServer(t, func() []rpc.ConfigEntry {
+				return []rpc.ConfigEntry{
+					{Name: "embedding.family", Class: "identity", Value: "ollama", Source: "default"},
+					{Name: "embedding.url.ollama", Class: "identity", Source: "env"},
+					{Name: "secret.ollama_endpoint", Class: "secret", Value: tag, Source: "env"},
+				}
+			})
+			if err := os.WriteFile(filepath.Join(dir, "config.salt"), salt, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			old := dataDir
+			dataDir = dir
+			t.Cleanup(func() { dataDir = old })
+			out, err := runOpeningHook(t, "user-prompt", "remember shared: sample fact")
+			if err != nil {
+				t.Fatal("hook failed")
+			}
+			log, err := os.ReadFile(filepath.Join(dir, "hooks.log"))
+			var entry struct{ Outcome string }
+			if err != nil || json.Unmarshal(log, &entry) != nil || entry.Outcome != tc.outcome {
+				t.Fatal("wrong hook outcome")
+			}
+			check := checkDaemonConfig(dir)
+			if check == nil || check.Status != tc.status || !strings.Contains(check.Detail, "embedding.url.ollama") {
+				t.Fatal("wrong diagnostic status")
+			}
+			if tc.status == "ok" && !strings.Contains(out, "Saved to shared memory") ||
+				tc.status == "fail" && !strings.Contains(out, "different embedding endpoint") {
+				t.Fatal("wrong hook message")
+			}
+			diagnostics, err := os.ReadFile(stderr.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, text := range []string{out, string(log), string(diagnostics), check.Detail, check.Hint} {
+				if strings.Contains(text, "private-") || strings.Contains(text, tag) || strings.Contains(text, fingerprint(tc.endpoint)) {
+					t.Fatal("private endpoint or fingerprint in output")
+				}
+			}
+		})
+	}
+}
 
 func TestHookDaemonMismatchSkipsWithoutBlocking(t *testing.T) {
 	for _, tc := range []struct{ event, prompt string }{
