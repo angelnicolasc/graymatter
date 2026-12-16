@@ -1,0 +1,2822 @@
+{
+  "N": "ordinary_pings",
+  "Q": "initial_connections",
+  "attempt": 1,
+  "callers": {
+    "child": [
+      "child"
+    ],
+    "client": [
+      "client"
+    ],
+    "daemon": [
+      "client",
+      "child"
+    ]
+  },
+  "cells": {
+    "macos-latest-go1.25": {
+      "archive_sha256": "7becf35581b4ae55020dbd7a9cbb5d4ae48b7d5f71dc698f9602db147e55aa3b",
+      "artifact_id": 16994347603,
+      "checksums": "macos-latest-go1.25/complete.json",
+      "checksums_sha256": "9a33ca3b37b29ab6e29c29ad3fb4ad831e99c2bb060a27ba179fb186065f9049",
+      "identity": "macos-latest-go1.25/identity.json",
+      "sites": "macos-latest-go1.25/sites.json",
+      "sources": "macos-latest-go1.25/sources.json"
+    },
+    "macos-latest-go1.26.12": {
+      "archive_sha256": "4e51ec600db6c7fd65e80e57bebfa13c96b0ac560e8ed779ee10b0f049ea59fd",
+      "artifact_id": 16993547713,
+      "checksums": "macos-latest-go1.26.12/complete.json",
+      "checksums_sha256": "f5b40856323b41fe69f1b946900db354a717ca370ce6c4fc8c2f4a2a2763fa4c",
+      "identity": "macos-latest-go1.26.12/identity.json",
+      "sites": "macos-latest-go1.26.12/sites.json",
+      "sources": "macos-latest-go1.26.12/sources.json"
+    },
+    "ubuntu-latest-go1.25": {
+      "archive_sha256": "6ffe8ec98e70243fc53695f515f3b5c578630ed1e6cc06b2ca5fa117d8307b99",
+      "artifact_id": 16994225514,
+      "checksums": "ubuntu-latest-go1.25/complete.json",
+      "checksums_sha256": "e6db0c53bd2b7ad6430ada1ceee330bec7a3facf79aed75a98dff39385f41571",
+      "identity": "ubuntu-latest-go1.25/identity.json",
+      "sites": "ubuntu-latest-go1.25/sites.json",
+      "sources": "ubuntu-latest-go1.25/sources.json"
+    },
+    "ubuntu-latest-go1.26.12": {
+      "archive_sha256": "9b022eeb54630cb40f5934feb81a634992379a66af7130a7c1166caa209d79ad",
+      "artifact_id": 16993862019,
+      "checksums": "ubuntu-latest-go1.26.12/complete.json",
+      "checksums_sha256": "4247f2a1d829efb1f6a634688da99852bd806cb9c3e92796c211e68b3be1b757",
+      "identity": "ubuntu-latest-go1.26.12/identity.json",
+      "sites": "ubuntu-latest-go1.26.12/sites.json",
+      "sources": "ubuntu-latest-go1.26.12/sources.json"
+    },
+    "windows-latest-go1.25": {
+      "archive_sha256": "ed7678f8c0dfce8e26f2d8c554703dd4993247c77ce207b8462edf57d0971c97",
+      "artifact_id": 16993867151,
+      "checksums": "windows-latest-go1.25/complete.json",
+      "checksums_sha256": "f752811afdb02d92d3793dbf013784e11cbcc72f4d415eb1cba930668d86713f",
+      "identity": "windows-latest-go1.25/identity.json",
+      "sites": "windows-latest-go1.25/sites.json",
+      "sources": "windows-latest-go1.25/sources.json"
+    },
+    "windows-latest-go1.26.12": {
+      "archive_sha256": "007c9cf4bce79e6a8d04b76ec97f6b9073a616ceec04b0fe2af7c976f3045bb8",
+      "artifact_id": 16994301482,
+      "checksums": "windows-latest-go1.26.12/complete.json",
+      "checksums_sha256": "54e780870c73a06973513ff38287838dc7837005f7783c188e08acb268783bc7",
+      "identity": "windows-latest-go1.26.12/identity.json",
+      "sites": "windows-latest-go1.26.12/sites.json",
+      "sources": "windows-latest-go1.26.12/sources.json"
+    }
+  },
+  "comparison": "exact",
+  "instrument": {
+    "commit": "157b5f0fc3ec8c15d78a6b5c68ebbebcdf609e57",
+    "tree": "772b3f23342b786eaf431855debbe088ecfe11d7"
+  },
+  "product": {
+    "commit": "15172139912d5c7b59d56229ed3685aedabfe4b6",
+    "tree": "163dc80df91d07c10409964722927dfe716cd29d"
+  },
+  "rows": [
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "SessionStart",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.25/ollama-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "0bf9caa9890c0ba1def5998fb1475707fd9715456763734c00ba860dcdd5bb8f"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "UserPromptSubmit",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.25/ollama-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "da67f6388f63c552900b6986bbe6e7115c42e7f2242dfff415afc0168386b06b"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "PreCompact",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.25/ollama-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "ff49c65c29ffa3fb941100d87784aba3d9abef55d672f6667008ea3c51022a22"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "SessionEnd",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.25/ollama-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 3,
+              "open": 3,
+              "read": 3,
+              "stat": 3
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 96
+          }
+        }
+      },
+      "sha256": "9c94f49e25609e409eaf43fcf1e0f017b10ecf5d7b8b12b1a7ea3cefe296cac2"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "SessionStart",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.25/openai-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "8895f54d6879258df2ef8fdf8adb2e49e72b3f9108bf0bd4011fc13326e6cd1c"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "UserPromptSubmit",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.25/openai-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "48c36102c527bfb7182d3e5534cfa75a86271fcd14137ffff9ce9af86656cde4"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "PreCompact",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.25/openai-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "b65c45e0f3071190500926e0976a8b4fa767ad607ce41529668b07db57adb9eb"
+    },
+    {
+      "cell": "ubuntu-latest-go1.25",
+      "event": "SessionEnd",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.25/openai-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 5,
+              "open": 5,
+              "read": 5,
+              "stat": 5
+            },
+            "hmac": 5,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 160
+          }
+        }
+      },
+      "sha256": "b6bea61c7d6c9fe46a685291c04e3dffc701a551db5ddcf9c1e9b2dfa66c3442"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "SessionStart",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.26.12/ollama-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "0bf9caa9890c0ba1def5998fb1475707fd9715456763734c00ba860dcdd5bb8f"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "UserPromptSubmit",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.26.12/ollama-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "da67f6388f63c552900b6986bbe6e7115c42e7f2242dfff415afc0168386b06b"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "PreCompact",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.26.12/ollama-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "ff49c65c29ffa3fb941100d87784aba3d9abef55d672f6667008ea3c51022a22"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "SessionEnd",
+      "profile": "ollama",
+      "receipt": "ubuntu-latest-go1.26.12/ollama-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 3,
+              "open": 3,
+              "read": 3,
+              "stat": 3
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 96
+          }
+        }
+      },
+      "sha256": "9c94f49e25609e409eaf43fcf1e0f017b10ecf5d7b8b12b1a7ea3cefe296cac2"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "SessionStart",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.26.12/openai-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "8895f54d6879258df2ef8fdf8adb2e49e72b3f9108bf0bd4011fc13326e6cd1c"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "UserPromptSubmit",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.26.12/openai-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "48c36102c527bfb7182d3e5534cfa75a86271fcd14137ffff9ce9af86656cde4"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "PreCompact",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.26.12/openai-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "b65c45e0f3071190500926e0976a8b4fa767ad607ce41529668b07db57adb9eb"
+    },
+    {
+      "cell": "ubuntu-latest-go1.26.12",
+      "event": "SessionEnd",
+      "profile": "openai",
+      "receipt": "ubuntu-latest-go1.26.12/openai-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 5,
+              "open": 5,
+              "read": 5,
+              "stat": 5
+            },
+            "hmac": 5,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 160
+          }
+        }
+      },
+      "sha256": "b6bea61c7d6c9fe46a685291c04e3dffc701a551db5ddcf9c1e9b2dfa66c3442"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "SessionStart",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.25/ollama-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "0bf9caa9890c0ba1def5998fb1475707fd9715456763734c00ba860dcdd5bb8f"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "UserPromptSubmit",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.25/ollama-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "da67f6388f63c552900b6986bbe6e7115c42e7f2242dfff415afc0168386b06b"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "PreCompact",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.25/ollama-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "ff49c65c29ffa3fb941100d87784aba3d9abef55d672f6667008ea3c51022a22"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "SessionEnd",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.25/ollama-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 3,
+              "open": 3,
+              "read": 3,
+              "stat": 3
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 96
+          }
+        }
+      },
+      "sha256": "9c94f49e25609e409eaf43fcf1e0f017b10ecf5d7b8b12b1a7ea3cefe296cac2"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "SessionStart",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.25/openai-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "8895f54d6879258df2ef8fdf8adb2e49e72b3f9108bf0bd4011fc13326e6cd1c"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "UserPromptSubmit",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.25/openai-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "48c36102c527bfb7182d3e5534cfa75a86271fcd14137ffff9ce9af86656cde4"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "PreCompact",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.25/openai-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "b65c45e0f3071190500926e0976a8b4fa767ad607ce41529668b07db57adb9eb"
+    },
+    {
+      "cell": "macos-latest-go1.25",
+      "event": "SessionEnd",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.25/openai-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 5,
+              "open": 5,
+              "read": 5,
+              "stat": 5
+            },
+            "hmac": 5,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 160
+          }
+        }
+      },
+      "sha256": "b6bea61c7d6c9fe46a685291c04e3dffc701a551db5ddcf9c1e9b2dfa66c3442"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "SessionStart",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.26.12/ollama-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "0bf9caa9890c0ba1def5998fb1475707fd9715456763734c00ba860dcdd5bb8f"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "UserPromptSubmit",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.26.12/ollama-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "da67f6388f63c552900b6986bbe6e7115c42e7f2242dfff415afc0168386b06b"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "PreCompact",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.26.12/ollama-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "ff49c65c29ffa3fb941100d87784aba3d9abef55d672f6667008ea3c51022a22"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "SessionEnd",
+      "profile": "ollama",
+      "receipt": "macos-latest-go1.26.12/ollama-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 3,
+              "open": 3,
+              "read": 3,
+              "stat": 3
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 96
+          }
+        }
+      },
+      "sha256": "9c94f49e25609e409eaf43fcf1e0f017b10ecf5d7b8b12b1a7ea3cefe296cac2"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "SessionStart",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.26.12/openai-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "8895f54d6879258df2ef8fdf8adb2e49e72b3f9108bf0bd4011fc13326e6cd1c"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "UserPromptSubmit",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.26.12/openai-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "48c36102c527bfb7182d3e5534cfa75a86271fcd14137ffff9ce9af86656cde4"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "PreCompact",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.26.12/openai-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "b65c45e0f3071190500926e0976a8b4fa767ad607ce41529668b07db57adb9eb"
+    },
+    {
+      "cell": "macos-latest-go1.26.12",
+      "event": "SessionEnd",
+      "profile": "openai",
+      "receipt": "macos-latest-go1.26.12/openai-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 5,
+              "open": 5,
+              "read": 5,
+              "stat": 5
+            },
+            "hmac": 5,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 160
+          }
+        }
+      },
+      "sha256": "b6bea61c7d6c9fe46a685291c04e3dffc701a551db5ddcf9c1e9b2dfa66c3442"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "SessionStart",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.25/ollama-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "4cfb8f5ac271fc9b50721337ddcfa4d0e2bd004f328923c082186046c1d4a701"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "UserPromptSubmit",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.25/ollama-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "f3ea0dfbe1a63464b4f9af28abad2c5af72fef2a071683d814db02d4681d04af"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "PreCompact",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.25/ollama-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "8b1687ee6416c3a6a1de947dd05057133ebb8090c80e52e3c34e19abdd1b21af"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "SessionEnd",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.25/ollama-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 3,
+              "open": 3,
+              "read": 3,
+              "stat": 3
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 96
+          }
+        }
+      },
+      "sha256": "92ce97f2395c539224bc5502df307090fd41e43c1506ddc22d03c047b7c5dbca"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "SessionStart",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.25/openai-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "72fb48c7d888a6aa7098e8e2c510c40043219566d59419ce24c932630772596a"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "UserPromptSubmit",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.25/openai-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "a8945d5346564d89a8f380150a822a1aa1ceb8c934ee7ae27e91a4063be81ef2"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "PreCompact",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.25/openai-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "68b5ba7595bd2c1e461f10749c689a54a79e92ed12d03936675001b2b9a97785"
+    },
+    {
+      "cell": "windows-latest-go1.25",
+      "event": "SessionEnd",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.25/openai-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 5,
+              "open": 5,
+              "read": 5,
+              "stat": 5
+            },
+            "hmac": 5,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 160
+          }
+        }
+      },
+      "sha256": "065d9a8262eaf95fb244f7498b669bd499efaa9551c5f1249f75f3ccb208bd76"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "SessionStart",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.26.12/ollama-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "4cfb8f5ac271fc9b50721337ddcfa4d0e2bd004f328923c082186046c1d4a701"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "UserPromptSubmit",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.26.12/ollama-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "f3ea0dfbe1a63464b4f9af28abad2c5af72fef2a071683d814db02d4681d04af"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "PreCompact",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.26.12/ollama-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 1,
+              "open": 1,
+              "read": 1,
+              "stat": 1
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 32
+          }
+        }
+      },
+      "sha256": "8b1687ee6416c3a6a1de947dd05057133ebb8090c80e52e3c34e19abdd1b21af"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "SessionEnd",
+      "profile": "ollama",
+      "receipt": "windows-latest-go1.26.12/ollama-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 3,
+              "open": 3,
+              "read": 3,
+              "stat": 3
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 96
+          }
+        }
+      },
+      "sha256": "92ce97f2395c539224bc5502df307090fd41e43c1506ddc22d03c047b7c5dbca"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "SessionStart",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.26.12/openai-SessionStart.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "72fb48c7d888a6aa7098e8e2c510c40043219566d59419ce24c932630772596a"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "UserPromptSubmit",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.26.12/openai-UserPromptSubmit.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "a8945d5346564d89a8f380150a822a1aa1ceb8c934ee7ae27e91a4063be81ef2"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "PreCompact",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.26.12/openai-PreCompact.json",
+      "roles": {
+        "child": {
+          "N": 0,
+          "Q": 0,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 0,
+              "open": 0,
+              "read": 0,
+              "stat": 0
+            },
+            "hmac": 0,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 0
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 2,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 64
+          }
+        }
+      },
+      "sha256": "68b5ba7595bd2c1e461f10749c689a54a79e92ed12d03936675001b2b9a97785"
+    },
+    {
+      "cell": "windows-latest-go1.26.12",
+      "event": "SessionEnd",
+      "profile": "openai",
+      "receipt": "windows-latest-go1.26.12/openai-SessionEnd.json",
+      "roles": {
+        "child": {
+          "N": 2,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "client": {
+          "N": 1,
+          "Q": 1,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 2,
+              "open": 2,
+              "read": 2,
+              "stat": 2
+            },
+            "hmac": 1,
+            "other": 0,
+            "ping": 1,
+            "salt_bytes": 64
+          }
+        },
+        "daemon": {
+          "N": 3,
+          "Q": 2,
+          "permitted_delta": {
+            "config.salt": {
+              "lstat": 5,
+              "open": 5,
+              "read": 5,
+              "stat": 5
+            },
+            "hmac": 5,
+            "other": 0,
+            "ping": 0,
+            "salt_bytes": 160
+          }
+        }
+      },
+      "sha256": "065d9a8262eaf95fb244f7498b669bd499efaa9551c5f1249f75f3ccb208bd76"
+    }
+  ],
+  "run_id": 49786293677,
+  "schema": 1
+}

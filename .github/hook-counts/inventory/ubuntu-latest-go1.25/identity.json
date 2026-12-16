@@ -1,0 +1,33 @@
+{
+  "attempt": "1",
+  "binary": "a6914ae8d779729f3eb9a4d248e61a8361a32309ae89c355348a7b6afa02cabb",
+  "generator": "cc6cd868a456a5d602ae09952bc8cc7c1e58e7afc64b079ebbdf4b019e5845e8",
+  "go": [
+    "go1.25.14",
+    "linux",
+    "amd64"
+  ],
+  "instrument": {
+    "commit": "157b5f0fc3ec8c15d78a6b5c68ebbebcdf609e57",
+    "tree": "772b3f23342b786eaf431855debbe088ecfe11d7"
+  },
+  "manifest": "131a25a061e37da56bff313a6ec48b833aaaed460aec7e705d382dc4c12c5212",
+  "matrix": [
+    "ubuntu-latest",
+    "1.25"
+  ],
+  "product": {
+    "commit": "15172139912d5c7b59d56229ed3685aedabfe4b6",
+    "tree": "163dc80df91d07c10409964722927dfe716cd29d"
+  },
+  "product_sources": "adc5d8d3309948cc024cbec64cc83f3de968eae4a98e7095d680e694d425097f",
+  "run": "49786293677",
+  "sites": "fc767635598288afbe319aac6d7fbd0eaf308a6326a685fc2fc82a0c5d1e5ed5",
+  "sources": {
+    "go.mod": "46614dd768a5b97f15945394a627aadf4c5dc7f515f478989211cc1c0f68f738",
+    "main.go": "c325031de4d070e81eff0b408fbd3de63689f57f13f398e3a21c7714bbefbd40",
+    "observer/observer.go": "0014808ad80939512698c4cfecbd59835cc497f40a0cff23b3188989c1d92ac2",
+    "run.py": "e3e41934e909494d9f0397fde2e20cdcddb9c7ec81e986293f896b2133a10688"
+  },
+  "workflow": "89d61df69707d686618c854c60a6e48e7536bb52aa95fcc29fde3e74a6cebed8"
+}

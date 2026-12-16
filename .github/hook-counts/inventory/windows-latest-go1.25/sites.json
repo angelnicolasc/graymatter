@@ -1,0 +1,1549 @@
+{
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|io.ReadFull#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "io.ReadFull",
+    "Operation": "reader",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.File.Stat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.File.Stat#3": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#10": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#3": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#4": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#5": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#6": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#7": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#8": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply|os.Root.Lstat#9": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.initFilePlan).apply",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter.tuiModel).restorePreferences|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter.tuiModel).restorePreferences",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/tui_preferences.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.OpenOwner).Progress|os.ReadDir#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.OpenOwner).Progress",
+    "API": "os.ReadDir",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/daemon/open_owner.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.openWait).dialForStop|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.openWait).dialForStop",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/internal/daemon/stop.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.JSONExporter).Export|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.JSONExporter).Export",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/export/exporter.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.MarkdownExporter).Export|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.MarkdownExporter).Export",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/export/markdown.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.Graph).ExportObsidian|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.Graph).ExportObsidian",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/kg/graph.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.Graph).ExportObsidian|os.WriteFile#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg",
+    "Function": "(*github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.Graph).ExportObsidian",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/kg/graph.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory.vectorTrashPurge).children|os.File.Readdirnames#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory.vectorTrashPurge).children",
+    "API": "os.File.Readdirnames",
+    "Operation": "read",
+    "File": "pkg/memory/vector_retire.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory.vectorTrashPurge).remove|golang.org/x/sys/windows.GetFileInformationByHandleEx#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory.vectorTrashPurge).remove",
+    "API": "golang.org/x/sys/windows.GetFileInformationByHandleEx",
+    "Operation": "opaque",
+    "File": "pkg/memory/vector_retire_windows.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory.vectorTrashPurge).remove|golang.org/x/sys/windows.NtCreateFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory.vectorTrashPurge).remove",
+    "API": "golang.org/x/sys/windows.NtCreateFile",
+    "Operation": "opaque",
+    "File": "pkg/memory/vector_retire_windows.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Client).CallService|net/rpc.Client.Go#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Client).CallService",
+    "API": "net/rpc.Client.Go",
+    "Operation": "rpc",
+    "File": "pkg/memory/rpc/client.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Client).cancelInspection|net/rpc.Client.Call#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Client).cancelInspection",
+    "API": "net/rpc.Client.Call",
+    "Operation": "rpc",
+    "File": "pkg/memory/rpc/inspection_context.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Server).Serve|net/rpc.Server.ServeCodec#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Server).Serve",
+    "API": "net/rpc.Server.ServeCodec",
+    "Operation": "serve",
+    "File": "pkg/memory/rpc/server.go"
+  },
+  "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Server).authenticate|net.Conn.Read#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Server).authenticate",
+    "API": "net.Conn.Read",
+    "Operation": "stream",
+    "File": "pkg/memory/rpc/server.go"
+  },
+  "(github.com/angelnicolasc/graymatter/cmd/graymatter.tuiModel).savePreferences|os.CreateTemp#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "(github.com/angelnicolasc/graymatter/cmd/graymatter.tuiModel).savePreferences",
+    "API": "os.CreateTemp",
+    "Operation": "open",
+    "File": "cmd/graymatter/tui_preferences.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.adaptBlockToEndings|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.adaptBlockToEndings",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_contextsync.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.checkContextSync|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.checkContextSync",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_doctor_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.checkGlobalHooks|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.checkGlobalHooks",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.confirmPluginInstall|bufio.NewReader#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.confirmPluginInstall",
+    "API": "bufio.NewReader",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/cmd_plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.defaultStoreInitOps|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.defaultStoreInitOps",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_store_fs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.defaultStoreInitOps|os.Root.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.defaultStoreInitOps",
+    "API": "os.Root.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_store_fs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.demoCmd|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.demoCmd",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_demo.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.hookLogAt|os.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookLogAt",
+    "API": "os.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/hooks_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.hookSessionEndAt|os/exec.Cmd.Start#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookSessionEndAt",
+    "API": "os/exec.Cmd.Start",
+    "Operation": "launch",
+    "File": "cmd/graymatter/hooks_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.hookSettingsDrift|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookSettingsDrift",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_hooks.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.hookStateRecordBlockAt|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookStateRecordBlockAt",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/hooks_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.hookStateRecordBlockAt|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookStateRecordBlockAt",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/hooks_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.hookStateSeenBlockAt|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookStateSeenBlockAt",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/hooks_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.importCmd|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.importCmd",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_import.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initAnchor|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initAnchor",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initAnchor|os.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initAnchor",
+    "API": "os.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initCaseSensitiveRoot|golang.org/x/sys/windows.GetFileInformationByHandleEx#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initCaseSensitiveRoot",
+    "API": "golang.org/x/sys/windows.GetFileInformationByHandleEx",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initCaseSensitiveRoot|os.Root.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initCaseSensitiveRoot",
+    "API": "os.Root.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initCreateStageFile|golang.org/x/sys/windows.NtCreateFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initCreateStageFile",
+    "API": "golang.org/x/sys/windows.NtCreateFile",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initCreateStageFile|os.Root.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initCreateStageFile",
+    "API": "os.Root.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initMkdirAll|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initMkdirAll",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initOpenRegular|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initOpenRegular",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initOpenRegular|os.Root.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initOpenRegular",
+    "API": "os.Root.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initRestoreStageMetadata|golang.org/x/sys/windows.NtCreateFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initRestoreStageMetadata",
+    "API": "golang.org/x/sys/windows.NtCreateFile",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initRestoreStageMetadata|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initRestoreStageMetadata",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initRestoreStageMetadata|os.Root.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initRestoreStageMetadata",
+    "API": "os.Root.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initSameDestinationPaths|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initSameDestinationPaths",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_setup.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initSameDestinationPaths|os.Root.Lstat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initSameDestinationPaths",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_setup.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initVerifyMetadata|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initVerifyMetadata",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initWindowsFileID|golang.org/x/sys/windows.GetFileInformationByHandle#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initWindowsFileID",
+    "API": "golang.org/x/sys/windows.GetFileInformationByHandle",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.initWindowsSingleStream|golang.org/x/sys/windows.GetFileInformationByHandleEx#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.initWindowsSingleStream",
+    "API": "golang.org/x/sys/windows.GetFileInformationByHandleEx",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/cmd_init_publish_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.init|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "init",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_doctor_store_read.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.init|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "init",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.init|os.Stat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "init",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectBlock|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectBlock",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_init_instructions.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectRuntimeStoreWithLstat|os.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectRuntimeStoreWithLstat",
+    "API": "os.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/runtime_store_gate.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectRuntimeStore|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectRuntimeStore",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/runtime_store_gate.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.kgRenderCmd|os.Create#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.kgRenderCmd",
+    "API": "os.Create",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_kg.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.legacyVectorEntries|os.ReadDir#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.legacyVectorEntries",
+    "API": "os.ReadDir",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_doctor_embeddings.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.linkFactNotesToEntities|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.linkFactNotesToEntities",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/kg_linkpass.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.linkFactNotesToEntities|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.linkFactNotesToEntities",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/kg_linkpass.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.loadGraphReconciliation|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.loadGraphReconciliation",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/graph_reconcile.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.mergeJSONMCPServers|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.mergeJSONMCPServers",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.mergeJSONMCPServers|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.mergeJSONMCPServers",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openReconciliationFile|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openReconciliationFile",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/graph_reconcile.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openReconciliationFile|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openReconciliationFile",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/graph_reconcile.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openReconciliationFile|os.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openReconciliationFile",
+    "API": "os.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/graph_reconcile.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openStatusReader|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openStatusReader",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/store_review.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openStoreDirectoryRoot|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openStoreDirectoryRoot",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_store_fs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openStoreDirectoryRoot|os.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openStoreDirectoryRoot",
+    "API": "os.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_store_fs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openStoreDirectoryRoot|os.Root.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openStoreDirectoryRoot",
+    "API": "os.Root.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_store_fs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.openTUIStore|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.openTUIStore",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/store_inspection.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile|os.Root.Lstat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitFile",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_publish.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/cmd_init_setup.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore|os.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore",
+    "API": "os.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_setup.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore|os.Root.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore",
+    "API": "os.Root.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_setup.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.planInitStore",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_setup.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.prepareInitStoreWithReceipt|os.Root.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.prepareInitStoreWithReceipt",
+    "API": "os.Root.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_store_receipt.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.prepareInitStoreWithReceipt|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.prepareInitStoreWithReceipt",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_init_store_receipt.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.projectAge|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.projectAge",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.readHookPacketConfigurationCheck|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.readHookPacketConfigurationCheck",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/hooks_packet_policy.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.readHookPayloadChecked|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.readHookPayloadChecked",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "cmd/graymatter/hooks_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.reconcileGraph|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.reconcileGraph",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/graph_reconcile.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.removeDemoDir|os.ReadDir#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.removeDemoDir",
+    "API": "os.ReadDir",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_demo.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.resolveContextFile|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.resolveContextFile",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_contextsync.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runContextCheck|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runContextCheck",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_contextsync.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runDoctorGraph|os.Create#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runDoctorGraph",
+    "API": "os.Create",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_doctor_graph.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runHooksDoctorChecks|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runHooksDoctorChecks",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_hooks.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runHooksDoctorChecks|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runHooksDoctorChecks",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_hooks.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeDirectoryWithin|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeDirectoryWithin",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeDirectoryWithin|os.Stat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeDirectoryWithin",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeSameDirectory|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeSameDirectory",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeSameDirectory|os.Stat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.runtimeSameDirectory",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.sameBinary|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.sameBinary",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.sameBinary|os.Stat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.sameBinary",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.spawnBackground|os.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.spawnBackground",
+    "API": "os.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.spawnBackground|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.spawnBackground",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.spawnBackground|os/exec.Cmd.Start#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.spawnBackground",
+    "API": "os/exec.Cmd.Start",
+    "Operation": "launch",
+    "File": "cmd/graymatter/cmd_run.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.stdinReader|bufio.NewScanner#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.stdinReader",
+    "API": "bufio.NewScanner",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/cmd_init_interactive.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.stdinReader|bufio.NewScanner#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.stdinReader",
+    "API": "bufio.NewScanner",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/cmd_init_interactive.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.storeEvidence|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.storeEvidence",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/runtime_store_evidence.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.storeEvidence|os.OpenRoot#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.storeEvidence",
+    "API": "os.OpenRoot",
+    "Operation": "open",
+    "File": "cmd/graymatter/runtime_store_evidence.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.storeEvidence|os.Root.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.storeEvidence",
+    "API": "os.Root.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/runtime_store_evidence.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertHookSettingsPolicySelection|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertHookSettingsPolicySelection",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_hooks.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertHookSettingsPolicySelection|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertHookSettingsPolicySelection",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_hooks.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertHookSettingsPolicySelection|os.WriteFile#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertHookSettingsPolicySelection",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_hooks.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertInstructionsBlock|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertInstructionsBlock",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_init_instructions.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertInstructionsBlock|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.upsertInstructionsBlock",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_instructions.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.usageCmd|io.Copy#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.usageCmd",
+    "API": "io.Copy",
+    "Operation": "copy",
+    "File": "cmd/graymatter/cmd_usage.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.usageInput|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.usageInput",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_usage.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeRoot|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeRoot",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeStoreDirectory|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeStoreDirectory",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeStoreDirectory|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeStoreDirectory",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/runtime_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.wiredAgents|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.wiredAgents",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_doctor.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeCodexHome|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeCodexHome",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeCodexHome|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeCodexHome",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeContextBlock|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeContextBlock",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_contextsync.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeContextBlock|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeContextBlock",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_contextsync.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeContextBlock|os.WriteFile#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeContextBlock",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_contextsync.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeOpencodeProject|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeOpencodeProject",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeOpencodeProject|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeOpencodeProject",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeOpencodeProject|os.WriteFile#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeOpencodeProject",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/cmd_init_writers.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter.writeStoreInitializationTemp|io.ReadFull#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter.writeStoreInitializationTemp",
+    "API": "io.ReadFull",
+    "Operation": "reader",
+    "File": "cmd/graymatter/cmd_init_store_fs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.RunHookLatency|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.RunHookLatency",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.RunHookLatency|os/exec.Cmd.Run#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.RunHookLatency",
+    "API": "os/exec.Cmd.Run",
+    "Operation": "process",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.countHookInjections|bufio.NewScanner#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.countHookInjections",
+    "API": "bufio.NewScanner",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.countHookInjections|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.countHookInjections",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.execHookSample|os/exec.Cmd.Run#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.execHookSample",
+    "API": "os/exec.Cmd.Run",
+    "Operation": "process",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.lastHookInternalMs|bufio.NewScanner#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.lastHookInternalMs",
+    "API": "bufio.NewScanner",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.lastHookInternalMs|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/benchsyn.lastHookInternalMs",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/benchsyn/hook_latency.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.ReadPIDFile|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.ReadPIDFile",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/daemon/daemon.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.absentListener|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.absentListener",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/internal/daemon/stop.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.checkOpenRecordLinks|golang.org/x/sys/windows.GetFileInformationByHandle#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.checkOpenRecordLinks",
+    "API": "golang.org/x/sys/windows.GetFileInformationByHandle",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/internal/daemon/open_record_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.checkStoreReleased|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.checkStoreReleased",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/daemon/stop.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.checkStoreReleased|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.checkStoreReleased",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/daemon/stop.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.daemonLogTail|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.daemonLogTail",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/daemon/client.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.directStoreReleased|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.directStoreReleased",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/daemon/open_wait.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.directStoreReleased|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.directStoreReleased",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/daemon/open_wait.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.kgAutoEnabled|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.kgAutoEnabled",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/daemon/kg_sentinel.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.openRecordReader|golang.org/x/sys/windows.CreateFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.openRecordReader",
+    "API": "golang.org/x/sys/windows.CreateFile",
+    "Operation": "opaque",
+    "File": "cmd/graymatter/internal/daemon/open_record_windows.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "cmd/graymatter/internal/daemon/open_state.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/daemon/open_state.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/internal/daemon/open_state.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.spawnDaemonContext|os.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.spawnDaemonContext",
+    "API": "os.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/daemon/client.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.spawnDaemonContext|os/exec.Cmd.Start#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.spawnDaemonContext",
+    "API": "os/exec.Cmd.Start",
+    "Operation": "launch",
+    "File": "cmd/graymatter/internal/daemon/client.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.stopOlderDaemon|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.stopOlderDaemon",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/internal/daemon/stop.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writeOpenJSON|os.File.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writeOpenJSON",
+    "API": "os.File.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/daemon/open_owner.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writeOpenJSON|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writeOpenJSON",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "cmd/graymatter/internal/daemon/open_owner.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writeOpenJSON|os.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writeOpenJSON",
+    "API": "os.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/daemon/open_owner.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writePIDFile|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.writePIDFile",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/daemon/daemon.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.AuditPath|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.AuditPath",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/docaudit/audit.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.AuditPath|os.Stat#2": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.AuditPath",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/docaudit/audit.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.auditFile|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.auditFile",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/docaudit/audit.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.run|os/exec.Cmd.Output#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/docaudit.run",
+    "API": "os/exec.Cmd.Output",
+    "Operation": "process",
+    "File": "cmd/graymatter/internal/docaudit/blame.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.WriteLineageArchive|os.CreateTemp#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.WriteLineageArchive",
+    "API": "os.CreateTemp",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/export/exporter.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.writeObsidianIndex|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.writeObsidianIndex",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/export/obsidian.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.writeObsidianNote|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/export.writeObsidianNote",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/export/obsidian.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.ParseAgentFile|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.ParseAgentFile",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/harness/agent_parser.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.ReadPIDFile|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.ReadPIDFile",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/harness/recovery.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.ReadSessionLog|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.ReadSessionLog",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/harness/recovery.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.openDB|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.openDB",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/harness/recovery.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.openReadOnly|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.openReadOnly",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/harness/recovery.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.writeFailedRun|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/harness.writeFailedRun",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/harness/runner.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth.LoadOrCreateToken|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth.LoadOrCreateToken",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/httpauth/httpauth.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth.LoadOrCreateToken|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth.LoadOrCreateToken",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/httpauth/httpauth.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.WriteGraphConfig|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.WriteGraphConfig",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/kg/graph.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.writeEntitiesMOC|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/kg.writeEntitiesMOC",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/kg/graph.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Call|os/exec.Cmd.Start#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Call",
+    "API": "os/exec.Cmd.Start",
+    "Operation": "launch",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Install|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Install",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Install|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Install",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.List|os.ReadDir#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.List",
+    "API": "os.ReadDir",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.List|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.List",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Remove|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.Remove",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.copyExecutable|io.Copy#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.copyExecutable",
+    "API": "io.Copy",
+    "Operation": "copy",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.copyExecutable|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.copyExecutable",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.copyExecutable|os.OpenFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.copyExecutable",
+    "API": "os.OpenFile",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fetchHTTP|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fetchHTTP",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fetchManifest|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fetchManifest",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fileSHA256|io.Copy#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fileSHA256",
+    "API": "io.Copy",
+    "Operation": "copy",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fileSHA256|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.fileSHA256",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.readLine|bufio.NewScanner#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/plugin.readLine",
+    "API": "bufio.NewScanner",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/internal/plugin/plugin.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.ReadConfig|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.ReadConfig",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/usage/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.SaveConfig|os.CreateTemp#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.SaveConfig",
+    "API": "os.CreateTemp",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/usage/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.decodeJSON|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.decodeJSON",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "cmd/graymatter/internal/usage/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.getJSON|io.Copy#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.getJSON",
+    "API": "io.Copy",
+    "Operation": "copy",
+    "File": "cmd/graymatter/internal/usage/costs.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.openDB|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.openDB",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/usage/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.openDB|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.openDB",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "cmd/graymatter/internal/usage/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.readCodex|bufio.NewScanner#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.readCodex",
+    "API": "bufio.NewScanner",
+    "Operation": "adapter",
+    "File": "cmd/graymatter/internal/usage/codex.go"
+  },
+  "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.readCodex|os/exec.Cmd.Start#1": {
+    "Package": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage",
+    "Function": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/usage.readCodex",
+    "API": "os/exec.Cmd.Start",
+    "Operation": "launch",
+    "File": "cmd/graymatter/internal/usage/codex.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/embedding.errorBody|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/embedding",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/embedding.errorBody",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "pkg/embedding/provider.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.ParseFactsJSON|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.ParseFactsJSON",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "pkg/memory/citation_import.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.RestoreLineageBackup|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.RestoreLineageBackup",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "pkg/memory/lineage_backup.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.RestoreLineageBackup|io.Copy#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.RestoreLineageBackup",
+    "API": "io.Copy",
+    "Operation": "copy",
+    "File": "pkg/memory/lineage_backup.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.RestoreLineageBackup|os.CreateTemp#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.RestoreLineageBackup",
+    "API": "os.CreateTemp",
+    "Operation": "open",
+    "File": "pkg/memory/lineage_backup.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.legacyVectorDirEntry|os.Lstat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.legacyVectorDirEntry",
+    "API": "os.Lstat",
+    "Operation": "lstat",
+    "File": "pkg/memory/vector_retire.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.nativeMigrationSpace|os.Stat#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.nativeMigrationSpace",
+    "API": "os.Stat",
+    "Operation": "stat",
+    "File": "pkg/memory/vector_index.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB|go.etcd.io/bbolt.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "pkg/memory/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB|go.etcd.io/bbolt.Open#2": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "pkg/memory/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB|go.etcd.io/bbolt.Open#3": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB",
+    "API": "go.etcd.io/bbolt.Open",
+    "Operation": "open",
+    "File": "pkg/memory/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.openBoltDB",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "pkg/memory/store.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.purgeVectorTrash|os.Open#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.purgeVectorTrash",
+    "API": "os.Open",
+    "Operation": "open",
+    "File": "pkg/memory/vector_retire.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.requestReview|io.ReadAll#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.requestReview",
+    "API": "io.ReadAll",
+    "Operation": "reader",
+    "File": "pkg/memory/review_analyze.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory.retireLegacyVectors|os.ReadDir#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory.retireLegacyVectors",
+    "API": "os.ReadDir",
+    "Operation": "whole",
+    "File": "pkg/memory/vector_retire.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory/rpc.newClient|net/rpc.NewClientWithCodec#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.newClient",
+    "API": "net/rpc.NewClientWithCodec",
+    "Operation": "connect",
+    "File": "pkg/memory/rpc/client.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory/rpc.ownedCall|net/rpc.Client.Call#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.ownedCall",
+    "API": "net/rpc.Client.Call",
+    "Operation": "rpc",
+    "File": "pkg/memory/rpc/context_client.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory/rpc.readDiscovery|os.ReadFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.readDiscovery",
+    "API": "os.ReadFile",
+    "Operation": "whole",
+    "File": "pkg/memory/rpc/sock.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory/rpc.rpcInspectionCall|net/rpc.Client.Call#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.rpcInspectionCall",
+    "API": "net/rpc.Client.Call",
+    "Operation": "rpc",
+    "File": "pkg/memory/rpc/inspection_context.go"
+  },
+  "github.com/angelnicolasc/graymatter/pkg/memory/rpc.writeDiscovery|os.WriteFile#1": {
+    "Package": "github.com/angelnicolasc/graymatter/pkg/memory/rpc",
+    "Function": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.writeDiscovery",
+    "API": "os.WriteFile",
+    "Operation": "open",
+    "File": "pkg/memory/rpc/sock.go"
+  }
+}

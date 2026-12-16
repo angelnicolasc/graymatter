@@ -1,0 +1,33 @@
+{
+  "attempt": "1",
+  "binary": "2b16b324c83b181157c3c3cd1206c7b5b49266e035001f667a3c9f805ec6d64b",
+  "generator": "2e894b16087701ed91c9b8e769e0d6d035ef7de3fae333f30a669a23dea87370",
+  "go": [
+    "go1.25.14",
+    "darwin",
+    "arm64"
+  ],
+  "instrument": {
+    "commit": "157b5f0fc3ec8c15d78a6b5c68ebbebcdf609e57",
+    "tree": "772b3f23342b786eaf431855debbe088ecfe11d7"
+  },
+  "manifest": "131a25a061e37da56bff313a6ec48b833aaaed460aec7e705d382dc4c12c5212",
+  "matrix": [
+    "macos-latest",
+    "1.25"
+  ],
+  "product": {
+    "commit": "15172139912d5c7b59d56229ed3685aedabfe4b6",
+    "tree": "163dc80df91d07c10409964722927dfe716cd29d"
+  },
+  "product_sources": "a2dff0d94bba47584e43c9dde19c68e9abb037383f6abc64c87f6702fe83342a",
+  "run": "49786293677",
+  "sites": "7f80c89ae5308ae439700ecb2dd0b0b8a5749a976f35595953d63068c907a15c",
+  "sources": {
+    "go.mod": "46614dd768a5b97f15945394a627aadf4c5dc7f515f478989211cc1c0f68f738",
+    "main.go": "c325031de4d070e81eff0b408fbd3de63689f57f13f398e3a21c7714bbefbd40",
+    "observer/observer.go": "0014808ad80939512698c4cfecbd59835cc497f40a0cff23b3188989c1d92ac2",
+    "run.py": "e3e41934e909494d9f0397fde2e20cdcddb9c7ec81e986293f896b2133a10688"
+  },
+  "workflow": "89d61df69707d686618c854c60a6e48e7536bb52aa95fcc29fde3e74a6cebed8"
+}

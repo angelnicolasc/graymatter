@@ -1,0 +1,369 @@
+{
+  "effect": {
+    "checkpoints": 1,
+    "consolidated": false,
+    "detail": "checkpointed",
+    "dimensions": 768,
+    "outcome": "ok",
+    "prompt_recorded": false,
+    "query_verified": false,
+    "stdout": []
+  },
+  "event": "PreCompact",
+  "profile": "ollama",
+  "roles": {
+    "child": {
+      "absent": {
+        "daemon.CheckConfig": 0,
+        "daemon.captureDaemonConfig": 0,
+        "daemon.fingerprint": 0,
+        "daemon.readConfigSalt": 0
+      },
+      "completed_connections": 0,
+      "connections": 0,
+      "files": {
+        "hookbench": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/config.salt": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/gray.db": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/graymatter.addr": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/hooks.log": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/hooks/state.json": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/kg.auto": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/open-progress.json": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        }
+      },
+      "hmac": 0,
+      "initial_connections": 0,
+      "operations": [],
+      "ordinary_pings": 0,
+      "permitted_delta": {
+        "config.salt": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "hmac": 0,
+        "other": 0,
+        "ping": 0,
+        "salt_bytes": 0
+      },
+      "processes": 0,
+      "rpc": {
+        "GrayMatter.Consolidate": 0,
+        "GrayMatter.Ping": 0,
+        "GrayMatter.RecallForHooksWithSubjects": 0,
+        "GrayMatter.SubjectIssues": 0,
+        "GrayMatterHost.CheckpointSave": 0
+      },
+      "salt_bytes": 0
+    },
+    "client": {
+      "absent": {
+        "daemon.CheckConfig": 0,
+        "daemon.captureDaemonConfig": 0,
+        "daemon.fingerprint": 0,
+        "daemon.readConfigSalt": 0
+      },
+      "completed_connections": 0,
+      "connections": 1,
+      "files": {
+        "hookbench": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 1
+        },
+        "store": {
+          "lstat": 1,
+          "open": 1,
+          "read": 0,
+          "stat": 1
+        },
+        "store/config.salt": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/gray.db": {
+          "lstat": 1,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/graymatter.addr": {
+          "lstat": 0,
+          "open": 1,
+          "read": 1,
+          "stat": 0
+        },
+        "store/hooks.log": {
+          "lstat": 0,
+          "open": 1,
+          "read": 0,
+          "stat": 0
+        },
+        "store/hooks/state.json": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/kg.auto": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/open-progress.json": {
+          "lstat": 1,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        }
+      },
+      "hmac": 0,
+      "initial_connections": 1,
+      "operations": [
+        {
+          "Operation": "stat",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeRoot|os.Stat#1",
+          "Target": "hookbench"
+        },
+        {
+          "Operation": "lstat",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeStoreDirectory|os.Lstat#1",
+          "Target": "store"
+        },
+        {
+          "Operation": "stat",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter.validateRuntimeStoreDirectory|os.Stat#1",
+          "Target": "store"
+        },
+        {
+          "Operation": "open",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectRuntimeStoreWithLstat|os.OpenRoot#1",
+          "Target": "store"
+        },
+        {
+          "Operation": "lstat",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter.inspectRuntimeStore|os.Root.Lstat#1",
+          "Target": "store/gray.db"
+        },
+        {
+          "Operation": "lstat",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon.readOpenRecord|os.Lstat#1",
+          "Target": "store/open-progress.json"
+        },
+        {
+          "Operation": "open",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.readDiscovery|os.ReadFile#1",
+          "Target": "store/graymatter.addr"
+        },
+        {
+          "Operation": "read",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.readDiscovery|os.ReadFile#1",
+          "Target": "store/graymatter.addr"
+        },
+        {
+          "Operation": "connect",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.newClient|net/rpc.NewClientWithCodec#1",
+          "Target": ""
+        },
+        {
+          "Operation": "rpc",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/pkg/memory/rpc.ownedCall|net/rpc.Client.Call#1",
+          "Target": "GrayMatter.Ping"
+        },
+        {
+          "Operation": "rpc",
+          "SaltBytes": 0,
+          "Site": "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Client).CallService|net/rpc.Client.Go#1",
+          "Target": "GrayMatterHost.CheckpointSave"
+        },
+        {
+          "Operation": "open",
+          "SaltBytes": 0,
+          "Site": "github.com/angelnicolasc/graymatter/cmd/graymatter.hookLogAt|os.OpenFile#1",
+          "Target": "store/hooks.log"
+        }
+      ],
+      "ordinary_pings": 1,
+      "permitted_delta": {
+        "config.salt": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "hmac": 0,
+        "other": 0,
+        "ping": 0,
+        "salt_bytes": 0
+      },
+      "processes": 0,
+      "rpc": {
+        "GrayMatter.Consolidate": 0,
+        "GrayMatter.Ping": 1,
+        "GrayMatter.RecallForHooksWithSubjects": 0,
+        "GrayMatter.SubjectIssues": 0,
+        "GrayMatterHost.CheckpointSave": 1
+      },
+      "salt_bytes": 0
+    },
+    "daemon": {
+      "absent": {
+        "daemon.CheckConfig": 0,
+        "daemon.captureDaemonConfig": 0,
+        "daemon.fingerprint": 0,
+        "daemon.readConfigSalt": 0
+      },
+      "completed_connections": 1,
+      "connections": 0,
+      "files": {
+        "hookbench": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/config.salt": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/gray.db": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/graymatter.addr": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/hooks.log": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/hooks/state.json": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/kg.auto": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        },
+        "store/open-progress.json": {
+          "lstat": 0,
+          "open": 0,
+          "read": 0,
+          "stat": 0
+        }
+      },
+      "hmac": 0,
+      "initial_connections": 0,
+      "operations": [
+        {
+          "Operation": "served",
+          "SaltBytes": 0,
+          "Site": "(*github.com/angelnicolasc/graymatter/pkg/memory/rpc.Server).Serve|net/rpc.Server.ServeCodec#1",
+          "Target": ""
+        }
+      ],
+      "ordinary_pings": 0,
+      "permitted_delta": {
+        "config.salt": {
+          "lstat": 1,
+          "open": 1,
+          "read": 1,
+          "stat": 1
+        },
+        "hmac": 0,
+        "other": 0,
+        "ping": 0,
+        "salt_bytes": 32
+      },
+      "processes": 0,
+      "rpc": {
+        "GrayMatter.Consolidate": 0,
+        "GrayMatter.Ping": 0,
+        "GrayMatter.RecallForHooksWithSubjects": 0,
+        "GrayMatter.SubjectIssues": 0,
+        "GrayMatterHost.CheckpointSave": 0
+      },
+      "salt_bytes": 0
+    }
+  }
+}

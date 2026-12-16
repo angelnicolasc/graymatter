@@ -1,0 +1,13 @@
+{
+  "identity.json": "67b2296b76e4443e6bf1e1a6f8a9e35635f9cc9781113aac2be121c3a52b983a",
+  "ollama-PreCompact.json": "ff49c65c29ffa3fb941100d87784aba3d9abef55d672f6667008ea3c51022a22",
+  "ollama-SessionEnd.json": "9c94f49e25609e409eaf43fcf1e0f017b10ecf5d7b8b12b1a7ea3cefe296cac2",
+  "ollama-SessionStart.json": "0bf9caa9890c0ba1def5998fb1475707fd9715456763734c00ba860dcdd5bb8f",
+  "ollama-UserPromptSubmit.json": "da67f6388f63c552900b6986bbe6e7115c42e7f2242dfff415afc0168386b06b",
+  "openai-PreCompact.json": "b65c45e0f3071190500926e0976a8b4fa767ad607ce41529668b07db57adb9eb",
+  "openai-SessionEnd.json": "b6bea61c7d6c9fe46a685291c04e3dffc701a551db5ddcf9c1e9b2dfa66c3442",
+  "openai-SessionStart.json": "8895f54d6879258df2ef8fdf8adb2e49e72b3f9108bf0bd4011fc13326e6cd1c",
+  "openai-UserPromptSubmit.json": "48c36102c527bfb7182d3e5534cfa75a86271fcd14137ffff9ce9af86656cde4",
+  "sites.json": "7f80c89ae5308ae439700ecb2dd0b0b8a5749a976f35595953d63068c907a15c",
+  "sources.json": "a2dff0d94bba47584e43c9dde19c68e9abb037383f6abc64c87f6702fe83342a"
+}

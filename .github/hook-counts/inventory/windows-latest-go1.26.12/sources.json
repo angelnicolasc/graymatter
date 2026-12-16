@@ -1,0 +1,1058 @@
+{
+  "cmd/graymatter/cmd_alias.go": [
+    "5986555300b46ac8242285ad853eac70fb27c7a58d390f90e235fac702894dd3",
+    "5986555300b46ac8242285ad853eac70fb27c7a58d390f90e235fac702894dd3"
+  ],
+  "cmd/graymatter/cmd_alias_list.go": [
+    "4a40807b1eaf5608a44518f19fb78b3818dc1f6c4e903f21a8c1797b6ac2c0d3",
+    "4a40807b1eaf5608a44518f19fb78b3818dc1f6c4e903f21a8c1797b6ac2c0d3"
+  ],
+  "cmd/graymatter/cmd_bench.go": [
+    "0e784e6718283f7af38c9c23fdf49fac3fb41eec594ca8a553b8ac3becaedaf7",
+    "0e784e6718283f7af38c9c23fdf49fac3fb41eec594ca8a553b8ac3becaedaf7"
+  ],
+  "cmd/graymatter/cmd_checkpoint.go": [
+    "a255827cc86d79906dcb75c19ee1f523e9593d5901ca06528167069dd0043fdb",
+    "a255827cc86d79906dcb75c19ee1f523e9593d5901ca06528167069dd0043fdb"
+  ],
+  "cmd/graymatter/cmd_confidence.go": [
+    "13d96052358f14fd644c4436c71a92b5d1cc0e7984814d994a7c043c20f61bc2",
+    "13d96052358f14fd644c4436c71a92b5d1cc0e7984814d994a7c043c20f61bc2"
+  ],
+  "cmd/graymatter/cmd_consolidate.go": [
+    "c674440c988aae9200dc935990e91ce81590ca9202baf4870d8b61d857f5a882",
+    "c674440c988aae9200dc935990e91ce81590ca9202baf4870d8b61d857f5a882"
+  ],
+  "cmd/graymatter/cmd_contextsync.go": [
+    "03210050d8c05df189656f2a57304bde058ffb0b043ecdb17bf53f87d852d72e",
+    "d2196863de71878a00f7b9310723b418bf6bcd4da4edf41014725a43286d29c1"
+  ],
+  "cmd/graymatter/cmd_daemon.go": [
+    "dd44b45024525fe125a5b5539e2ddf86a74ac0797ee6e8b49d478918a14fdd74",
+    "dd44b45024525fe125a5b5539e2ddf86a74ac0797ee6e8b49d478918a14fdd74"
+  ],
+  "cmd/graymatter/cmd_demo.go": [
+    "d9b49126d0ad9f3257c0166c939a99abb49df49accc1a158ab5e31cae0169543",
+    "2ee3178e486f6866dcc7ff17badff62eb74fd0626bb8b3be407cf4d3f3e89265"
+  ],
+  "cmd/graymatter/cmd_doctor.go": [
+    "916cc33f0b4dcdded61702e36ffd3c48ab1a80af472558624774f60ed9edb02b",
+    "49d672683a0491ee4f1cb00487239d73aadd854a91506429b1f2c39d3ac2c7ba"
+  ],
+  "cmd/graymatter/cmd_doctor_audit.go": [
+    "b183795c4564b19728f4c9f8a153a667885cce6188c06c782c6a129b37bcfd17",
+    "b183795c4564b19728f4c9f8a153a667885cce6188c06c782c6a129b37bcfd17"
+  ],
+  "cmd/graymatter/cmd_doctor_context.go": [
+    "65c62666e76a5e64d8487150d691ea132bacdd214bcc0c9dd359e5d48ccd5460",
+    "d9620d2dfa92282490363687400ce70bbbd039d8550d95f5cc8b2cbf15157e3b"
+  ],
+  "cmd/graymatter/cmd_doctor_embeddings.go": [
+    "2fcb6820ad4ddfefd1f0fb50546b9281466b57595b7b2c9c134154786c532094",
+    "73e7de3c3aced176927dcefb730c5201b397a5c3e4a63995bbaa5635c523cf31"
+  ],
+  "cmd/graymatter/cmd_doctor_graph.go": [
+    "55be11d79020c2b7d23c387a4ea7e878c6ed1df056995c9f8f9b8b1e52a4ea22",
+    "1e06eb88528a1454d9bedffe5d3ebc4a84aa425c818b168d18302ab951134358"
+  ],
+  "cmd/graymatter/cmd_doctor_health.go": [
+    "be6f3c31fc6a0132fb69cdb8a469772ee4cb17395aa1066b4b8d63a0619abf2b",
+    "be6f3c31fc6a0132fb69cdb8a469772ee4cb17395aa1066b4b8d63a0619abf2b"
+  ],
+  "cmd/graymatter/cmd_doctor_mcp_profile.go": [
+    "0a0dc9a5eddd743ade98412557a20706de4986a27a45a68356f5818c06d587ef",
+    "0a0dc9a5eddd743ade98412557a20706de4986a27a45a68356f5818c06d587ef"
+  ],
+  "cmd/graymatter/cmd_doctor_store_read.go": [
+    "774b0cf3cc5ec3a3e9af85ba739c317f1c7201c6b9afe85eace943d4d2fb9c23",
+    "9ce201a7bb932fe58fc983fb06941ca75c3748763f9656bdb570160a6fc623ae"
+  ],
+  "cmd/graymatter/cmd_export.go": [
+    "b2ba3165be06a58566af920698177efe179aa2e2414dbca350f2b02628fa43bf",
+    "b2ba3165be06a58566af920698177efe179aa2e2414dbca350f2b02628fa43bf"
+  ],
+  "cmd/graymatter/cmd_hooks.go": [
+    "9f5629f134e9c9ad2fa3912a4266bae238e9e543189638608c684d1e672805ae",
+    "36d676b1e00dac1aef7cd4d14fd2f6e077c468821dbb9cfe6e030edeb1e36223"
+  ],
+  "cmd/graymatter/cmd_import.go": [
+    "d2b84679b325652acf6f910feb5f3ac75e0f47d2da47f7c6405f520fff6c67e7",
+    "fe375131fc9c2bee32436f82b281be91c3f2c7a60d129af6e44a1cac3c60fca4"
+  ],
+  "cmd/graymatter/cmd_init.go": [
+    "f07de4a5ee2ef9fc22b85ccb4d875ea23a0d529530f39f08dad8ac0c0fce9cca",
+    "f07de4a5ee2ef9fc22b85ccb4d875ea23a0d529530f39f08dad8ac0c0fce9cca"
+  ],
+  "cmd/graymatter/cmd_init_hooks_render.go": [
+    "b8e6b5c5c409cc712fd0199fdcd84ac98911d0456dff15e83d9444334d27c68f",
+    "b8e6b5c5c409cc712fd0199fdcd84ac98911d0456dff15e83d9444334d27c68f"
+  ],
+  "cmd/graymatter/cmd_init_instructions.go": [
+    "ff3842e51e5ef41db92343ce3c370f65ce4d2120bd72b3e204a74812a7c4b36e",
+    "3d2f3e70a82be76666e969faa98ad21d4908334ca055df602fd2c93f4678efc2"
+  ],
+  "cmd/graymatter/cmd_init_instructions_render.go": [
+    "7f9846cd6119ed6dd8f4230875a66f54529c92eb7ba386f4e4564623105cdfbf",
+    "7f9846cd6119ed6dd8f4230875a66f54529c92eb7ba386f4e4564623105cdfbf"
+  ],
+  "cmd/graymatter/cmd_init_interactive.go": [
+    "39f10a48773fd1950ca0f6bf679a475eb0aeb16a01c86a1b2bdacabb21c5e602",
+    "f84a1cd4aff7469dac9689240139fde5ccffdec5cf03ad94cbba3f1f218fef41"
+  ],
+  "cmd/graymatter/cmd_init_json_editor.go": [
+    "12e9cb9cd658e53a77f2922de6e24ba1d615fa65fdec2337561c08b18f1ce456",
+    "12e9cb9cd658e53a77f2922de6e24ba1d615fa65fdec2337561c08b18f1ce456"
+  ],
+  "cmd/graymatter/cmd_init_path_preflight_windows.go": [
+    "13220c26fc3a6b088abd9c65dc049f46417890b1a41a1f741ad03e68e8b0c9c6",
+    "13220c26fc3a6b088abd9c65dc049f46417890b1a41a1f741ad03e68e8b0c9c6"
+  ],
+  "cmd/graymatter/cmd_init_publish.go": [
+    "0ccca03f36a1326f381f6ca44518c1550fd2a881172b1e07a0174e2a13adc1ee",
+    "aeeba480707bcdb66cb7cc7732c00e35c5541c9a019f3f33a6e8553ed32af8d1"
+  ],
+  "cmd/graymatter/cmd_init_publish_windows.go": [
+    "8fc0cc862f1dfd6a31ce78ef335b2cba3b3e22aaa4688e510735ef9b3cf89225",
+    "6b19d05c17089ef101ff5affa205c384fdfed409186b95358e7885a2ff119677"
+  ],
+  "cmd/graymatter/cmd_init_route.go": [
+    "d8ba60fead56fa7902e2bcc319369c41e1591d6fac100ab33d1fa103d1e03b39",
+    "d8ba60fead56fa7902e2bcc319369c41e1591d6fac100ab33d1fa103d1e03b39"
+  ],
+  "cmd/graymatter/cmd_init_setup.go": [
+    "1de6a7b0bdc785cdac3c5179db7f55f798e898a2c8c4abced336cdfcf715951b",
+    "6b99e14dfb195d0f591ef21d1aa95a1dc56a4b0d647a1ed2ba219da8febe6013"
+  ],
+  "cmd/graymatter/cmd_init_store.go": [
+    "3a141f0bd855c624042dc99ca42159457315fbb14b937b60031146596f2fa4f1",
+    "3a141f0bd855c624042dc99ca42159457315fbb14b937b60031146596f2fa4f1"
+  ],
+  "cmd/graymatter/cmd_init_store_fs.go": [
+    "b9555ab7cd61cc8097e15d5cf50a77fc1747e5c36f0711e6628f2f2c07198633",
+    "c6c2087efcbaa9c32040b3ed723fa0669a3a16e3c9b36cc0cc013983e6697997"
+  ],
+  "cmd/graymatter/cmd_init_store_receipt.go": [
+    "003e2aec5f7862b7e7b2d6bed4bd289702375ae26607b6dfad5932665919ebc3",
+    "b9abb2896538c5c7ef90170bbe0af59a9bb814dc99eadb20b45e057756b22945"
+  ],
+  "cmd/graymatter/cmd_init_toml_editor.go": [
+    "6f3852e4119566f5ad53016470ef8f4efad3705a27784a1ada1c012185c70568",
+    "6f3852e4119566f5ad53016470ef8f4efad3705a27784a1ada1c012185c70568"
+  ],
+  "cmd/graymatter/cmd_init_wizard_collect.go": [
+    "7c03d639994d189baf9cc10e81082fc200c2ffb76fee76162fd4de08ed52e549",
+    "7c03d639994d189baf9cc10e81082fc200c2ffb76fee76162fd4de08ed52e549"
+  ],
+  "cmd/graymatter/cmd_init_writers.go": [
+    "3b6c82235e704d76fbe4e4e9dc9ce3e0f6f3e58e60723852aa676e59672030fe",
+    "bb35d2f29f22e8d734572677f8f7fa85da00a730fb67f4bfe0fbb7e05173ac6b"
+  ],
+  "cmd/graymatter/cmd_kg.go": [
+    "03eb9af015b55bdfd06886af95736c7c1a0ed4398ce397462aff6aca051d7fa8",
+    "abd46c2765904735bcde8221faafb9bd706991a1a090b266ca88370217b18fe6"
+  ],
+  "cmd/graymatter/cmd_mcp.go": [
+    "35083b47bce0280f3005f7ef62f81f5cbb560d84a4a63573efbc8f6651fcc132",
+    "35083b47bce0280f3005f7ef62f81f5cbb560d84a4a63573efbc8f6651fcc132"
+  ],
+  "cmd/graymatter/cmd_pin.go": [
+    "254a347fa9bc8e0a9945d55280b7e3da769bc9e83df85a09589ee06d8d4fd0de",
+    "254a347fa9bc8e0a9945d55280b7e3da769bc9e83df85a09589ee06d8d4fd0de"
+  ],
+  "cmd/graymatter/cmd_plugin.go": [
+    "7636f5430f4bf0f959cc13e8833c2ccc5a8129ef25e2848d87f632c176967a32",
+    "b643a372fd17018094e231a2098c0a193f9f86a422da065f0a8278dfb2ef4151"
+  ],
+  "cmd/graymatter/cmd_recall.go": [
+    "5e08f9cca24b6af9c962405daf316d168e96de0d1676c2e62bdfb6565673dbe4",
+    "5e08f9cca24b6af9c962405daf316d168e96de0d1676c2e62bdfb6565673dbe4"
+  ],
+  "cmd/graymatter/cmd_remember.go": [
+    "bbee8e525a05cef2aa6467b9cb515cc6729e9b5b530889f101d10075bf5a2ba8",
+    "bbee8e525a05cef2aa6467b9cb515cc6729e9b5b530889f101d10075bf5a2ba8"
+  ],
+  "cmd/graymatter/cmd_review.go": [
+    "770cd7ea7df6d0ec7c70910f1b0d74c91c6474101132906625e72d45cf42fb08",
+    "770cd7ea7df6d0ec7c70910f1b0d74c91c6474101132906625e72d45cf42fb08"
+  ],
+  "cmd/graymatter/cmd_revise.go": [
+    "aea8f3cbbef307179ef9305e8f3500964ffbe3b83075406d96efa2e31670252a",
+    "aea8f3cbbef307179ef9305e8f3500964ffbe3b83075406d96efa2e31670252a"
+  ],
+  "cmd/graymatter/cmd_run.go": [
+    "77a4c5739a5298ad4e9bec55ed6cf4ee429a390b450404c6930cba31fc5b186c",
+    "b2cde2e15e4908af03958506137fba51b531183cecb14b21cd676105f86ba33c"
+  ],
+  "cmd/graymatter/cmd_server.go": [
+    "d552048525d24c00abb51178ca8ff876bf6ed9733f83bf8a43fb9d57bbd3fc5e",
+    "d552048525d24c00abb51178ca8ff876bf6ed9733f83bf8a43fb9d57bbd3fc5e"
+  ],
+  "cmd/graymatter/cmd_sessions.go": [
+    "89e3dc39288d57c3530ed3411f1b07adb8b0843d2c5fc1f01a4ecb3444745d3e",
+    "89e3dc39288d57c3530ed3411f1b07adb8b0843d2c5fc1f01a4ecb3444745d3e"
+  ],
+  "cmd/graymatter/cmd_status.go": [
+    "e225717503d3a2ecdbac9209df8ccc0c2b3a786eb016311adb2d64546768e94f",
+    "e225717503d3a2ecdbac9209df8ccc0c2b3a786eb016311adb2d64546768e94f"
+  ],
+  "cmd/graymatter/cmd_tui.go": [
+    "021e8027609875beeac664e8c37bef00095bae106096107b2364e334a9fbbd7d",
+    "021e8027609875beeac664e8c37bef00095bae106096107b2364e334a9fbbd7d"
+  ],
+  "cmd/graymatter/cmd_usage.go": [
+    "fb7f582936909b9e8e22fb34a21535d8b811c5d3ad35c4084f1baed44aa6728d",
+    "9afe6cc65273b61cb92e498635ef2a7c584255fb53fba93c85d1db74213c1582"
+  ],
+  "cmd/graymatter/graph_inspection.go": [
+    "c048b27e0677e6a49be09781a4a5c3608cebe7597ff3b6488b3952baa2fe6b38",
+    "c048b27e0677e6a49be09781a4a5c3608cebe7597ff3b6488b3952baa2fe6b38"
+  ],
+  "cmd/graymatter/graph_reconcile.go": [
+    "2efd572131549167874771a8df9b8abcce6452b9f75993c89a5786520a89a33b",
+    "3d8aabe16fb243b10dd0cdce5c9a1e9ccbd3c45efe65aa67230466d762c2eed8"
+  ],
+  "cmd/graymatter/hooks_packet.go": [
+    "891f0d48faea4c0b9be0f479772290511f02f5a1fc1a3b0f6bccbbe5e4fb84a3",
+    "891f0d48faea4c0b9be0f479772290511f02f5a1fc1a3b0f6bccbbe5e4fb84a3"
+  ],
+  "cmd/graymatter/hooks_packet_policy.go": [
+    "37db4b15fc81e053c2d67f63115da71cfaa13c917384a78b1904b269cccd28c6",
+    "89cbc5486643d5675f3b9c09e680f8ca4cdaadf856bad653e95aefc0b171d191"
+  ],
+  "cmd/graymatter/hooks_run.go": [
+    "4b6b08fba4be597afba4ae692fc8dcf6a48101310a1d91f3260c3b0d8ae3cc1a",
+    "882f34cbbba4f8a8ec9d6856e41edb00fb61e211983efdebfb911bf00c73686d"
+  ],
+  "cmd/graymatter/internal/audit/audit.go": [
+    "99fdfc32577204fee680aeefa41a99c3108f64a6899b5aae1bbe05a038b27050",
+    "99fdfc32577204fee680aeefa41a99c3108f64a6899b5aae1bbe05a038b27050"
+  ],
+  "cmd/graymatter/internal/benchsyn/hook_latency.go": [
+    "e70909a6b141531437d9f85d6cf05c03b6077f1eb812219a44b618c69bc49be3",
+    "9326075aaba690319811d871c9a613c2c82e7f6a41a5f87a104c639652e47705"
+  ],
+  "cmd/graymatter/internal/benchsyn/token_count.go": [
+    "8fe822b7dead842b1533b0547304e1551750c30e160cc376a8ff01c71a94d6ec",
+    "8fe822b7dead842b1533b0547304e1551750c30e160cc376a8ff01c71a94d6ec"
+  ],
+  "cmd/graymatter/internal/contextblock/block.go": [
+    "b75681a288bf1158d25e925a0fa584177160c09cc63d80b79269b99bcc250b5c",
+    "b75681a288bf1158d25e925a0fa584177160c09cc63d80b79269b99bcc250b5c"
+  ],
+  "cmd/graymatter/internal/daemon/checkpoint_pending.go": [
+    "b9e8c806416d0984199527c8fe6301d34c8ea0455883ed1e7893863eaabe37a3",
+    "b9e8c806416d0984199527c8fe6301d34c8ea0455883ed1e7893863eaabe37a3"
+  ],
+  "cmd/graymatter/internal/daemon/citation.go": [
+    "f917ecc8dd2dd71464264e7f8f38e460802ddcfa0becfef6bf58e4204b6e1fb9",
+    "f917ecc8dd2dd71464264e7f8f38e460802ddcfa0becfef6bf58e4204b6e1fb9"
+  ],
+  "cmd/graymatter/internal/daemon/client.go": [
+    "f54e1e08324591c76ff0a860313569a57a08ff8b57b500709ec5e5af21bdd5b4",
+    "9bf26cba59507b52388cd8ca5db16f4f3a582312f4d40f96b15822b95b27f595"
+  ],
+  "cmd/graymatter/internal/daemon/confidence.go": [
+    "45197d15db8680474fcaaec715f8bed23b828769598136e02bfd9f43a16f0e77",
+    "45197d15db8680474fcaaec715f8bed23b828769598136e02bfd9f43a16f0e77"
+  ],
+  "cmd/graymatter/internal/daemon/daemon.go": [
+    "aa15f61558afebd6d2d93d3ab130a1c22f3b5dd33bbddeaa40213d4c8abad2e7",
+    "5d79de5c5522bd1eecb14ec9a6069cc569c3c02408cb9a456751f71d3558b530"
+  ],
+  "cmd/graymatter/internal/daemon/host.go": [
+    "c20219e2469fa040a13840f417a9871d93343d532f19b6e7a74cf3da6d3ca6f6",
+    "c20219e2469fa040a13840f417a9871d93343d532f19b6e7a74cf3da6d3ca6f6"
+  ],
+  "cmd/graymatter/internal/daemon/inspection.go": [
+    "be3a801874373156a6ee3ca66d13c8b75b30ae354bcc80a025712491a48ea257",
+    "be3a801874373156a6ee3ca66d13c8b75b30ae354bcc80a025712491a48ea257"
+  ],
+  "cmd/graymatter/internal/daemon/kg_sentinel.go": [
+    "6695e4acb7c520f1943aad11566de5928885bcd0ef8ef2a1b02044f357b165b5",
+    "a5594bb68898cdca77770374c5dafdcbcd9eecd91663a10f30f664e155fe47ea"
+  ],
+  "cmd/graymatter/internal/daemon/lineage.go": [
+    "3a2706a9f83a790e2b17c291af7db4497430873fac7ba6cf8c0f1b79e41d663e",
+    "3a2706a9f83a790e2b17c291af7db4497430873fac7ba6cf8c0f1b79e41d663e"
+  ],
+  "cmd/graymatter/internal/daemon/open_owner.go": [
+    "09a3e2998c4c17779a491c7df38259671904d42ce1fe7d23ce40dc3edccfe171",
+    "bb8eb9e57d246ca42cde7c4eba33c65195af6ab8bc638a05fe99d26aec48e3b2"
+  ],
+  "cmd/graymatter/internal/daemon/open_record_windows.go": [
+    "df60c88b496efaa9e8157c9bd93f3ea21f43c0c47a9e6eba39118526b7b88f76",
+    "1f007145bbd0fc67060ef7c4d4e2fd022d3ca77c063d3bcbdbbe5a97eabf990b"
+  ],
+  "cmd/graymatter/internal/daemon/open_state.go": [
+    "b3f88899a5b87d2e712e95394171e6b437f2591ffb5505fc3a17fc1b0319d556",
+    "07cad322e0049d6f42e83202a99a0ba4e5107f22628caf069f44f765049485f4"
+  ],
+  "cmd/graymatter/internal/daemon/open_wait.go": [
+    "aaaf02071b561eb679c650b0fd7a29196ca262e92bd9d68979b17981609ad4bc",
+    "4880cb0352120868074ac8bdbd7611e40c8b9e2fe32b58b749a5aee939b44d1c"
+  ],
+  "cmd/graymatter/internal/daemon/review.go": [
+    "edfb52352479e1bef279ee1d2b4103f1f954df3dd08ae20c5d12907f3e94c9d0",
+    "edfb52352479e1bef279ee1d2b4103f1f954df3dd08ae20c5d12907f3e94c9d0"
+  ],
+  "cmd/graymatter/internal/daemon/spawn_windows.go": [
+    "17f46600de7167baec4caa21a6a3804601f27807a9a1a682907b4e3d00a3f65b",
+    "17f46600de7167baec4caa21a6a3804601f27807a9a1a682907b4e3d00a3f65b"
+  ],
+  "cmd/graymatter/internal/daemon/stop.go": [
+    "fffee22178246f37fe3c679884022c3d0a698c695bb3afa1e0b32f501297a7d8",
+    "1562d5f5e0affa0c39da5311c58f7cf345db75768494c6d8f01b3b013c36d931"
+  ],
+  "cmd/graymatter/internal/daemon/stop_windows.go": [
+    "9cb7ff22e3a7c2d7392e293cdc4b8610f6a31892c3db12022f9c67ba0c794e2f",
+    "9cb7ff22e3a7c2d7392e293cdc4b8610f6a31892c3db12022f9c67ba0c794e2f"
+  ],
+  "cmd/graymatter/internal/daemon/subject.go": [
+    "60649ce78bf4581a9772dd74ec60dbd644d88438809afeedb996d52bd8187ed6",
+    "60649ce78bf4581a9772dd74ec60dbd644d88438809afeedb996d52bd8187ed6"
+  ],
+  "cmd/graymatter/internal/daemon/utility.go": [
+    "894bbf1072e6e5b0ee7fb4e88997a1c52ede02f03a9796cfbc786f9b2d161b98",
+    "894bbf1072e6e5b0ee7fb4e88997a1c52ede02f03a9796cfbc786f9b2d161b98"
+  ],
+  "cmd/graymatter/internal/docaudit/audit.go": [
+    "1bc0af5e7373e4e0395a77f3e91a2e8345343a23e22b8742c6f2da6af835646a",
+    "1933e3c56dc21112c7f267d93a04ea31a7f7fd1dfc5e0c186cb67a2440cc3945"
+  ],
+  "cmd/graymatter/internal/docaudit/blame.go": [
+    "8dc204ac9dcc9773f6200e203690e98f4f1b64a35752ccc72621a4ffb668d3fc",
+    "d445a85f452c63cfbe2cad2ccce88bb7d6e237a7d906fb637aeaca205a156092"
+  ],
+  "cmd/graymatter/internal/docaudit/fence.go": [
+    "20c85bfa5ce8b07ff40907f4e2266f21515aa50cdece41ff1f8f2fbf3c97eefe",
+    "20c85bfa5ce8b07ff40907f4e2266f21515aa50cdece41ff1f8f2fbf3c97eefe"
+  ],
+  "cmd/graymatter/internal/export/citation.go": [
+    "a5352d476f035b174f9cc57f9e770e9e106790fe1bb4773c2664915885f37cb7",
+    "a5352d476f035b174f9cc57f9e770e9e106790fe1bb4773c2664915885f37cb7"
+  ],
+  "cmd/graymatter/internal/export/exporter.go": [
+    "3f8e078b96f8e08dafbabf5256582ecc327442113001f2606152109bb3793cdb",
+    "aab7062cf069d6302a3dc683e01a986cfe8a16bad82aaae32ba8c83e927c0295"
+  ],
+  "cmd/graymatter/internal/export/markdown.go": [
+    "5b24b97540ff412774646cd3cb73fc35f747578b4089a6ee199c8a94b0e43160",
+    "7580e73749e0b836f6c6d20ab6bf178ddf5907a4b1d1fd90a9c7f53eb43e1f02"
+  ],
+  "cmd/graymatter/internal/export/obsidian.go": [
+    "5f1f49670a0bc547919c57031bd6f7654cac8283ad1f344b487e39dfeaab085d",
+    "67b44be9013ed24d97ed297343d2622d4da1b67c956728865545ac1c67b1b508"
+  ],
+  "cmd/graymatter/internal/export/subject.go": [
+    "a87c52569fc1d53986a1f59b28dff3d47b6b818935bd7bcce1a6ebc08f2c1ab9",
+    "a87c52569fc1d53986a1f59b28dff3d47b6b818935bd7bcce1a6ebc08f2c1ab9"
+  ],
+  "cmd/graymatter/internal/harness/agent_parser.go": [
+    "5df3e9710cbb24ab6d37fa7b5f853bd5cca657e20a4dc1451f5edeceba380473",
+    "df09b2ddb6b66a5fd24f750a73091655e5efc914b9dd9f5c0ed6d30cdca52acd"
+  ],
+  "cmd/graymatter/internal/harness/kill_windows.go": [
+    "daa5c805bead445affdde04841419b31e73d7fa3f3543ec00c785d41851c415c",
+    "daa5c805bead445affdde04841419b31e73d7fa3f3543ec00c785d41851c415c"
+  ],
+  "cmd/graymatter/internal/harness/memory_prompt.go": [
+    "14e942dfd9d996a9f6983e3e7279e59a3ebc144331d9e983f1c4a0ad484f8699",
+    "14e942dfd9d996a9f6983e3e7279e59a3ebc144331d9e983f1c4a0ad484f8699"
+  ],
+  "cmd/graymatter/internal/harness/prepare.go": [
+    "44be0eec87804ed48ee198890fecf5d3cf6472a4553e82b768fa13ab0d94b42e",
+    "44be0eec87804ed48ee198890fecf5d3cf6472a4553e82b768fa13ab0d94b42e"
+  ],
+  "cmd/graymatter/internal/harness/pricing.go": [
+    "02f8565785bc14ed5d39fb043bb803bb2018be7d5c96e84593c3511ea537510a",
+    "02f8565785bc14ed5d39fb043bb803bb2018be7d5c96e84593c3511ea537510a"
+  ],
+  "cmd/graymatter/internal/harness/recovery.go": [
+    "20c9c9834cc2b4f6571e1d13bb3a77552b37ae8ea3c58850535e7270463faa7b",
+    "51b9b3861e82bc8220bcc97df5252eea65832de5b63ad002bdeb4de9baf623fc"
+  ],
+  "cmd/graymatter/internal/harness/runner.go": [
+    "dbec642ad25ef9dc4c89dbcc07f44f580587dddd58f005110c9590542674c6ef",
+    "44b5668d260061595080636e32904cf26f6bdde4316aaab41c471a7f73bcda1d"
+  ],
+  "cmd/graymatter/internal/harness/store.go": [
+    "8e8ed7be049c5af05f6000ee6745e24c6f7d8aa7b98d856d4e33f10bcf1762e5",
+    "8e8ed7be049c5af05f6000ee6745e24c6f7d8aa7b98d856d4e33f10bcf1762e5"
+  ],
+  "cmd/graymatter/internal/harness/token_usage.go": [
+    "d2eb781c5013174d2fbb91d7a88c80fed61bbfaab7cabcbbbe396a1386533194",
+    "d2eb781c5013174d2fbb91d7a88c80fed61bbfaab7cabcbbbe396a1386533194"
+  ],
+  "cmd/graymatter/internal/harness/usage_observation.go": [
+    "15e4a4229dc9f12a68aecc4a68d8c539158edcf40acd94b9f60ce8c25f4e74b2",
+    "15e4a4229dc9f12a68aecc4a68d8c539158edcf40acd94b9f60ce8c25f4e74b2"
+  ],
+  "cmd/graymatter/internal/hookpacket/packet.go": [
+    "06f7d545d06f9da0fdb212566e7be3a3bb884c4172c6813da0ed1cf75b8d879f",
+    "06f7d545d06f9da0fdb212566e7be3a3bb884c4172c6813da0ed1cf75b8d879f"
+  ],
+  "cmd/graymatter/internal/httpauth/httpauth.go": [
+    "9533aa31ac22456bbce11f68eb938e51ba7feea46e42858c38fb56462c99847b",
+    "1b52a115a409cb9d8cb19dcfd42c0dc31adc57d7185a88a7b5b694781ba676b6"
+  ],
+  "cmd/graymatter/internal/kg/adapters.go": [
+    "e178ad0ce18d9311efe5ff3bff3140e5e98a6c6eef2c06441d3f7e3c9a02eecc",
+    "e178ad0ce18d9311efe5ff3bff3140e5e98a6c6eef2c06441d3f7e3c9a02eecc"
+  ],
+  "cmd/graymatter/internal/kg/analytics.go": [
+    "7fb224176583843118a70ad7bf92495476771755ddb4493c202a7d3374f96a76",
+    "7fb224176583843118a70ad7bf92495476771755ddb4493c202a7d3374f96a76"
+  ],
+  "cmd/graymatter/internal/kg/extractor.go": [
+    "58c670baf55949fb87f914bba9277dbf54f1e85e9ae75efd4656a316172b1284",
+    "58c670baf55949fb87f914bba9277dbf54f1e85e9ae75efd4656a316172b1284"
+  ],
+  "cmd/graymatter/internal/kg/graph.go": [
+    "24d1e93e1c8199199d58d893d779b5418d5d3c22c11c4390678bdc25b006f313",
+    "2c9ff4e56194338bc6f13364785c48f8fbed3f623552337738796b0c0c53cada"
+  ],
+  "cmd/graymatter/internal/kg/graph_provenance.go": [
+    "61810851766387bb81e2fd54a6f072c2ff86afd3b2b3dd6def52c703616a0346",
+    "61810851766387bb81e2fd54a6f072c2ff86afd3b2b3dd6def52c703616a0346"
+  ],
+  "cmd/graymatter/internal/kg/graph_provenance_migration.go": [
+    "2dc61391250b7fcc26c7f5af677d78690d899807163a6e9520d3be6cf62de46e",
+    "2dc61391250b7fcc26c7f5af677d78690d899807163a6e9520d3be6cf62de46e"
+  ],
+  "cmd/graymatter/internal/kg/wikilinks.go": [
+    "7ea1dbd31957042c78fc4a0470b7fcece3f317ba6a922d2a9f514b39c38fb30c",
+    "7ea1dbd31957042c78fc4a0470b7fcece3f317ba6a922d2a9f514b39c38fb30c"
+  ],
+  "cmd/graymatter/internal/kgrender/render.go": [
+    "99dc40feb6e2a97aa222ae2550f9a18385e21c25560dbd7a9b35381b84ed85e4",
+    "99dc40feb6e2a97aa222ae2550f9a18385e21c25560dbd7a9b35381b84ed85e4"
+  ],
+  "cmd/graymatter/internal/lineageview/text.go": [
+    "a07b951731ce3a7704f1a40d54b098e79e01058be921a7bf074905f7d1eacaed",
+    "a07b951731ce3a7704f1a40d54b098e79e01058be921a7bf074905f7d1eacaed"
+  ],
+  "cmd/graymatter/internal/mcp/checkpoint_pending.go": [
+    "104631202601145dcc2aa11810f5675cddc11583cec5da0bac2a3c24f73e8533",
+    "104631202601145dcc2aa11810f5675cddc11583cec5da0bac2a3c24f73e8533"
+  ],
+  "cmd/graymatter/internal/mcp/citation.go": [
+    "608a4890e449c3546b01342e117853d37c6b12d2cf83005e38a88570c46d490c",
+    "608a4890e449c3546b01342e117853d37c6b12d2cf83005e38a88570c46d490c"
+  ],
+  "cmd/graymatter/internal/mcp/compact_v1.go": [
+    "c170b989dec8c20d92dc231c2bb1f12d8726ea8c5e8ec82dd15bd8f3c179a194",
+    "c170b989dec8c20d92dc231c2bb1f12d8726ea8c5e8ec82dd15bd8f3c179a194"
+  ],
+  "cmd/graymatter/internal/mcp/confidence.go": [
+    "af0e958c979c940708baa145ae59f85a2d5126b6702758c0e320b420be6d4bbf",
+    "af0e958c979c940708baa145ae59f85a2d5126b6702758c0e320b420be6d4bbf"
+  ],
+  "cmd/graymatter/internal/mcp/handlers.go": [
+    "cfbc0beee42a11303931fcf82573d9860fad831ec8ddfe5c31ea97bbe90c56de",
+    "cfbc0beee42a11303931fcf82573d9860fad831ec8ddfe5c31ea97bbe90c56de"
+  ],
+  "cmd/graymatter/internal/mcp/instructions.go": [
+    "4f1c31460a6641b0c08749080b2d3f146ea530f9d20bc5bf14b2074504553c81",
+    "4f1c31460a6641b0c08749080b2d3f146ea530f9d20bc5bf14b2074504553c81"
+  ],
+  "cmd/graymatter/internal/mcp/profiles.go": [
+    "8f7b7bb0cfb4fa739db830c68199377616d0f0b56cc94540c07620bec3f92274",
+    "8f7b7bb0cfb4fa739db830c68199377616d0f0b56cc94540c07620bec3f92274"
+  ],
+  "cmd/graymatter/internal/mcp/review_notices.go": [
+    "24fc7ec42c904487a93f6a7681ae7bea02966e4e518855ce9fe2e5834c26cb16",
+    "24fc7ec42c904487a93f6a7681ae7bea02966e4e518855ce9fe2e5834c26cb16"
+  ],
+  "cmd/graymatter/internal/mcp/server.go": [
+    "14466a271846aedd33044b78fe3632bac4d3cf99f48f8acb57e4e3aa5f6c77ea",
+    "14466a271846aedd33044b78fe3632bac4d3cf99f48f8acb57e4e3aa5f6c77ea"
+  ],
+  "cmd/graymatter/internal/mcp/source_quotes.go": [
+    "03f40e9d583d44caca4fd1cbd58fa084a16e4e66c2628982f54c2d807a2a6880",
+    "03f40e9d583d44caca4fd1cbd58fa084a16e4e66c2628982f54c2d807a2a6880"
+  ],
+  "cmd/graymatter/internal/mcp/startup_inspection.go": [
+    "0aaa5ceddde4b270559d6df5fac3a07c3b0cef0d64b2f83ea972500151cf0690",
+    "0aaa5ceddde4b270559d6df5fac3a07c3b0cef0d64b2f83ea972500151cf0690"
+  ],
+  "cmd/graymatter/internal/mcp/subject.go": [
+    "ad45aaa3dd466ddf9f080a52c21b46089126a307276120a26ab77a408ff9d924",
+    "ad45aaa3dd466ddf9f080a52c21b46089126a307276120a26ab77a408ff9d924"
+  ],
+  "cmd/graymatter/internal/mcp/subject_backend.go": [
+    "1ea04b3746d3983885e989569f59faa9655fc1d28b66406bda00988696def835",
+    "1ea04b3746d3983885e989569f59faa9655fc1d28b66406bda00988696def835"
+  ],
+  "cmd/graymatter/internal/mcp/subject_write_diagnostic.go": [
+    "f2f7ce9bc07cf4269eec91e958d38cbc3724c1b39e24f0169750ca5d3b1735e7",
+    "f2f7ce9bc07cf4269eec91e958d38cbc3724c1b39e24f0169750ca5d3b1735e7"
+  ],
+  "cmd/graymatter/internal/mcp/target_diagnostics.go": [
+    "75f6e18461c219302633a7ec9fee19100710e05afa5574e00575d5b9fb36652c",
+    "75f6e18461c219302633a7ec9fee19100710e05afa5574e00575d5b9fb36652c"
+  ],
+  "cmd/graymatter/internal/mcp/types.go": [
+    "4565cffbc02430573552e865cd0424a9941c5f1c5a03b5ad7d114e5e7b16c54f",
+    "4565cffbc02430573552e865cd0424a9941c5f1c5a03b5ad7d114e5e7b16c54f"
+  ],
+  "cmd/graymatter/internal/mcp/utility.go": [
+    "7c10a3546b8fad975c7c49e4441c33170026d02e9ed6902e949d4ef8bdb546d9",
+    "7c10a3546b8fad975c7c49e4441c33170026d02e9ed6902e949d4ef8bdb546d9"
+  ],
+  "cmd/graymatter/internal/mcp/utility_backend.go": [
+    "d314f92b4c25b1082922669972d73cb502faf6609f251fb2ceb987275666c6f9",
+    "d314f92b4c25b1082922669972d73cb502faf6609f251fb2ceb987275666c6f9"
+  ],
+  "cmd/graymatter/internal/plugin/plugin.go": [
+    "855382c05ce55b6484f581ab1b365cdb5edb53c13c382944b965d29747739dda",
+    "72ba06caf7bf2e1a48fb86e7a3e88ba1b673ffad21b54cd801a068d09dd407e0"
+  ],
+  "cmd/graymatter/internal/procidentity/process.go": [
+    "3cf550ad31a67232ea31858fad817e57ae1496ab3c0632364eafcf92b719cdc7",
+    "3cf550ad31a67232ea31858fad817e57ae1496ab3c0632364eafcf92b719cdc7"
+  ],
+  "cmd/graymatter/internal/procidentity/process_windows.go": [
+    "c040e42c3c099bd20a4abad8ea644bf6ec78ce9744d557d391da92e0d9cfa889",
+    "c040e42c3c099bd20a4abad8ea644bf6ec78ce9744d557d391da92e0d9cfa889"
+  ],
+  "cmd/graymatter/internal/server/confidence_legacy.go": [
+    "f20316bfe66ee0a7b81f33ada0c99bf6717e7258c7faa786ebfb69ef67ae5b56",
+    "f20316bfe66ee0a7b81f33ada0c99bf6717e7258c7faa786ebfb69ef67ae5b56"
+  ],
+  "cmd/graymatter/internal/server/metrics.go": [
+    "411078200633d4550ffcd077967d6dbfc6d292eef325e58d45405e8b39ec74b2",
+    "411078200633d4550ffcd077967d6dbfc6d292eef325e58d45405e8b39ec74b2"
+  ],
+  "cmd/graymatter/internal/server/server.go": [
+    "9a08a881e9007fc74ddaf26c4f5f11c84dd8ce09bae989679b51ac536cd5c948",
+    "9a08a881e9007fc74ddaf26c4f5f11c84dd8ce09bae989679b51ac536cd5c948"
+  ],
+  "cmd/graymatter/internal/session/checkpoint.go": [
+    "51b6bbfbf2029ecbc92dbdd42399108136bd2e13a5aa83a674a550dcd7603b69",
+    "51b6bbfbf2029ecbc92dbdd42399108136bd2e13a5aa83a674a550dcd7603b69"
+  ],
+  "cmd/graymatter/internal/session/checkpoint_pending.go": [
+    "9d59a55bedeb74a1b83f5555f1a0c90fc70391304e440b3d45806cfab2b02b3e",
+    "9d59a55bedeb74a1b83f5555f1a0c90fc70391304e440b3d45806cfab2b02b3e"
+  ],
+  "cmd/graymatter/internal/session/recover.go": [
+    "97323ae4a61fc759f2c8d5af5f23f77e20213e10d2823c4479cf8ba5b48c60ba",
+    "97323ae4a61fc759f2c8d5af5f23f77e20213e10d2823c4479cf8ba5b48c60ba"
+  ],
+  "cmd/graymatter/internal/usage/claude.go": [
+    "ddf5e3fc1371e9648d60705f3dce0bd1ffdba3ca427b7428a155f852a39a9b9a",
+    "ddf5e3fc1371e9648d60705f3dce0bd1ffdba3ca427b7428a155f852a39a9b9a"
+  ],
+  "cmd/graymatter/internal/usage/codex.go": [
+    "7ee5ac1b771c8f54b2cc792e984a8e2b2ecce40676a33bcf5f4ed9015066738c",
+    "bf385e283e82792239207969dde4b6a1628baaebeb5e0db26d4c9cdb5bb935c8"
+  ],
+  "cmd/graymatter/internal/usage/command_windows.go": [
+    "ca579c351f00f280b3c1e887f72c048c4653dc565196feced222810a39fd9150",
+    "ca579c351f00f280b3c1e887f72c048c4653dc565196feced222810a39fd9150"
+  ],
+  "cmd/graymatter/internal/usage/cost_intervals.go": [
+    "4ff30c9ffa98a888b72125e945dc362a44ec3e2c12624787a773760edb2ab335",
+    "4ff30c9ffa98a888b72125e945dc362a44ec3e2c12624787a773760edb2ab335"
+  ],
+  "cmd/graymatter/internal/usage/costs.go": [
+    "7248d4d62fd24fc383df52f22cc92309aa1a5f586c78430411abd0d642686275",
+    "8b1fff04f9193a0683b3d7b57c73d05db90abf097e3d4f01e384962c92daf91f"
+  ],
+  "cmd/graymatter/internal/usage/estimate.go": [
+    "6ac74e4f3fd0bac82efb4d4fb92ec5eef86f73ada507388359e42390ac775df6",
+    "6ac74e4f3fd0bac82efb4d4fb92ec5eef86f73ada507388359e42390ac775df6"
+  ],
+  "cmd/graymatter/internal/usage/model.go": [
+    "dc95337c426431814ca0f2b2a2fdfc5f686986c62d5dbb782f12d4fd3a900030",
+    "dc95337c426431814ca0f2b2a2fdfc5f686986c62d5dbb782f12d4fd3a900030"
+  ],
+  "cmd/graymatter/internal/usage/store.go": [
+    "91491b557a37128e38166d7f7d87d9cc510e88b5de847a769bd86f2e227f4aca",
+    "8d033901caf2c8dee5e522987658385aaf012036f69ef5b9aaa5519e12ce3b40"
+  ],
+  "cmd/graymatter/kg_linkpass.go": [
+    "a8a2dbb4e85262f0be1299ac25751ffece24aac28387ffc3057193c94c6c3cdf",
+    "116c7ed79e92f664ac12f8a33da06d1952020a4e3537c7d4fe6096d018798707"
+  ],
+  "cmd/graymatter/main.go": [
+    "f5e1c930a0b46d59574dae971798849ec803d62e4ac7c50f0a2559e853f43185",
+    "8d604b150e6bb7fface4dfff2ea59e7da521f4a74bdd4aa3bdac876972a5a475"
+  ],
+  "cmd/graymatter/mcp_store_startup.go": [
+    "7855c3d07f0c8232bd78d9e075af5980fa4ce8334529f3e8f53d5e14dfb1269d",
+    "7855c3d07f0c8232bd78d9e075af5980fa4ce8334529f3e8f53d5e14dfb1269d"
+  ],
+  "cmd/graymatter/older_daemon.go": [
+    "865764b74acb896b9faf4513f44c3b964c46ed2ff534724d60ee9401300a83e8",
+    "865764b74acb896b9faf4513f44c3b964c46ed2ff534724d60ee9401300a83e8"
+  ],
+  "cmd/graymatter/path_windows.go": [
+    "e39f19fe8bd11263095c73b595f23b2bbf39e45037f35e4b35713694f7884780",
+    "e39f19fe8bd11263095c73b595f23b2bbf39e45037f35e4b35713694f7884780"
+  ],
+  "cmd/graymatter/runtime_context.go": [
+    "ff3ec01d35c31412d64f39a4647c840a26340fb44a7c33210046ade6ee2fb02b",
+    "7cdf7c172b463706e3982d197856d13e91a8ceab25db9d5fee941284d3a896cc"
+  ],
+  "cmd/graymatter/runtime_store_evidence.go": [
+    "d9522da014fcc64e93dafd214081bb81ba2691f9ce48ebdb4e0713f31f3071fe",
+    "6c56f7ce85ce7d2de00f0160dcbcd1c63f0118559eac79c68b3ee69a0bfab2a1"
+  ],
+  "cmd/graymatter/runtime_store_gate.go": [
+    "a2cf7147c0f01f3ff3bb2642f6b0a36e262996d2487630c89353b24d735601c3",
+    "186a75ea7afa92e1754de1698365bfd8d45822f10e713b0f6a6d2040224e8a1e"
+  ],
+  "cmd/graymatter/store_batch.go": [
+    "ae45f631f7fb87386546230a3b211d03fc80833ca5a954ed9b4c26674ef05b47",
+    "ae45f631f7fb87386546230a3b211d03fc80833ca5a954ed9b4c26674ef05b47"
+  ],
+  "cmd/graymatter/store_checkpoint_pending.go": [
+    "119e736d4512731c6439791f79898490c4fb38fb1bed56d9751e8a0760f6cb0c",
+    "119e736d4512731c6439791f79898490c4fb38fb1bed56d9751e8a0760f6cb0c"
+  ],
+  "cmd/graymatter/store_citation.go": [
+    "2f83617c354ffd8951b755cce659683ec09e0c6c68e22b3de705866811feff6e",
+    "2f83617c354ffd8951b755cce659683ec09e0c6c68e22b3de705866811feff6e"
+  ],
+  "cmd/graymatter/store_confidence.go": [
+    "2d458d0e6583d6a34f11efaf138445b4b0c14ef662ea7814c33acc8c4907f6dc",
+    "2d458d0e6583d6a34f11efaf138445b4b0c14ef662ea7814c33acc8c4907f6dc"
+  ],
+  "cmd/graymatter/store_consolidation.go": [
+    "7bfeeb2e4d2ca69bdfd2307d7c9e26b4f6444f225f103c1fbf2ab896a7589a01",
+    "7bfeeb2e4d2ca69bdfd2307d7c9e26b4f6444f225f103c1fbf2ab896a7589a01"
+  ],
+  "cmd/graymatter/store_handle.go": [
+    "092d5b46713dfae5d3f826adb80b95ddafaeb960b3bda5f554086a33a850f0e3",
+    "092d5b46713dfae5d3f826adb80b95ddafaeb960b3bda5f554086a33a850f0e3"
+  ],
+  "cmd/graymatter/store_inspection.go": [
+    "06b24141a12d6b09b3d157de641965382b9fae4b30fa96e150a1797ce0dd2b1d",
+    "117bb9aced888dca02124c15a1ea97d846e06270d165449caa6a9c5f8605a980"
+  ],
+  "cmd/graymatter/store_lineage.go": [
+    "7a3d12f78a3d4121fba664d4c3a3f67adbd3d629dde0d1694eaa5b043d521211",
+    "7a3d12f78a3d4121fba664d4c3a3f67adbd3d629dde0d1694eaa5b043d521211"
+  ],
+  "cmd/graymatter/store_open.go": [
+    "254ac51bb79037778b4975b7fb1398cbe3480602fc207bb13fb4aef5607c97d7",
+    "254ac51bb79037778b4975b7fb1398cbe3480602fc207bb13fb4aef5607c97d7"
+  ],
+  "cmd/graymatter/store_reconnect.go": [
+    "e105cb640ad3ce0801a2db16e56eba3e3a67d6fd0391c6002eb3cf2c9b1348e1",
+    "e105cb640ad3ce0801a2db16e56eba3e3a67d6fd0391c6002eb3cf2c9b1348e1"
+  ],
+  "cmd/graymatter/store_review.go": [
+    "73bd8972efbb641925d914e79667f9d3e18dfb213f84b72bb997f6753592576d",
+    "fbc01ace2bdd2885c3e69ce5b0067efb5fc638371c6316def8411a858de9f681"
+  ],
+  "cmd/graymatter/store_subject.go": [
+    "aa4c2c6636c7866d332e36dc3680543787c45539545e1dd8d9e8f39c0e53af93",
+    "aa4c2c6636c7866d332e36dc3680543787c45539545e1dd8d9e8f39c0e53af93"
+  ],
+  "cmd/graymatter/store_utility.go": [
+    "5e754c240f9bc151bc4699f25e3baa6cb4e4af9f3d2b7c1d7292a265744d94f0",
+    "5e754c240f9bc151bc4699f25e3baa6cb4e4af9f3d2b7c1d7292a265744d94f0"
+  ],
+  "cmd/graymatter/sysproc_windows.go": [
+    "498ee921e7c2a0c9c40b321866571999ed11bc119f0f549831d6757c0d07c855",
+    "498ee921e7c2a0c9c40b321866571999ed11bc119f0f549831d6757c0d07c855"
+  ],
+  "cmd/graymatter/tui_dashboard.go": [
+    "f45a16be0426c18c4dcf30830d24a87f5bc279784574a6323060f12c5ea8daa5",
+    "f45a16be0426c18c4dcf30830d24a87f5bc279784574a6323060f12c5ea8daa5"
+  ],
+  "cmd/graymatter/tui_lineage.go": [
+    "e529887bce285310e0f9efda92659aa0e6a8777745d08735481a8bc0fb56559a",
+    "e529887bce285310e0f9efda92659aa0e6a8777745d08735481a8bc0fb56559a"
+  ],
+  "cmd/graymatter/tui_preferences.go": [
+    "c6f544bffcc04a6387e3bea0c16deef599f6df5ea25d6f8706fd5699c9c3ed44",
+    "3ddcf9c82f63a2d5d4540f0af008fac27afb75ab0b9e7d491b91f3d6e66bb2f3"
+  ],
+  "cmd/graymatter/tui_styles.go": [
+    "b56654f6c4627fa08372d594f03f7992b40e7662da01893314677c859140ea2a",
+    "b56654f6c4627fa08372d594f03f7992b40e7662da01893314677c859140ea2a"
+  ],
+  "cmd/graymatter/tui_usage.go": [
+    "ae2f9ca534afac3c9a6a7cc26e8a3718c205fa8215edc43722966a372fdc8015",
+    "ae2f9ca534afac3c9a6a7cc26e8a3718c205fa8215edc43722966a372fdc8015"
+  ],
+  "cmd/graymatter/tui_usage_view.go": [
+    "8f42d060a7fde00d495235deaa6a123770d2a39b8dbc69c317692390c2a5c226",
+    "8f42d060a7fde00d495235deaa6a123770d2a39b8dbc69c317692390c2a5c226"
+  ],
+  "cmd/graymatter/tui_workbench_details.go": [
+    "ff871f080c342fb57c3995b62a0de612dbbc30230ca2aec56d0a9deb75095b61",
+    "ff871f080c342fb57c3995b62a0de612dbbc30230ca2aec56d0a9deb75095b61"
+  ],
+  "cmd/graymatter/tui_workbench_keys.go": [
+    "36dff012cddcb60b6ffd571b6420b1e88f1dc6be779ab0294dcff3ccb8b1b265",
+    "36dff012cddcb60b6ffd571b6420b1e88f1dc6be779ab0294dcff3ccb8b1b265"
+  ],
+  "cmd/graymatter/tui_workbench_shell.go": [
+    "3d17ea31ef547e5318bba013d67c2de9b1d51ebebdcde8e1296f265dc44a9e8b",
+    "3d17ea31ef547e5318bba013d67c2de9b1d51ebebdcde8e1296f265dc44a9e8b"
+  ],
+  "cmd/graymatter/tui_workbench_view.go": [
+    "2e8a0b03ed9235515d7f42aace4c62988fec9ae5df3019d6e83256484fdd2fd6",
+    "2e8a0b03ed9235515d7f42aace4c62988fec9ae5df3019d6e83256484fdd2fd6"
+  ],
+  "config.go": [
+    "38a67188c070786c7425e9d0c82382f3f7231931cc2b66de9011fabcf73481f5",
+    "38a67188c070786c7425e9d0c82382f3f7231931cc2b66de9011fabcf73481f5"
+  ],
+  "graymatter.go": [
+    "98549dcdab1a45d8a3ecc813aab6715ac71f0f8be0715a40110152ec72b38742",
+    "98549dcdab1a45d8a3ecc813aab6715ac71f0f8be0715a40110152ec72b38742"
+  ],
+  "inspection.go": [
+    "b83e67d5e0b118ace4102a48e5d3d730173a07a6eefe09cbea442aca4e18421a",
+    "b83e67d5e0b118ace4102a48e5d3d730173a07a6eefe09cbea442aca4e18421a"
+  ],
+  "internal/anthropicclient/messages.go": [
+    "ec1a73239853c63a193fb73e1c54615c24e1543188bba6316932f2863ebb3145",
+    "ec1a73239853c63a193fb73e1c54615c24e1543188bba6316932f2863ebb3145"
+  ],
+  "internal/providerhttp/client.go": [
+    "e6ea012115ea4e00e7888ddbffd9f0d5cc9788301062901c59368f79dcf63b4f",
+    "e6ea012115ea4e00e7888ddbffd9f0d5cc9788301062901c59368f79dcf63b4f"
+  ],
+  "internal/providerurl/url.go": [
+    "6f17f0e98f0f9d4de6e385ea2eb2be734506af238fad22ba29c3ee79723e59c9",
+    "6f17f0e98f0f9d4de6e385ea2eb2be734506af238fad22ba29c3ee79723e59c9"
+  ],
+  "internal/testhook/scans.go": [
+    "e24af837f6c4bdd775f4f1fa2cb3123f8fce6a38f97de267de15eb3bbb1c4b7f",
+    "e24af837f6c4bdd775f4f1fa2cb3123f8fce6a38f97de267de15eb3bbb1c4b7f"
+  ],
+  "internal/tokens/tokens.go": [
+    "2613ef8d50d736f06750173dcb5a43537b3dbac1e1fef912a058f49e386e676e",
+    "2613ef8d50d736f06750173dcb5a43537b3dbac1e1fef912a058f49e386e676e"
+  ],
+  "pkg/embedding/keyword.go": [
+    "736494c7ce43d6ba3021802205602992e633d801a9f3948b41c19f0838ae30bc",
+    "736494c7ce43d6ba3021802205602992e633d801a9f3948b41c19f0838ae30bc"
+  ],
+  "pkg/embedding/ollama.go": [
+    "6512807b7bac7d187365f77ee48812fa5bdeb6c53d271a3133e56453ab39207b",
+    "6512807b7bac7d187365f77ee48812fa5bdeb6c53d271a3133e56453ab39207b"
+  ],
+  "pkg/embedding/openai.go": [
+    "91546a96330cbb7f6c10d73371f01bbb816a58c2480e9835333e77ac588cf1d7",
+    "91546a96330cbb7f6c10d73371f01bbb816a58c2480e9835333e77ac588cf1d7"
+  ],
+  "pkg/embedding/provider.go": [
+    "b999a7731d7062f34447f407876eeb4cf7da5fe274fb1c6d6f3723527ae9bf8d",
+    "765ad75ca7e604614438c72df4315881cace09bf4463167c036ac7c745bafc49"
+  ],
+  "pkg/embedding/voyage.go": [
+    "c81427af91f1cf1d120f97fa5b0837a730e0c352d3feb58887e1d61f60d62edb",
+    "c81427af91f1cf1d120f97fa5b0837a730e0c352d3feb58887e1d61f60d62edb"
+  ],
+  "pkg/memory/alias.go": [
+    "3bbde769003d02415f0879239b9db165b6fa77d9bc83033d48f0239b758ab71c",
+    "3bbde769003d02415f0879239b9db165b6fa77d9bc83033d48f0239b758ab71c"
+  ],
+  "pkg/memory/anthropic.go": [
+    "a612a5cb3c35a1248566314c02531bb4ca6539a2a2bd3f99480afd5e715abf4d",
+    "a612a5cb3c35a1248566314c02531bb4ca6539a2a2bd3f99480afd5e715abf4d"
+  ],
+  "pkg/memory/batch.go": [
+    "f99fbca90668d1c656a3d2493f3bacd2cd34724698d118b77f29a07972b3c9d4",
+    "f99fbca90668d1c656a3d2493f3bacd2cd34724698d118b77f29a07972b3c9d4"
+  ],
+  "pkg/memory/citation.go": [
+    "6f9146fcf4d4d6f39fcd517aa0226174bee0f94315849ef8a63d252a89d24543",
+    "6f9146fcf4d4d6f39fcd517aa0226174bee0f94315849ef8a63d252a89d24543"
+  ],
+  "pkg/memory/citation_import.go": [
+    "e12ebbc2efb8b6b6b685532da566e09f81a1a31c22dc5d49e5482fe64fe6b65b",
+    "32d05e7f35875abdc823ba1c989954e6d3e25eb9aab998f7910ca590d7737d67"
+  ],
+  "pkg/memory/confidence.go": [
+    "5886b9f8f95ed63b842c8dae1102ee4fff93e0ed02d7991938cfd347d5f20cc4",
+    "5886b9f8f95ed63b842c8dae1102ee4fff93e0ed02d7991938cfd347d5f20cc4"
+  ],
+  "pkg/memory/consolidate.go": [
+    "11a6836f65711940c07bac25aae88d833262a306135b871a07c04654d5ea8ae6",
+    "11a6836f65711940c07bac25aae88d833262a306135b871a07c04654d5ea8ae6"
+  ],
+  "pkg/memory/consolidation_report.go": [
+    "6d3fe82161300f05d18da58a2a788bb4a4d44967891ac96010d323215626574d",
+    "6d3fe82161300f05d18da58a2a788bb4a4d44967891ac96010d323215626574d"
+  ],
+  "pkg/memory/disk_free_windows.go": [
+    "07f3daa2e762415caf69a6b683c4b1bf9f9e588402373a1b5242b14ac34e198f",
+    "07f3daa2e762415caf69a6b683c4b1bf9f9e588402373a1b5242b14ac34e198f"
+  ],
+  "pkg/memory/embedhealth.go": [
+    "084cd3abd0809ddbfb190195cfa9aa53fd01767b708e7fa9435997c858590ca1",
+    "084cd3abd0809ddbfb190195cfa9aa53fd01767b708e7fa9435997c858590ca1"
+  ],
+  "pkg/memory/explain.go": [
+    "65e94ea1f5bec5463b1493d71dab21b0d2befb6a9c7d7a2cf70fd633b1b59116",
+    "65e94ea1f5bec5463b1493d71dab21b0d2befb6a9c7d7a2cf70fd633b1b59116"
+  ],
+  "pkg/memory/extract.go": [
+    "b75269146d0795ca5aacdddb5e28a9f09abcacadb2006dd95f7131f2eae17d90",
+    "b75269146d0795ca5aacdddb5e28a9f09abcacadb2006dd95f7131f2eae17d90"
+  ],
+  "pkg/memory/fact.go": [
+    "29900df4749a6d816390c4137f932971f3e8fef3d4a0408bbb0c3a144d2979f4",
+    "29900df4749a6d816390c4137f932971f3e8fef3d4a0408bbb0c3a144d2979f4"
+  ],
+  "pkg/memory/feedback.go": [
+    "32935658b9ce8ccabb75e21f40b1b59d486bfa4405d5053e38c37a04b8328df9",
+    "32935658b9ce8ccabb75e21f40b1b59d486bfa4405d5053e38c37a04b8328df9"
+  ],
+  "pkg/memory/graph_provenance.go": [
+    "51c66b041f9be1aa83268c6093ccb27de78e30afe0216127c39a2fc9576c9bbb",
+    "51c66b041f9be1aa83268c6093ccb27de78e30afe0216127c39a2fc9576c9bbb"
+  ],
+  "pkg/memory/index.go": [
+    "14fa4bfae8dd878ac2a0796d5f0000d990913e118cd684d54dde717f9db3fc4c",
+    "14fa4bfae8dd878ac2a0796d5f0000d990913e118cd684d54dde717f9db3fc4c"
+  ],
+  "pkg/memory/inspection.go": [
+    "40348bfb05a171f6e0dce120fe7fcd3c843ff949ea4724b24e40f4eaa7646bfa",
+    "40348bfb05a171f6e0dce120fe7fcd3c843ff949ea4724b24e40f4eaa7646bfa"
+  ],
+  "pkg/memory/lifecycle.go": [
+    "b41ff2d565d2904c46bf48bc91f602085b3f9ddb504ad7ac19dac68043c93056",
+    "b41ff2d565d2904c46bf48bc91f602085b3f9ddb504ad7ac19dac68043c93056"
+  ],
+  "pkg/memory/lineage.go": [
+    "ca0b877d908dfa7176f802c8b5c6ca302c4b20bf04296b9803ac0929120f9b03",
+    "ca0b877d908dfa7176f802c8b5c6ca302c4b20bf04296b9803ac0929120f9b03"
+  ],
+  "pkg/memory/lineage_backup.go": [
+    "c065a914d7ef3576d2d584cad9612774c552b3e35e746cfff3e16f412cab1241",
+    "e0de2a4540cae56560de2e2250313f4ae6bdd010fe2c91668212b04b1718bf33"
+  ],
+  "pkg/memory/lineage_read.go": [
+    "4acb4470bcf5aed1e4c580d41288739fa3bc1112930ef2c369af92bb29aabf6c",
+    "4acb4470bcf5aed1e4c580d41288739fa3bc1112930ef2c369af92bb29aabf6c"
+  ],
+  "pkg/memory/recall.go": [
+    "2c8c6e46e3285b224288291f5db182b52de750391fa9914b23c5497fed103717",
+    "2c8c6e46e3285b224288291f5db182b52de750391fa9914b23c5497fed103717"
+  ],
+  "pkg/memory/recall_confidence.go": [
+    "88b4717ec131a2e7e39af14f40c79158498b2fef376a4d6c68c5d928abca6c57",
+    "88b4717ec131a2e7e39af14f40c79158498b2fef376a4d6c68c5d928abca6c57"
+  ],
+  "pkg/memory/recall_indexed.go": [
+    "0bc655c8aaedf78a16db692a8447b42b35b2d038f6869658551238c5a9b3d3b3",
+    "0bc655c8aaedf78a16db692a8447b42b35b2d038f6869658551238c5a9b3d3b3"
+  ],
+  "pkg/memory/recall_review.go": [
+    "71e549bc5aad6862adeca907545f720081bdd9b5d6393a7a389b79132867b4a3",
+    "71e549bc5aad6862adeca907545f720081bdd9b5d6393a7a389b79132867b4a3"
+  ],
+  "pkg/memory/replacement_ids.go": [
+    "0abc721cbd4294818bfde1d3216eb99bf48db267f707487cb4195e9e73738864",
+    "0abc721cbd4294818bfde1d3216eb99bf48db267f707487cb4195e9e73738864"
+  ],
+  "pkg/memory/review_analyze.go": [
+    "387b47ae322ee13b7c0443e35e9f51def3dce3aa545f5f74b9f209435fde4abd",
+    "5babe213a253e79111f8c5b70d7a7312dedfbb19feb65bcb179496bc52c01159"
+  ],
+  "pkg/memory/review_analyze_response.go": [
+    "33cfff4f303f0f2c22934fd8478a1b53e98abc46e6bdcc7ad56056e860ee010b",
+    "33cfff4f303f0f2c22934fd8478a1b53e98abc46e6bdcc7ad56056e860ee010b"
+  ],
+  "pkg/memory/review_backup.go": [
+    "e0700c4f9e8e1923ab2efa09fee83be71995c8b65c9c5bfc35b15a6c2e7a558b",
+    "e0700c4f9e8e1923ab2efa09fee83be71995c8b65c9c5bfc35b15a6c2e7a558b"
+  ],
+  "pkg/memory/review_evidence.go": [
+    "ce16753bdae0da453d0e7b34a8daa3e218cc696b5dbd9251b585c7643be0a173",
+    "ce16753bdae0da453d0e7b34a8daa3e218cc696b5dbd9251b585c7643be0a173"
+  ],
+  "pkg/memory/review_journal.go": [
+    "82fa25c0d7dd6e00a376a14b88f8d7b48213aba5109050576ae35df2b5900d41",
+    "82fa25c0d7dd6e00a376a14b88f8d7b48213aba5109050576ae35df2b5900d41"
+  ],
+  "pkg/memory/review_journal_actions.go": [
+    "f1842b5ff4f70d46ca70ba22bc07f1aee8448679115258140c539512eead8063",
+    "f1842b5ff4f70d46ca70ba22bc07f1aee8448679115258140c539512eead8063"
+  ],
+  "pkg/memory/review_journal_read.go": [
+    "f01241c9187478d786c4da066737060d8a404dcf4e34709744624e884b33b599",
+    "f01241c9187478d786c4da066737060d8a404dcf4e34709744624e884b33b599"
+  ],
+  "pkg/memory/review_owner_config.go": [
+    "ccd08e94be1b0bb5e5e7dfaec2bf9229b5b6dde7cb3f5ce2053d898b8755910c",
+    "ccd08e94be1b0bb5e5e7dfaec2bf9229b5b6dde7cb3f5ce2053d898b8755910c"
+  ],
+  "pkg/memory/revise.go": [
+    "98c45bf0e930a97e5ebd8e1634c73f2c91f005b5a6403ddca5210a8c22320056",
+    "98c45bf0e930a97e5ebd8e1634c73f2c91f005b5a6403ddca5210a8c22320056"
+  ],
+  "pkg/memory/revision_vectors.go": [
+    "368f3b574c90612c0a79466fee23e0e3f68354ffc2896b974e6505d60cbf3df5",
+    "368f3b574c90612c0a79466fee23e0e3f68354ffc2896b974e6505d60cbf3df5"
+  ],
+  "pkg/memory/rpc/acl_windows.go": [
+    "130ca0d831b409c292eddacc3cd733aff9661e34e30095b01ec10b7fbf78b05c",
+    "130ca0d831b409c292eddacc3cd733aff9661e34e30095b01ec10b7fbf78b05c"
+  ],
+  "pkg/memory/rpc/batch.go": [
+    "b70f1d71e6bb5347253884fa5dcc1639e1aafb12790a6c279b628c6c086b4935",
+    "b70f1d71e6bb5347253884fa5dcc1639e1aafb12790a6c279b628c6c086b4935"
+  ],
+  "pkg/memory/rpc/citation.go": [
+    "4a662d2f727e51fb591d8001f0c468fe14bec0889030181b191f2f4d1861e9b5",
+    "4a662d2f727e51fb591d8001f0c468fe14bec0889030181b191f2f4d1861e9b5"
+  ],
+  "pkg/memory/rpc/client.go": [
+    "d38d29cc452ab2969876e9dad3f850084f1014a4b0321b851a063164c85d7d22",
+    "10781e01399724b18c5fc13c32871a0c27976eff0d815b1360ef8eb4e70c6a42"
+  ],
+  "pkg/memory/rpc/confidence.go": [
+    "2cfe1ae39201fefd5bd3656b2b2999c657613260569b1bd06d29070cdde99a54",
+    "2cfe1ae39201fefd5bd3656b2b2999c657613260569b1bd06d29070cdde99a54"
+  ],
+  "pkg/memory/rpc/consolidation_report.go": [
+    "09d010ac5af90f48a3c78b45cc672af50adff719628ef56902413d6ef4b5a4f1",
+    "09d010ac5af90f48a3c78b45cc672af50adff719628ef56902413d6ef4b5a4f1"
+  ],
+  "pkg/memory/rpc/context_client.go": [
+    "d5f5fc18fd817b9c4457ff45c5e29fa853477be5e172082ddb3c27691ff63327",
+    "a42eb88fd2f0fc597e87d48536f22f3558d17acc1ea0c177730c07d75f396b81"
+  ],
+  "pkg/memory/rpc/inspection.go": [
+    "0ccfedfd87d6c501fbc1d676e12e3a748a68d2b5581a597bf13867ca9b5d06eb",
+    "0ccfedfd87d6c501fbc1d676e12e3a748a68d2b5581a597bf13867ca9b5d06eb"
+  ],
+  "pkg/memory/rpc/inspection_context.go": [
+    "8c178df1178155f6201c9e54d8dc75e0cc83d31987e9d918ec7c04ce1a5b76a5",
+    "e06850eec44e498acbe7cd8d1bff01aaeca247e34c17747623562fa3f774c4ad"
+  ],
+  "pkg/memory/rpc/legacy_lifecycle.go": [
+    "570e0087d502f5dd67271cd35496ac64a51c378da15885fc1f134aed94a5634a",
+    "570e0087d502f5dd67271cd35496ac64a51c378da15885fc1f134aed94a5634a"
+  ],
+  "pkg/memory/rpc/lineage.go": [
+    "a8b2991e0a8899d69731dc0869caea68727af164a202f59139f7adb6a8598c66",
+    "a8b2991e0a8899d69731dc0869caea68727af164a202f59139f7adb6a8598c66"
+  ],
+  "pkg/memory/rpc/review.go": [
+    "ac273263b1f6972335526bd10b0b98c4539e3cc5a1fa398061a9e1acd1a7034c",
+    "ac273263b1f6972335526bd10b0b98c4539e3cc5a1fa398061a9e1acd1a7034c"
+  ],
+  "pkg/memory/rpc/server.go": [
+    "6523e7230207d9acc0db92e2935f9065bc1e7e772c7744923acadfcacdb4fe9e",
+    "04a1e99f75ecaf329759f7196259fdb25e8a51149ab500185391c3d374811ba1"
+  ],
+  "pkg/memory/rpc/sock.go": [
+    "3788495ad3932a55448279765f1e2834c94ad8b9149344f3e09b9f86ab0fd795",
+    "9bb7a217976be6d59d305c36aa1028a9405c90df38438021343828a5c10f8869"
+  ],
+  "pkg/memory/rpc/sock_windows.go": [
+    "dc01d02688b5722223914eb7c4ec80a68a1dff0b9fb7d350c413e459ba776c8c",
+    "dc01d02688b5722223914eb7c4ec80a68a1dff0b9fb7d350c413e459ba776c8c"
+  ],
+  "pkg/memory/rpc/subject.go": [
+    "0bf30be8dee71d50f6812c514e248597e941496ef920f3d599cba1cbbdd9b8f2",
+    "0bf30be8dee71d50f6812c514e248597e941496ef920f3d599cba1cbbdd9b8f2"
+  ],
+  "pkg/memory/rpc/subject_issues.go": [
+    "486db34c522fff642e4ad540801d0732b5aa2886ca9f8a88a33effeb57761983",
+    "486db34c522fff642e4ad540801d0732b5aa2886ca9f8a88a33effeb57761983"
+  ],
+  "pkg/memory/rpc/utility.go": [
+    "7dd1a278319e40bae9ee9b7d98b2bc749dba7a5aef2bcf06d564c9cb388994fb",
+    "7dd1a278319e40bae9ee9b7d98b2bc749dba7a5aef2bcf06d564c9cb388994fb"
+  ],
+  "pkg/memory/rpc/wire.go": [
+    "02a2642e0c706c8cd281b618114a8bce1db5339b0baa23845e8568c077f5bbc8",
+    "02a2642e0c706c8cd281b618114a8bce1db5339b0baa23845e8568c077f5bbc8"
+  ],
+  "pkg/memory/stem.go": [
+    "a837808432a8c437a8189c8d0fcb223e1ea3bdf1bc0c7da1a75c956d75aa0686",
+    "a837808432a8c437a8189c8d0fcb223e1ea3bdf1bc0c7da1a75c956d75aa0686"
+  ],
+  "pkg/memory/store.go": [
+    "ad262418c46b80985e065b4b72b314a82789ce60eab37d5217d58fa7c97b4ddc",
+    "e72466a88523142e78962262f705604630280dcd4854f00a303e4e2992fa3787"
+  ],
+  "pkg/memory/subject_backup.go": [
+    "a46dda5ff8b4cd06a2cf23cd8b7cbe681fa13e13e2ee6326c8ba80ba241f3f52",
+    "a46dda5ff8b4cd06a2cf23cd8b7cbe681fa13e13e2ee6326c8ba80ba241f3f52"
+  ],
+  "pkg/memory/subject_heads.go": [
+    "b099e3375d4a344560f29d89fdf76e0971fc5e5c2a13a9dd14b0acb2a1a7ac3b",
+    "b099e3375d4a344560f29d89fdf76e0971fc5e5c2a13a9dd14b0acb2a1a7ac3b"
+  ],
+  "pkg/memory/subject_issues.go": [
+    "9d3a4cd05207a4b333370a2917320d7ed98cd60d609cb143ac01e4ed9eba5284",
+    "9d3a4cd05207a4b333370a2917320d7ed98cd60d609cb143ac01e4ed9eba5284"
+  ],
+  "pkg/memory/subject_options.go": [
+    "4a850649dfeeb02b65c49717136dca19f2bca22a0396b812f4ff7d1c6f4f4ca5",
+    "4a850649dfeeb02b65c49717136dca19f2bca22a0396b812f4ff7d1c6f4f4ca5"
+  ],
+  "pkg/memory/subject_read.go": [
+    "9db2adf79d97074ec978279239849ced2766b78e69850572f3fb129a39e71ad6",
+    "9db2adf79d97074ec978279239849ced2766b78e69850572f3fb129a39e71ad6"
+  ],
+  "pkg/memory/subject_read_cache.go": [
+    "0fbb4c2597002ed588e212c4aec999c03a695fb268d2bd862be2eb478ee624c0",
+    "0fbb4c2597002ed588e212c4aec999c03a695fb268d2bd862be2eb478ee624c0"
+  ],
+  "pkg/memory/subject_suggestions.go": [
+    "eab7a0f036180d7cb5811f20528d17550275d4e627a346fb6580c7ef9ac05745",
+    "eab7a0f036180d7cb5811f20528d17550275d4e627a346fb6580c7ef9ac05745"
+  ],
+  "pkg/memory/subject_targets.go": [
+    "0e91c2f0965b5bebeec69b3a89af9f7d4813a5ac3376cfc2ff3f760e126cf6e1",
+    "0e91c2f0965b5bebeec69b3a89af9f7d4813a5ac3376cfc2ff3f760e126cf6e1"
+  ],
+  "pkg/memory/subject_types.go": [
+    "047ffce89b114cfdf2edee7e5a67f6a5524d5ea33b6821440d4e22e1e8b6039e",
+    "047ffce89b114cfdf2edee7e5a67f6a5524d5ea33b6821440d4e22e1e8b6039e"
+  ],
+  "pkg/memory/subject_write.go": [
+    "bf6fa2a5d9226ea9302d2fc7568e55b30a2780e61399369957277f05305b5a0a",
+    "bf6fa2a5d9226ea9302d2fc7568e55b30a2780e61399369957277f05305b5a0a"
+  ],
+  "pkg/memory/summary.go": [
+    "084b869b96ce5e29fdc973ebeb7cc9892032ec7c8fbf285e8f5e3aaa3eebca9a",
+    "084b869b96ce5e29fdc973ebeb7cc9892032ec7c8fbf285e8f5e3aaa3eebca9a"
+  ],
+  "pkg/memory/usagealias.go": [
+    "c3aa1276778314422f2f378067c2b82be7ed18465dee0ca475d7757e209b0dca",
+    "c3aa1276778314422f2f378067c2b82be7ed18465dee0ca475d7757e209b0dca"
+  ],
+  "pkg/memory/utility.go": [
+    "a0640944be7a713ff939851c7267eff6cfb0ac774278da6934762248b7d4b497",
+    "a0640944be7a713ff939851c7267eff6cfb0ac774278da6934762248b7d4b497"
+  ],
+  "pkg/memory/vector_bin.go": [
+    "7391679f192579c09a4b09c69a01ea7437c536dfe4d0c00fcce19b14b26df838",
+    "7391679f192579c09a4b09c69a01ea7437c536dfe4d0c00fcce19b14b26df838"
+  ],
+  "pkg/memory/vector_coverage.go": [
+    "9d5db685fb190bf8e986c11f99bd3f634ca8d08fe4f733da3095b0c2161b8225",
+    "9d5db685fb190bf8e986c11f99bd3f634ca8d08fe4f733da3095b0c2161b8225"
+  ],
+  "pkg/memory/vector_index.go": [
+    "c03b889f019472a6302e1cce3c379e84fd9a5f3f4398e79cce722b7034f339b4",
+    "3bb5ba015d437e50a83765c935f6af9dbbe874c4590f68466ad4c6e9e57ecff3"
+  ],
+  "pkg/memory/vector_retire.go": [
+    "52f2fbaeae028439c61c9ea072abe8a87940efe320dd8bac60d6ffbfb8877c8b",
+    "bd2a1b51bac4871085ea17c9a1d0ca8807e1e7069a6c183dd49c420b53750ca3"
+  ],
+  "pkg/memory/vector_retire_windows.go": [
+    "39de557e612df5455e33247436dc5de5ec44ec3bcb350b90f58e0619dd0b3268",
+    "af9e96e9cc3d5efc40bcf992b2a73a02ecbbd3237c00ef7dad5c5fdd3b1eb526"
+  ],
+  "pkg/memory/vectorstore.go": [
+    "0debbc09dc0c8309eeec66dd2a1877b82817904344002b5b53d561ebb1616a95",
+    "0debbc09dc0c8309eeec66dd2a1877b82817904344002b5b53d561ebb1616a95"
+  ]
+}

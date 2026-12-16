@@ -1,0 +1,33 @@
+{
+  "attempt": "1",
+  "binary": "b7819ea72e310c92f8d7a500459e0ff5698de9c83c0b028f91ff3db58dc50e7c",
+  "generator": "a797023a355a5ab3d8db8775bfd073d39214be9e4d656e2cb2e45c5db16eaa0c",
+  "go": [
+    "go1.26.12",
+    "windows",
+    "amd64"
+  ],
+  "instrument": {
+    "commit": "157b5f0fc3ec8c15d78a6b5c68ebbebcdf609e57",
+    "tree": "772b3f23342b786eaf431855debbe088ecfe11d7"
+  },
+  "manifest": "0c3af16c6d2c1af60e52c926899185b006ed75c630dcb4005dba7b6f4245d630",
+  "matrix": [
+    "windows-latest",
+    "1.26.12"
+  ],
+  "product": {
+    "commit": "15172139912d5c7b59d56229ed3685aedabfe4b6",
+    "tree": "163dc80df91d07c10409964722927dfe716cd29d"
+  },
+  "product_sources": "5a3f9ac0214b443ec97bde939216acef11b466346b573f242b37216177c9c3df",
+  "run": "49786293677",
+  "sites": "748ce1a603db914944eb074b78a356e7997d1f16f60c3e74b9c6556ee8d088a1",
+  "sources": {
+    "go.mod": "b295230260a4d6237c61005eae6a44713cb671ba25a0f29db555327fcbd784fd",
+    "main.go": "c6f991f38f59ed046d331e8d4d0823a62e4c8044896a06b3b05fdf52cb10f5d1",
+    "observer/observer.go": "a4f8a8ee34b29f32a31cd537c0effcb55a62f80990706420d28754c15a3e0175",
+    "run.py": "008f3628603b6d2435a75d944f89034e56ca88f91fd8a9d361156cd37133339c"
+  },
+  "workflow": "42f09648a7f91a6331fe3e4f956bd8b5c3034936293a12a835264764da5d492a"
+}
