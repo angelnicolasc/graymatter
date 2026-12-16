@@ -1,4 +1,4 @@
-name: Hook operation counts
+name: Hook counts and Windows latency
 
 on:
   push:
@@ -9,7 +9,8 @@ permissions:
 
 env:
   GOTOOLCHAIN: local
-  REVISION: 15172139912d5c7b59d56229ed3685aedabfe4b6
+  CONTROL: 15172139912d5c7b59d56229ed3685aedabfe4b6
+  HANDSHAKE: 21f4d1e182e9e8d813ac4aac919b8ff09cbeaf3a
 
 jobs:
   measure:
@@ -26,39 +27,102 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 2
           path: instrument
           persist-credentials: false
 
       - name: Check out the baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.REVISION }}
-          path: product
+          ref: ${{ env.CONTROL }}
+          path: control
+          persist-credentials: false
+
+      - name: Check out the handshake
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HANDSHAKE }}
+          path: handshake
           persist-credentials: false
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: ${{ matrix.go }}
+          go-version: ${{ matrix.go == '1.25' && '1.25.14' || matrix.go }}
           cache: false
 
-      - name: Verify revisions and measure all eight hook cases
+      - name: Verify revisions and compare eight pairs of hook receipts
         shell: bash
         env:
           GO_VERSION: ${{ matrix.go }}
           RUNNER_LABEL: ${{ matrix.os }}
         run: |
           if [[ "$RUNNER_OS" == Windows ]]; then
-            python instrument/.github/hook-counts/run.py
+            python -B instrument/.github/hook-counts/measure.py
           else
-            python3 instrument/.github/hook-counts/run.py
+            python3 -B instrument/.github/hook-counts/measure.py
           fi
 
       - name: Save operation counts and provenance
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: hooks-${{ env.REVISION }}-${{ matrix.os }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: receipts/*.json
+          name: hooks-${{ env.HANDSHAKE }}-${{ matrix.os }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipts/
+          archive: true
+          retention-days: 14
+          if-no-files-found: error
+
+  latency:
+    name: Windows latency (Go ${{ matrix.go }} / ${{ matrix.load }} / ${{ matrix.order }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.25", "1.26.12"]
+        load: [idle, loaded]
+        order: [CHHC, HCCH]
+
+    steps:
+      - name: Check out the measurement tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: instrument
+          persist-credentials: false
+
+      - name: Check out the baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.CONTROL }}
+          path: control
+          persist-credentials: false
+
+      - name: Check out the handshake
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HANDSHAKE }}
+          path: handshake
+          persist-credentials: false
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ matrix.go == '1.25' && '1.25.14' || matrix.go }}
+          cache: false
+
+      - name: Run four uninstrumented benchmarks on the same machine
+        env:
+          RUNNER_LABEL: windows-latest
+        run: >-
+          python -B instrument/.github/hook-counts/windows.py
+          --go "${{ matrix.go }}" --load "${{ matrix.load }}" --order "${{ matrix.order }}"
+
+      - name: Save benchmark reports and provenance
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: latency-${{ env.HANDSHAKE }}-${{ matrix.load }}-${{ matrix.order }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipts/
           archive: true
           retention-days: 14
           if-no-files-found: error

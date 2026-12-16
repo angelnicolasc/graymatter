@@ -1,0 +1,18 @@
+{
+  "mode": "compare",
+  "control": {
+    "commit": "15172139912d5c7b59d56229ed3685aedabfe4b6",
+    "tree": "163dc80df91d07c10409964722927dfe716cd29d"
+  },
+  "handshake": {
+    "commit": "21f4d1e182e9e8d813ac4aac919b8ff09cbeaf3a",
+    "tree": "402a7ef40980e8d660cbc09ba47a9fee15a1eeab"
+  },
+  "inventory": {
+    "commit": "c5de86eb01c3ae33ae030212a98d6661a3ff3028",
+    "tree": "e5cd7d66e6b077363e21af33852ab4eb3b254d07",
+    "index_sha256": "e5591db115bca16eb6e47ba4ae16b802d134090f8426e3b2d5dd8d88c322bf84"
+  },
+  "counts": "Use all eight pinned rows in each of six cells. Require the original control and exactly the declared increments for the handshake. Keep the same effects and connection graph. Never offset a missing operation with a different one.",
+  "latency": "Run four uninstrumented benchmarks per Windows block. C denotes the control and H the handshake. Retain both orders under both load conditions on both toolchains. Report all eight blocks, including budget overruns. Timing differences are descriptive."
+}
