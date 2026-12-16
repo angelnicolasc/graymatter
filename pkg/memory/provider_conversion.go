@@ -69,7 +69,10 @@ func (s *Store) liveProviderHistory() (bool, error) {
 		return forEachFactRow(tx, func(ns, id, raw []byte, _, _ *bolt.Bucket) error {
 			if !live {
 				f, err := unmarshalFact(raw)
-				live = err != nil || indexEligible(f, string(ns), id)
+				switch rowStatus(f, err, string(ns), id) {
+				case 0, markUndecodable, markIdentityMismatch:
+					live = true
+				}
 			}
 			return nil
 		})
@@ -92,7 +95,30 @@ func (s *Store) providerOffline() bool {
 	return ok && auto.Family() == ""
 }
 
-func (s *Store) pendingNeedsProvider(ns string, f Fact, dims int) bool {
+// Read the fact and its provenance in one snapshot. Only a missing row
+// permits dropping an intent without inspecting the fact.
+func (s *Store) pendingFact(ns, id string, dims int) (f Fact, found, convert bool, err error) {
+	err = s.db.View(func(tx *bolt.Tx) error {
+		root := tx.Bucket(bucketFacts)
+		if root == nil {
+			return errors.New("missing fact bucket")
+		}
+		rows := root.Bucket([]byte(ns))
+		if rows == nil || rows.Get([]byte(id)) == nil {
+			return nil
+		}
+		current, readErr := factInTx(tx, ns, id)
+		if readErr != nil {
+			return errors.New("cannot read a pending fact or its history")
+		}
+		f, found = current, true
+		convert = s.pendingNeedsProvider(tx, ns, current, dims)
+		return nil
+	})
+	return
+}
+
+func (s *Store) pendingNeedsProvider(tx *bolt.Tx, ns string, f Fact, dims int) bool {
 	if s.embedder == nil || f.IsSuperseded() || !f.Embeddable() {
 		return false
 	}
@@ -108,12 +134,11 @@ func (s *Store) pendingNeedsProvider(ns string, f Fact, dims int) bool {
 	if !s.route.strict {
 		return false
 	}
-	var accepted bool
-	err := s.db.View(func(tx *bolt.Tx) error {
-		accepted = s.route.accepts(tx, []byte(ns), []byte(f.ID), encodeVector(f.Embedding))
-		return nil
-	})
-	return err == nil && !accepted
+	if _, auto := s.embedder.(*embedding.Automatic); auto && !readProviderRecord(tx).converting {
+		// A normal retry cannot authorize a new conversion of existing vectors.
+		return false
+	}
+	return !s.route.accepts(tx, []byte(ns), []byte(f.ID), encodeVector(f.Embedding))
 }
 
 // The request runs outside bbolt. Validate the previous vector as well as
@@ -149,6 +174,11 @@ func (s *Store) commitConversion(ctx context.Context, ns string, before Fact, fr
 				return err
 			}
 		}
+		if barrier := s.cfg.beforeConversionCommit; barrier != nil {
+			if err := barrier(ns, before.ID); err != nil {
+				return err
+			}
+		}
 		confirmed = current
 		return ctx.Err()
 	})
@@ -161,21 +191,60 @@ func (e *conversionFailure) Error() string { return "embedding provider failed d
 func (e *conversionFailure) Unwrap() error { return e.cause }
 
 func (s *Store) reindexFact(ctx context.Context, agentID string, f *Fact, targetDims int) error {
-	if s.pendingNeedsProvider(agentID, *f, targetDims) {
-		fresh, err := s.embedder.Embed(ctx, f.Text)
-		if err != nil {
-			return &conversionFailure{err}
-		}
-		if len(fresh) == 0 {
-			return &conversionFailure{errors.New("empty vector")}
-		}
-		updated, err := s.commitConversion(ctx, agentID, *f, fresh)
-		if err != nil {
-			return fmt.Errorf("persist re-embedded fact: %w", err)
-		}
-		*f = updated
+	var convert bool
+	if err := s.db.View(func(tx *bolt.Tx) error {
+		convert = s.pendingNeedsProvider(tx, agentID, *f, targetDims)
+		return nil
+	}); err != nil {
+		return err
 	}
-	return s.addToVector(ctx, agentID, *f)
+	_, err := s.deliverPending(ctx, agentID, f, convert)
+	return err
+}
+
+// Report durable progress independently of delivery to the volatile index.
+func (s *Store) deliverPending(ctx context.Context, ns string, f *Fact, convert bool) (bool, error) {
+	if !convert {
+		return false, s.addToVector(ctx, ns, *f)
+	}
+	fresh, err := s.embedder.Embed(ctx, f.Text)
+	if err != nil {
+		return false, &conversionFailure{err}
+	}
+	if len(fresh) == 0 {
+		return false, &conversionFailure{errors.New("empty vector")}
+	}
+	updated, err := s.commitConversion(ctx, ns, *f, fresh)
+	if err != nil {
+		return false, fmt.Errorf("persist re-embedded fact: %w", err)
+	}
+	*f = updated
+	if barrier := s.cfg.afterConversionCommit; barrier != nil {
+		if err := barrier(ns, f.ID); err != nil {
+			return true, err
+		}
+	}
+	err = s.addToVector(ctx, ns, updated)
+	if err != nil && s.nativeVectors && s.builtInProvider() {
+		// A crash before this repair still leaves a complete canonical
+		// vector for the next build. Never repeat the provider call.
+		queueErr := s.updateSubjectReadMetadata(func(tx *bolt.Tx) error {
+			current, err := factInTx(tx, ns, f.ID)
+			if errors.Is(err, ErrFactChanged) {
+				return nil
+			}
+			if err != nil || current.IsSuperseded() || !current.Embeddable() {
+				return err
+			}
+			b, err := tx.Bucket(bucketPendingVector).CreateBucketIfNotExists([]byte(ns))
+			if err != nil {
+				return err
+			}
+			return b.Put([]byte(f.ID), []byte{1})
+		})
+		return true, errors.Join(err, queueErr)
+	}
+	return true, err
 }
 
 func (s *Store) finishConversion() error {
@@ -196,6 +265,10 @@ func (s *Store) finishConversion() error {
 		if err := s.finishModelTx(tx); err != nil {
 			return err
 		}
-		return tx.Bucket(bucketMeta).Delete(conversionKey)
+		meta := tx.Bucket(bucketMeta)
+		if err := meta.Delete(previousKey); err != nil {
+			return err
+		}
+		return meta.Delete(conversionKey)
 	})
 }

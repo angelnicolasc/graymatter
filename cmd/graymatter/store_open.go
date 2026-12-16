@@ -12,13 +12,24 @@ import (
 	"github.com/angelnicolasc/graymatter/pkg/memory"
 )
 
-// Only a user's first request can resume paused work. Automatic selection,
-// diagnostics and redials carry no such request.
+// Only the first open for a user-requested memory command can resume work
+// on the paused destination. An inherited environment is not such a request.
 func initialIntent(resume bool) daemon.OpenIntent {
-	return daemon.OpenIntent{
-		ResumePaused:   resume && os.Getenv("GRAYMATTER_HOOK_CHILD") != "1",
-		ExplicitFamily: explicitEmbeddingFamily(graymatter.DefaultConfig()),
+	if !resume || os.Getenv("GRAYMATTER_HOOK_CHILD") == "1" {
+		return daemon.OpenIntent{}
 	}
+	cfg := graymatter.DefaultConfig()
+	return daemon.OpenIntent{ResumePaused: cfg.EmbeddingMode != graymatter.EmbeddingKeyword}
+}
+
+// The initial MCP and hook opens can request a different provider. Neither
+// a repeated choice nor a change of model within a family resumes a pause.
+func providerChangeIntent() daemon.OpenIntent {
+	cfg := graymatter.DefaultConfig()
+	if os.Getenv("GRAYMATTER_HOOK_CHILD") == "1" || !cfg.EmbeddingSelected() || cfg.ValidateEmbedding() != nil {
+		return daemon.OpenIntent{}
+	}
+	return daemon.OpenIntent{ExplicitFamily: explicitEmbeddingFamily(cfg)}
 }
 
 func explicitEmbeddingFamily(cfg graymatter.Config) string {
@@ -49,14 +60,14 @@ func openCommandStore() (cliStore, error) {
 func openMCPStoreContext(ctx context.Context, dir string, initial bool) (cliStore, error) {
 	var intent daemon.OpenIntent
 	if initial {
-		intent = initialIntent(false)
+		intent = providerChangeIntent()
 	}
 	intent.Quiet = true
 	return openWithIntent(ctx, dir, intent, false)
 }
 
 func openHookStore(ctx context.Context, dir string, wait bool) (cliStore, error) {
-	intent := initialIntent(false)
+	intent := providerChangeIntent()
 	intent.DeferLong = !wait
 	intent.Quiet = true
 	return openWithIntent(ctx, dir, intent, true)
@@ -121,7 +132,7 @@ func (o *directOpening) progress(p memory.OpenProgress) error {
 	if err := o.ctx.Err(); err != nil {
 		return err
 	}
-	if o.hook && (p.Phase == "reembedding" || p.Phase == "migrating" && p.Total > 10000 || p.JSONFallback && p.Total > 10000) {
+	if o.hook && !p.Unavailable && (p.Phase == "reembedding" || p.Phase == "migrating" && p.Total > 10000 || p.JSONFallback && p.Total > 10000) {
 		return &daemon.OpenDeferredError{State: daemon.OpenState{Phase: p.Phase, Total: p.Total, Provider: p.Provider, JSONFallback: p.JSONFallback}}
 	}
 	return o.owner.Progress(p)

@@ -53,7 +53,11 @@ func (s *Store) embeddingCoverage(ctx context.Context) (EmbeddingCoverage, error
 				case markUndecodable, markIdentityMismatch, markExcluded:
 					return nil
 				}
-				f, err = unmarshalFactLite(raw)
+				if factRowMarkStatus(m) == 0 && (vec == nil || vec.Get(id) == nil) {
+					f, err = unmarshalFact(raw)
+				} else {
+					f, err = unmarshalFactLite(raw)
+				}
 			} else {
 				f, err = unmarshalFact(raw)
 			}

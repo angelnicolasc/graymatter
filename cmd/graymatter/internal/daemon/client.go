@@ -111,7 +111,7 @@ func ProjectID(dir string) string {
 	return id
 }
 
-func daemonArgs(absDir, startedBy string) []string {
+func daemonArgs(absDir, startedBy string, policy PausePolicy) []string {
 	if startedBy == "" {
 		wd, err := os.Getwd()
 		if err != nil {
@@ -120,15 +120,25 @@ func daemonArgs(absDir, startedBy string) []string {
 			startedBy = wd
 		}
 	}
-	return []string{"daemon", "run",
+	args := []string{"daemon", "run",
 		"--dir", absDir,
 		"--idle-exit", DefaultIdleExit.String(),
 		"--started-by", ProjectID(startedBy),
+		"--client-start",
 	}
+	if policy.Owner != "" {
+		args = append(args, "--pause-owner", policy.Owner)
+		if policy.ResumePaused {
+			args = append(args, "--resume-paused")
+		} else if family := providerFamily(policy.ExplicitFamily); family != "" {
+			args = append(args, "--resume-family", family)
+		}
+	}
+	return args
 }
 
 // spawnDaemonContext launches an independent daemon and reaps it when it exits.
-func spawnDaemonContext(ctx context.Context, absDir, startedBy string) error {
+func spawnDaemonContext(ctx context.Context, absDir, startedBy string, policy PausePolicy) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -152,7 +162,7 @@ func spawnDaemonContext(ctx context.Context, absDir, startedBy string) error {
 	}
 	defer func() { _ = logFile.Close() }()
 
-	cmd := exec.Command(exe, daemonArgs(absDir, startedBy)...)
+	cmd := exec.Command(exe, daemonArgs(absDir, startedBy, policy)...)
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	cmd.SysProcAttr = detachSysProcAttr()

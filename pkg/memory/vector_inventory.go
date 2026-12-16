@@ -93,7 +93,7 @@ func markedVectorStatus(status byte, encoded, raw []byte, namespace string, key 
 		}
 		return 0
 	}
-	f, err := unmarshalFactLite(raw)
+	f, err := unmarshalFact(raw)
 	return rowStatus(f, err, namespace, key)
 }
 

@@ -115,8 +115,10 @@ type StoreConfig struct {
 	DeferSubjectViews bool
 
 	// Overrides used to drive retries and cancellation at transaction boundaries.
-	providerTicks        func(context.Context, time.Duration) <-chan time.Time
-	beforeProviderCommit func()
+	providerTicks          func(context.Context, time.Duration) <-chan time.Time
+	beforeProviderCommit   func()
+	beforeConversionCommit func(ns, id string) error
+	afterConversionCommit  func(ns, id string) error
 
 	// SignalWeights sets how much each retrieval signal contributes to the
 	// fused ranking. nil — the zero value, and what every caller before
@@ -461,6 +463,8 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		case errors.Is(err, ErrOpenAborted):
 			return nil, err
 		case err != nil:
+			// A partial build cannot establish that the store is empty.
+			nativeBuild = nil
 			vectors = unavailableVectorStore{cause: fmt.Errorf("native vector index unavailable: %w", err)}
 		default:
 			vectors = index
@@ -512,6 +516,16 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 	var switched bool
 	_, automatic := cfg.Embedder.(*embedding.Automatic)
 	if automatic || route.family != "" {
+		if !readOnly && vectorsUnavailable && record.converting {
+			// There will be no drain or reconciliation pass. Keep a prior
+			// pause in place until the index can accept confirmed vectors.
+			if err := progress.report(OpenProgress{
+				Phase: "reembedding", Provider: record.family, Previous: record.previous,
+				Adopted: true, Unavailable: true,
+			}); err != nil {
+				return nil, err
+			}
+		}
 		live, err := s.liveProviderHistory()
 		if err != nil {
 			return nil, fmt.Errorf("read vector history: %w", err)
@@ -1408,12 +1422,24 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 	scan := OpenProgress{Phase: "draining", Scanning: true}
 	if switched {
 		scan.Phase, scan.Provider, scan.Adopted = "reembedding", s.embedder.Name(), true
+		if err := s.db.View(func(tx *bolt.Tx) error {
+			scan.Previous = readProviderRecord(tx).previous
+			return nil
+		}); err != nil {
+			return err
+		}
 	}
 	pending, err := s.scanPendingVectors(progress, scan)
 	if err != nil {
 		return err
 	}
 	if len(pending) == 0 {
+		if switched {
+			scan.Scanning = false
+			if err := progress.report(scan); err != nil {
+				return err
+			}
+		}
 		return s.finishConversion()
 	}
 	// Built-in providers use provenance. Custom providers still use length.
@@ -1427,14 +1453,14 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 	// number of provider calls without retaining decoded fact bodies.
 	var calls int
 	if progress != nil && targetDims > 0 && s.embedder != nil {
-		scan.Total = work.Total
+		// The number of pending markers is not the conversion total.
 		if err := progress.report(scan); err != nil {
 			return err
 		}
 		for agent, ids := range pending {
 			for _, id := range ids {
-				f, ok := s.loadFact(agent, id)
-				if ok && s.pendingNeedsProvider(agent, f, targetDims) {
+				_, _, convert, err := s.pendingFact(agent, id, targetDims)
+				if err == nil && convert {
 					calls++
 					if scan.Phase != "reembedding" {
 						scan.Phase, scan.Provider, scan.Adopted = "reembedding", s.embedder.Name(), true
@@ -1443,8 +1469,8 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 						}
 					}
 				}
-				scan.Done++
-				if scan.Done%1000 == 0 {
+				scan.Visited++
+				if scan.Visited%1000 == 0 {
 					if err := progress.report(scan); err != nil {
 						return err
 					}
@@ -1453,7 +1479,7 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 		}
 	}
 	if calls > 0 || switched && progress != nil {
-		work = OpenProgress{Phase: "reembedding", Provider: s.embedder.Name(), Adopted: true, Total: calls}
+		work = OpenProgress{Phase: "reembedding", Provider: s.embedder.Name(), Previous: scan.Previous, Adopted: true, Total: calls}
 	}
 	if err := progress.report(work); err != nil {
 		return err
@@ -1475,7 +1501,13 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 			if work.Phase == "draining" {
 				work.Done++
 			}
-			f, ok := s.loadFact(agentID, factID)
+			f, ok, needsProvider, readErr := s.pendingFact(agentID, factID, targetDims)
+			if readErr != nil {
+				if s.cfg.OnVectorIndexError != nil {
+					s.cfg.OnVectorIndexError(agentID, factID, readErr)
+				}
+				continue
+			}
 			if !ok {
 				// Fact was deleted between marker write and reconcile; drop the marker.
 				s.clearPendingVector(agentID, factID)
@@ -1490,18 +1522,20 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 				s.clearPendingVector(agentID, factID)
 				continue
 			}
-			needsProvider := s.pendingNeedsProvider(agentID, f, targetDims)
 			if failed && needsProvider {
 				continue
 			}
 			call := work.Phase == "reembedding" && needsProvider
+			requestCtx := ctx
 			if call {
-				work.Deadline = time.Now().Add(openProviderTimeout(s.embedder))
+				var budget time.Duration
+				requestCtx, budget = embedding.PlanCall(ctx, s.embedder)
+				work.Deadline = s.now().Add(budget)
 				if err := progress.report(work); err != nil {
 					return err
 				}
 			}
-			err := s.reindexFact(ctx, agentID, &f, targetDims)
+			confirmed, err := s.deliverPending(requestCtx, agentID, &f, needsProvider)
 			if err == nil {
 				if !needsProvider || !s.nativeVectors || !s.builtInProvider() {
 					s.clearPendingVector(agentID, factID)
@@ -1517,12 +1551,30 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 			}
 			if call {
 				work.Deadline = time.Time{}
-				if err == nil {
+				if confirmed {
 					work.Done++
 				}
 				if err := progress.report(work); err != nil {
 					return err
 				}
+			}
+		}
+	}
+	if switched && work.Done == 0 && progress != nil {
+		work.Unavailable = failed
+		if !failed && s.route.strict {
+			// An unreadable row can leave the call count at zero. Check
+			// durable work so a removed fact does not prolong a pause.
+			if err := s.db.View(func(tx *bolt.Tx) error {
+				work.Blocked = tx.Bucket(bucketMeta).Get(conversionKey) != nil && pendingVectorCountTx(tx) > 0
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		if work.Unavailable || work.Blocked {
+			if err := progress.report(work); err != nil {
+				return err
 			}
 		}
 	}
@@ -1535,10 +1587,7 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 }
 
 func openProviderTimeout(provider embedding.Provider) time.Duration {
-	if _, ollama := provider.(*embedding.OllamaProvider); ollama {
-		return 3*30*time.Second + 1500*time.Millisecond
-	}
-	return 30 * time.Second
+	return embedding.CallTimeout(provider)
 }
 
 // storedEmbedDims returns the dimension recorded for this store and whether
@@ -1638,8 +1687,8 @@ func (s *Store) scanPendingVectors(progress openProgressFunc, scan OpenProgress)
 			agentID := string(k)
 			return sub.ForEach(func(fk, _ []byte) error {
 				out[agentID] = append(out[agentID], string(fk))
-				scan.Done++
-				if scan.Done%1000 == 0 {
+				scan.Visited++
+				if scan.Visited%1000 == 0 {
 					return progress.report(scan)
 				}
 				return nil

@@ -179,10 +179,10 @@ func (s *Store) deleteFactRowTx(tx *bolt.Tx, rows *bolt.Bucket, namespace, id st
 // syncNativeVectorTx brings the binary entry and the mark of one fact in line
 // with raw, the row as stored (nil when the row was deleted).
 func (s *Store) syncNativeVectorTx(tx *bolt.Tx, namespace, id string, raw []byte, f *Fact) error {
-	if !s.nativeVectors {
-		return nil
-	}
 	ns, key := []byte(namespace), []byte(id)
+	if !s.nativeVectors {
+		return syncVectorSource(tx, ns, key, f)
+	}
 	vec, mark, err := nativeVectorBuckets(tx, ns, true)
 	if err != nil {
 		return err
@@ -190,7 +190,7 @@ func (s *Store) syncNativeVectorTx(tx *bolt.Tx, namespace, id string, raw []byte
 	if raw != nil && f != nil && indexEligible(*f, namespace, key) {
 		enc := encodeVector(f.Embedding)
 		if !bytes.Equal(vec.Get(key), enc) {
-			if err := forgetVectorSource(tx, ns, key); err != nil {
+			if err := syncVectorSource(tx, ns, key, f); err != nil {
 				return err
 			}
 			if vec.Get(key) != nil {
@@ -237,8 +237,7 @@ func (s *Store) removeFromIndexOnCommit(tx *bolt.Tx, namespace, id string) {
 // this vector. For a row whose mark matches, the binary entry that
 // writeFactRowTx keeps in the fact's own transaction decides, without
 // decoding JSON. A row without a current mark (written before the migration,
-// or by a path that bypasses writeFactRowTx) is checked with the partial
-// decoder, which skips the embedding.
+// or by a path that bypasses writeFactRowTx) is checked against the canonical vector.
 func (s *Store) currentNativeVector(namespace, id string, embedding []float32) (bool, error) {
 	key := []byte(id)
 	current := false
@@ -266,15 +265,15 @@ func (s *Store) currentNativeVector(namespace, id string, embedding []float32) (
 		if !s.route.accepts(tx, []byte(namespace), key, encodeVector(embedding)) {
 			return nil
 		}
-		if factRowMarkMatches(m, raw) {
-			current = factRowMarkStatus(m) == 0 && vec != nil && bytes.Equal(vec.Get(key), encodeVector(embedding))
+		if factRowMarkMatches(m, raw) && vec != nil && vec.Get(key) != nil {
+			current = factRowMarkStatus(m) == 0 && bytes.Equal(vec.Get(key), encodeVector(embedding))
 			return nil
 		}
-		lite, err := unmarshalFactLite(raw)
+		f, err := unmarshalFact(raw)
 		if err != nil {
 			return nil
 		}
-		current = lite.ID == id && lite.AgentID == namespace && !lite.IsSuperseded() && !lite.IsAlias()
+		current = indexEligible(f, namespace, key) && bytes.Equal(encodeVector(f.Embedding), encodeVector(embedding))
 		return nil
 	})
 	return current, err

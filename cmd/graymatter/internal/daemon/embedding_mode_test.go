@@ -39,7 +39,7 @@ func TestEmbeddingModeValidationPrecedesDialAndSpawn(t *testing.T) {
 			check(err)
 			_, err = ConnectContext(t.Context(), dir)
 			check(err)
-			check(spawnDaemonContext(t.Context(), dir, "example"))
+			check(spawnDaemonContext(t.Context(), dir, "example", PausePolicy{Client: true}))
 			if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
 				t.Fatalf("invalid configuration touched the store: %v", err)
 			}

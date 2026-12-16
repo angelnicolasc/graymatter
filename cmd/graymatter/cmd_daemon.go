@@ -36,6 +36,7 @@ func daemonRunCmd() *cobra.Command {
 		idleExit  time.Duration
 		kg        bool
 		startedBy string
+		policy    daemon.PausePolicy
 	)
 
 	cmd := &cobra.Command{
@@ -49,10 +50,11 @@ Client processes spawn this automatically with --idle-exit ` + daemon.DefaultIdl
 For service-manager setups, run it yourself with --idle-exit 0.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return daemon.Run(daemon.RunOptions{
-				DataDir:   dataDir,
-				IdleExit:  idleExit,
-				KG:        kg,
-				StartedBy: startedBy,
+				DataDir:     dataDir,
+				IdleExit:    idleExit,
+				KG:          kg,
+				StartedBy:   startedBy,
+				PausePolicy: policy,
 			})
 		},
 	}
@@ -61,7 +63,13 @@ For service-manager setups, run it yourself with --idle-exit 0.`,
 	cmd.Flags().BoolVar(&kg, "kg", false,
 		"enable knowledge-graph auto-population (entities and co-mention edges during consolidation)")
 	cmd.Flags().StringVar(&startedBy, "started-by", "", "project ID that started the daemon")
-	_ = cmd.Flags().MarkHidden("started-by")
+	cmd.Flags().BoolVar(&policy.Client, "client-start", false, "started by a store client")
+	cmd.Flags().StringVar(&policy.Owner, "pause-owner", "", "process that recorded the observed pause")
+	cmd.Flags().BoolVar(&policy.ResumePaused, "resume-paused", false, "resume the observed pause")
+	cmd.Flags().StringVar(&policy.ExplicitFamily, "resume-family", "", "requested replacement provider family")
+	for _, name := range []string{"started-by", "client-start", "pause-owner", "resume-paused", "resume-family"} {
+		_ = cmd.Flags().MarkHidden(name)
+	}
 	return cmd
 }
 

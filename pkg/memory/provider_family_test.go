@@ -197,8 +197,8 @@ func TestSameLengthSwitchUsesOnlyConfirmedDestinationVectors(t *testing.T) {
 		t.Fatal("restart selected a different provider or repeated confirmed work")
 	}
 	for _, fact := range facts {
-		got, _ := s.loadFact("sample", fact.ID)
-		if len(got.Embedding) != 1024 || got.Embedding[1] != 1 || s.pendingNeedsProvider("sample", got, 1024) {
+		got, ok, convert, err := s.pendingFact("sample", fact.ID, 1024)
+		if err != nil || !ok || len(got.Embedding) != 1024 || got.Embedding[1] != 1 || convert {
 			t.Fatal("destination provenance missing after restart")
 		}
 	}

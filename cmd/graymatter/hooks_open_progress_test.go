@@ -68,6 +68,11 @@ func TestHookOpeningDeferralByEvent(t *testing.T) {
 
 func runOpeningHook(t *testing.T, event, prompt string) (string, error) {
 	t.Helper()
+	return runOpeningHookPolicy(t, event, prompt, "native")
+}
+
+func runOpeningHookPolicy(t *testing.T, event, prompt, policy string) (string, error) {
+	t.Helper()
 	cwd := mustWorkdir()
 	t.Setenv("CLAUDE_PROJECT_DIR", cwd)
 	input, err := os.CreateTemp(t.TempDir(), "payload-*")
@@ -84,7 +89,7 @@ func runOpeningHook(t *testing.T, event, prompt string) (string, error) {
 	stdin := os.Stdin
 	os.Stdin = input
 	defer func() { os.Stdin = stdin }()
-	out := captureStdout(t, func() { err = runHookEvent(event) })
+	out := captureStdout(t, func() { err = runHookEventWithPolicy(event, false, policy) })
 	return out, err
 }
 

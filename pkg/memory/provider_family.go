@@ -20,17 +20,20 @@ var (
 	originKey       = []byte("embed_origin")
 	dimensionKey    = []byte("embed_dims")
 	conversionKey   = []byte("embed_converting")
+	previousKey     = []byte("embed_previous")
 	strictFamilyKey = []byte("embed_family_required")
 )
 
 // A store's declared dimension is a routing hint for older databases.
 // Only a successful embedding write establishes the source of a vector.
 type providerRecord struct {
-	family, origin string
-	model          string
-	dims           int
-	converting     bool
-	strict         bool
+	family, origin  string
+	model           string
+	previous        string
+	targetConfirmed bool
+	dims            int
+	converting      bool
+	strict          bool
 }
 
 func readProviderRecord(tx *bolt.Tx) providerRecord {
@@ -39,11 +42,13 @@ func readProviderRecord(tx *bolt.Tx) providerRecord {
 		return providerRecord{}
 	}
 	r := providerRecord{
-		family:     string(b.Get(familyKey)),
-		origin:     string(b.Get(originKey)),
-		model:      string(b.Get(modelKey)),
-		converting: b.Get(conversionKey) != nil,
-		strict:     b.Get(strictFamilyKey) != nil,
+		family:          string(b.Get(familyKey)),
+		origin:          string(b.Get(originKey)),
+		model:           string(b.Get(modelKey)),
+		previous:        string(b.Get(previousKey)),
+		targetConfirmed: len(b.Get(targetModelKey)) > 0,
+		converting:      b.Get(conversionKey) != nil,
+		strict:          b.Get(strictFamilyKey) != nil,
 	}
 	_ = json.Unmarshal(b.Get(dimensionKey), &r.dims)
 	return r
@@ -193,6 +198,22 @@ func forgetVectorSource(tx *bolt.Tx, namespace, id []byte) error {
 	return nil
 }
 
+// When the binary copy is missing, use the canonical vector to check
+// provenance. This also covers stores with a caller-supplied index.
+func syncVectorSource(tx *bolt.Tx, ns, key []byte, f *Fact) error {
+	source := vectorSource(tx, ns, key)
+	if len(source) == 0 {
+		return nil
+	}
+	if len(source) > sha256.Size && f != nil && indexEligible(*f, string(ns), key) {
+		hash := sha256.Sum256(encodeVector(f.Embedding))
+		if bytes.Equal(source[len(source)-sha256.Size:], hash[:]) {
+			return nil
+		}
+	}
+	return forgetVectorSource(tx, ns, key)
+}
+
 func (s *Store) recordVectorTx(tx *bolt.Tx, namespace string, f Fact) error {
 	if len(f.Embedding) == 0 {
 		return nil
@@ -229,9 +250,6 @@ func (s *Store) recordVectorTx(tx *bolt.Tx, namespace string, f Fact) error {
 	}
 	if err := s.recordModelTx(tx, r.converting); err != nil {
 		return err
-	}
-	if !s.nativeVectors {
-		return nil
 	}
 	root, err := tx.CreateBucketIfNotExists(vectorFamilies)
 	if err != nil {
@@ -271,7 +289,11 @@ func routeAtOpen(db *bolt.DB, provider embedding.Provider) (providerRecord, vect
 	if _, ok := provider.(*embedding.Automatic); ok {
 		route = vectorRoute{record.route(), record.dims, record.strict}
 	} else if family := embedding.Family(provider); family != "" && family != "keyword" {
-		route = vectorRoute{family, provider.Dimensions(), true}
+		dims := provider.Dimensions()
+		if o, ok := provider.(*embedding.OllamaProvider); ok {
+			dims = o.DeclaredDimensions()
+		}
+		route = vectorRoute{family, dims, true}
 	}
 	return record, route, err
 }
@@ -284,7 +306,16 @@ func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, p
 		if !live && !r.converting {
 			s.route = vectorRoute{}
 		}
-		return r.converting, s.selectAutomatic(auto, r, live)
+		if err := s.selectAutomatic(auto, r, live); err != nil {
+			return false, err
+		}
+		if r.converting && !s.readOnly && s.providerOffline() {
+			return true, progress.report(OpenProgress{
+				Phase: "reembedding", Provider: r.family, Previous: r.previous,
+				Adopted: true, Unavailable: true,
+			})
+		}
+		return r.converting, nil
 	}
 	if s.readOnly || route.family == "" {
 		return false, nil
@@ -295,15 +326,37 @@ func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, p
 	if r.family == route.family && r.dims == route.dims && (r.converting || !s.hasExcludedVectors()) {
 		return r.converting, nil
 	}
-	scan := OpenProgress{Phase: "reembedding", Provider: s.embedder.Name(), Scanning: true}
+	// A committed destination with no confirmed vector is not an origin.
+	previous := r.family
+	if r.converting && !r.targetConfirmed {
+		previous = r.previous
+	}
+	if previous == route.family {
+		previous = ""
+	}
+	scan := OpenProgress{
+		Phase: "reembedding", Provider: s.embedder.Name(), Previous: previous,
+		Scanning: true, Deadline: s.now().Add(30 * time.Second),
+	}
 	if err := progress.report(scan); err != nil {
 		return false, err
 	}
 	if err := embedding.Check(s.shutdownCtx, s.embedder); err != nil {
 		return false, fmt.Errorf("check embedding provider: %w", err)
 	}
+	scan.Deadline = time.Time{}
+	if err := progress.report(scan); err != nil {
+		return false, err
+	}
 	err := s.updateSubjectReadMetadata(func(tx *bolt.Tx) error {
 		meta := tx.Bucket(bucketMeta)
+		if previous != "" {
+			if err := meta.Put(previousKey, []byte(previous)); err != nil {
+				return err
+			}
+		} else if err := meta.Delete(previousKey); err != nil {
+			return err
+		}
 		if err := putProvider(meta, route.family, "explicit", route.dims); err != nil {
 			return err
 		}
@@ -317,14 +370,17 @@ func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, p
 		}
 		root := tx.Bucket(bucketPendingVector)
 		err := forEachFactRow(tx, func(ns, id, raw []byte, _, _ *bolt.Bucket) error {
-			scan.Done++
-			if scan.Done%1000 == 0 {
+			scan.Visited++
+			if scan.Visited%1000 == 0 {
 				if err := progress.report(scan); err != nil {
 					return err
 				}
 			}
 			f, err := unmarshalFact(raw)
-			if err != nil || f.ID != string(id) || f.AgentID != string(ns) || f.IsSuperseded() || !f.Embeddable() {
+			switch rowStatus(f, err, string(ns), id) {
+			case markUndecodable, markIdentityMismatch:
+				return errors.New("cannot switch providers with an unreadable or mismatched fact")
+			case markExcluded:
 				return nil
 			}
 			pending, err := root.CreateBucketIfNotExists(ns)

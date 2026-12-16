@@ -634,13 +634,15 @@ func hookSessionEndAt(route runtimeContext, payload hookEventPayload) (string, e
 	if err != nil {
 		return "", fmt.Errorf("resolve own binary: %w", err)
 	}
-	cmd := hookConsolidateCommand(exe, route)
+	cmd := newHookConsolidateCommand(exe, route)
 	if err := cmd.Start(); err != nil {
 		return "", fmt.Errorf("spawn consolidate: %w", err)
 	}
 	_ = cmd.Process.Release() // detach fully: no zombie, no wait
 	return "", nil
 }
+
+var newHookConsolidateCommand = hookConsolidateCommand
 
 func hookConsolidateCommand(exe string, route runtimeContext) *exec.Cmd {
 	cmd := exec.Command(exe, "consolidate", route.agentID, "--dir", route.storeDir)

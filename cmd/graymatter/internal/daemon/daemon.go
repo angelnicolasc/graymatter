@@ -33,6 +33,10 @@ type RunOptions struct {
 	// StartedBy is the launching project ID. An empty ID means manual startup.
 	StartedBy string
 
+	// PausePolicy limits a client-started daemon to the pause the caller
+	// observed before starting this process.
+	PausePolicy PausePolicy
+
 	// IdleExit shuts the daemon down after this long with zero connected
 	// clients and no RPC traffic. 0 disables idle-exit (for service-manager
 	// setups where systemd/launchd owns the lifecycle).
@@ -76,6 +80,8 @@ func Run(opts RunOptions) (runErr error) {
 	cfg.StrictWrite = true
 	cfg.DeferSubjectViews = true
 	opening := NewOpenOwner(absDir, nil)
+	opening.logf = logf
+	opening.policy = opts.PausePolicy
 	cfg.OnOpenProgress = func(p memory.OpenProgress) error {
 		if p.Err != nil {
 			return opening.Fail(p.Err)

@@ -43,7 +43,7 @@ func NewOllama(cfg Config) *OllamaProvider {
 			Timeout: 30 * time.Second,
 		},
 	}
-	o.dims.Store(768)
+	o.dims.Store(int64(o.DeclaredDimensions()))
 	return o
 }
 
@@ -168,6 +168,10 @@ func (o *OllamaProvider) embed(ctx context.Context, text string, attempts int) (
 
 	return nil, fmt.Errorf("ollama embed: %w", lastErr)
 }
+
+// DeclaredDimensions is the stable value used for provider selection.
+// Dimensions can change after a successful request.
+func (o *OllamaProvider) DeclaredDimensions() int { return 768 }
 
 func (o *OllamaProvider) Dimensions() int { return int(o.dims.Load()) }
 func (o *OllamaProvider) Name() string    { return "ollama:" + o.model }

@@ -49,6 +49,13 @@ type OpenProgress struct {
 	Resumed bool
 	// Provider names the embedding provider during re-embedding.
 	Provider string
+	// Previous is the last recorded family before a provider switch.
+	Previous string
+	// Unavailable means a durable conversion cannot currently resume.
+	Unavailable bool
+	// Blocked indicates that local work remains after a conversion pass
+	// that committed no vectors. The provider itself may be healthy.
+	Blocked bool
 	// Deadline bounds the current provider call. Zero means no call is active.
 	Deadline time.Time
 	// Scanning distinguishes preliminary work from a fixed conversion total.
@@ -440,6 +447,17 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 				case markExcluded:
 					st.Ineligible++
 					return nil
+				}
+				if enc == nil {
+					// A legacy mark can outlive its binary copy. The canonical
+					// row still establishes whether the store has live vectors.
+					f, err := unmarshalFact(raw)
+					if err != nil || !indexEligible(f, ns, id) {
+						st.Undecodable++
+						return nil
+					}
+					st.Fallbacks++
+					enc = encodeVector(f.Embedding)
 				}
 				vector, ok := decodeVector(enc)
 				if !ok {

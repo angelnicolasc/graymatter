@@ -136,11 +136,8 @@ var (
 // in-process, and a "reconnect" would re-open bbolt while the first handle is
 // still live, which the single-writer lock would refuse.
 func openStore() (cliStore, error) {
-	if intent := initialIntent(false); intent.ExplicitFamily != "" {
-		return openWithIntent(context.Background(), dataDir, intent, false)
-	}
 	if noDaemon || os.Getenv("GRAYMATTER_NO_DAEMON") == "1" {
-		return openDirectStore()
+		return openWithIntent(context.Background(), dataDir, daemon.OpenIntent{}, false)
 	}
 	s, err := reopenStore()
 	if err != nil {
@@ -181,11 +178,11 @@ func openDirectWithIntent(ctx context.Context, dir string, intent daemon.OpenInt
 	if err := daemon.ValidateEmbedding(cfg); err != nil {
 		return nil, err
 	}
-	if err := daemon.WaitForOpen(ctx, dir, intent); err != nil {
+	opening := newDirectOpening(ctx, dir, intent, hook)
+	if err := opening.owner.WaitForOpen(ctx, intent); err != nil {
 		return nil, err
 	}
 	cfg.DataDir = dir
-	opening := newDirectOpening(ctx, dir, intent, hook)
 	cfg.OnOpenProgress = opening.progress
 	mem, err := graymatter.NewWithConfig(cfg)
 	if err != nil {

@@ -43,7 +43,7 @@ func startMCPStore(ctx context.Context, open func(context.Context, bool) (cliSto
 func (s *mcpStoreStartup) start(initial bool) {
 	previous, _ := s.progress()
 	a := &mcpOpenAttempt{done: make(chan struct{}), previous: previous}
-	a.resuming = initial && previous.Phase == "paused" && initialIntent(false).Check(previous) == nil
+	a.resuming = initial && previous.Phase == "paused" && providerChangeIntent().Check(previous) == nil
 	s.attempt = a
 	go func() {
 		a.store, a.err = s.open(s.ctx, initial)
