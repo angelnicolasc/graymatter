@@ -10,6 +10,7 @@ from run import HERE, MANIFEST, OUT, TOOLS, digest, git, identity, require, save
 
 SPEC = json.loads((HERE / "comparison.json").read_bytes())
 PIN = SPEC["inventory"]
+REFERENCE = PIN["commit"]
 WORKFLOW = ".github/workflows/hook-counts.yml"
 INVENTORY = ".github/hook-counts/inventory"
 PRODUCTS = {name: TOOLS.parent / name for name in ("control", "handshake")}
@@ -17,7 +18,7 @@ PRODUCTS = {name: TOOLS.parent / name for name in ("control", "handshake")}
 
 def blob(name, expected):
     # Git preserves the original bytes even on a checkout with CRLF conversion.
-    data = subprocess.check_output(["git", "cat-file", "blob", f"HEAD^:{name}"], cwd=TOOLS)
+    data = subprocess.check_output(["git", "cat-file", "blob", f"{REFERENCE}:{name}"], cwd=TOOLS)
     require(sha256(data).hexdigest() == expected, f"checksum mismatch for {name}")
     return json.loads(data)
 
@@ -31,10 +32,10 @@ def checkouts(go):
     require(all(value == SPEC[name] for name, value in products.items()), "wrong product revision")
     require(all(MANIFEST["product"][k] == v for k, v in products["control"].items()),
             "baseline manifest mismatch")
-    require(git(TOOLS, "rev-parse", "HEAD^") == PIN["commit"] and
-            git(TOOLS, "rev-parse", PIN["commit"] + "^{tree}") == PIN["tree"], "wrong inventory parent")
+    require(git(TOOLS, "rev-parse", "HEAD~2") == REFERENCE and
+            git(TOOLS, "rev-parse", REFERENCE + "^{tree}") == PIN["tree"], "wrong inventory ancestor")
     require(git(TOOLS, "rev-parse", f"HEAD:{INVENTORY}") ==
-            git(TOOLS, "rev-parse", f"HEAD^:{INVENTORY}"), "inventory changed")
+            git(TOOLS, "rev-parse", f"{REFERENCE}:{INVENTORY}"), "inventory changed")
     index = blob(f"{INVENTORY}/index.json", PIN["index_sha256"])
     require(index["product"] == products["control"] and len(index["rows"]) == 48 and
             len(index["cells"]) == 6, "wrong control inventory")
@@ -52,7 +53,7 @@ def checkouts(go):
     require(digest(HERE / "manifest.json") == stamp["manifest"], "baseline manifest changed")
     for name, expected in stamp["sources"].items():
         require(digest(HERE / name) == expected, f"instrument changed: {name}")
-    previous = subprocess.check_output(["git", "cat-file", "blob", f"HEAD^:{WORKFLOW}"], cwd=TOOLS)
+    previous = subprocess.check_output(["git", "cat-file", "blob", f"{REFERENCE}:{WORKFLOW}"], cwd=TOOLS)
     if os.name == "nt":
         previous = previous.replace(b"\n", b"\r\n")
     require(sha256(previous).hexdigest() == stamp["workflow"], "baseline workflow changed")

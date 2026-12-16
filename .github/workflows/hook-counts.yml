@@ -10,7 +10,7 @@ permissions:
 env:
   GOTOOLCHAIN: local
   CONTROL: 15172139912d5c7b59d56229ed3685aedabfe4b6
-  HANDSHAKE: 21f4d1e182e9e8d813ac4aac919b8ff09cbeaf3a
+  HANDSHAKE: 38a4475ee8511b7aff4388142642bb8c122f2895
 
 jobs:
   measure:
@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           path: instrument
           persist-credentials: false
 
@@ -87,7 +87,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           path: instrument
           persist-credentials: false
 
