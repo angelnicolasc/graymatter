@@ -1,0 +1,61 @@
+{
+  "mode": "baseline",
+  "product": {
+    "tag": "v0.22.0",
+    "commit": "15172139912d5c7b59d56229ed3685aedabfe4b6",
+    "tree": "163dc80df91d07c10409964722927dfe716cd29d"
+  },
+  "scope": "Instrument every use of each counted API in every package of both product modules in the target binary's build graph. Resolve operations by Go package, receiver and symbol on every revision. Never select sites from the baseline. Include function values, method expressions and callbacks. Count calls when invoked.",
+  "matching": "Keep the logical site map for each build. Reject missing required operations, ambiguous bindings, unclassified operations and any new site outside the approved inventory before accepting a comparison.",
+  "units": {
+    "rpc": "One client request per method, including ordinary pings. Replies and server dispatch do not add requests.",
+    "files": "Count open attempts, logical reads, Stat and Lstat separately by file. A whole-file read includes the open. A missing file has no successful read. Keep the byte count only for config.salt. Unknown file identities and unsupported reader types invalidate the measurement.",
+    "hmac": "One HMAC construction per key, without inputs or digests.",
+    "process": "Count launches at execution, including the detached consolidation child.",
+    "connection": "Count client construction and completed server connections separately from requests.",
+    "window": "Start after seeding, provider verification and daemon readiness. Include the hook, its child and the corresponding daemon work through connection close. Exclude collector, preparation and cleanup I/O.",
+    "privacy": "Verify synthetic output, prompt state and checkpoints in memory. Store only structural results, operation names, file labels and counts. Restrict checksums to code, binaries and measurement artifacts.",
+    "receivers": "Resolve typed references across the build graph, including methods on local interfaces. Reject ambiguous receivers and overlapping edits. Any opaque operation in the measurement window fails the cell.",
+    "site": "Use package, function, API and occurrence within the function. Source hashes and the logical site map are separate from event data.",
+    "sources": "Each relative source path maps to its original and overlaid SHA-256 in that order. Unchanged sources have identical values.",
+    "providers": "Use only loopback endpoints. Supply no credentials for the local model and one synthetic credential for the hosted model. Never contact a remote provider."
+  },
+  "profiles": [
+    "ollama",
+    "openai"
+  ],
+  "events": {
+    "SessionStart": {
+      "command": "session-start",
+      "effect": "recall",
+      "client": 1,
+      "child": 0
+    },
+    "UserPromptSubmit": {
+      "command": "user-prompt",
+      "effect": "query",
+      "client": 1,
+      "child": 0
+    },
+    "PreCompact": {
+      "command": "pre-compact",
+      "effect": "checkpoint",
+      "client": 1,
+      "child": 0
+    },
+    "SessionEnd": {
+      "command": "session-end",
+      "effect": "consolidate",
+      "client": 1,
+      "child": 1
+    }
+  },
+  "connections": "Use the initial connection counts above for each caller. Derive ordinary ping counts only from baseline requests. The child connects separately and also checks readiness before mutation.",
+  "absent": [
+    "daemon.CheckConfig",
+    "daemon.captureDaemonConfig",
+    "daemon.readConfigSalt",
+    "daemon.fingerprint"
+  ],
+  "comparison": "Do not compare another revision until the 48 baseline rows, including all three roles, zero counts, connection graph and permitted changes, have been reviewed and pinned."
+}

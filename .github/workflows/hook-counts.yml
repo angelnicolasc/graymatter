@@ -1,4 +1,4 @@
-name: Legacy revision RPC test
+name: Hook operation counts
 
 on:
   push:
@@ -8,13 +8,12 @@ permissions:
   contents: read
 
 env:
-  REVISION: eead7d392893f0b7cc1a0fa2d61bd19d524dc920
-  GOWORK: "off"
   GOTOOLCHAIN: local
+  REVISION: 15172139912d5c7b59d56229ed3685aedabfe4b6
 
 jobs:
-  test:
-    name: Legacy revision (${{ matrix.os }} / Go ${{ matrix.go }})
+  measure:
+    name: Hook counts (${{ matrix.os }} / Go ${{ matrix.go }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -23,9 +22,18 @@ jobs:
         go: ["1.25", "1.26.12"]
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the measurement tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: instrument
+          persist-credentials: false
+
+      - name: Check out the baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.REVISION }}
+          path: product
           persist-credentials: false
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -33,31 +41,24 @@ jobs:
           go-version: ${{ matrix.go }}
           cache: false
 
-      - name: Verify the checkout and repeat the test
+      - name: Verify revisions and measure all eight hook cases
         shell: bash
+        env:
+          GO_VERSION: ${{ matrix.go }}
+          RUNNER_LABEL: ${{ matrix.os }}
         run: |
-          test "$(git rev-parse HEAD)" = "$REVISION"
-          test "$(git rev-parse 'HEAD^{tree}')" = "4eb888a1f59b4eb42938071dace370ac3d2e086f"
-          go version | tee go-version.txt
-          go test -race -json -count=20 -run '^TestAtomicRevisionPreservesOldWireRequest$' ./pkg/memory/rpc > events.jsonl
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python instrument/.github/hook-counts/run.py
+          else
+            python3 instrument/.github/hook-counts/run.py
+          fi
 
-      - name: Require 20 complete runs and a passing package
-        shell: bash
-        run: |
-          jq -es --arg test TestAtomicRevisionPreservesOldWireRequest '
-            map(select(.Package == "github.com/angelnicolasc/graymatter/pkg/memory/rpc" and .Action != "output"))
-            | (map(select(.Test) | [.Test, .Action]) == [range(20) | [$test, "run"], [$test, "pass"]])
-              and (map(select(.Test == null) | .Action) == ["start", "pass"])
-          ' events.jsonl
-
-      - name: Save test events
+      - name: Save operation counts and provenance
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: revision-${{ env.REVISION }}-${{ matrix.os }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            events.jsonl
-            go-version.txt
+          name: hooks-${{ env.REVISION }}-${{ matrix.os }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipts/*.json
           archive: true
           retention-days: 14
           if-no-files-found: error
