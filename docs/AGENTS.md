@@ -208,8 +208,10 @@ All MCP profiles can report a daemon configuration warning in the
 `initialize` instructions. If the connection opens later, or a tool discovers
 a new difference, look for an additional text block after the tool's normal
 content. The structured result stays unchanged. Each session receives each
-warning once. A conflicting embedding model or endpoint causes each affected
-tool call to fail. Resolve the conflict before retrying.
+warning once. A conflicting embedding mode, model, or endpoint causes each
+affected tool call to fail. An explicit `GRAYMATTER_EMBEDDING` choice, even
+`auto`, requires a daemon that can confirm the mode. Resolve the conflict
+before retrying.
 
 If you rely on the line, shared writes made during the session can reach
 your context through an explicit search or the next session's initial search.
@@ -939,7 +941,8 @@ Even very large memory stores stay tiny. Don't pre-optimise for storage.
 ### Environment variables
 
 ```bash
-# Embedding providers (auto-detected in this order: Ollama → OpenAI → Voyage → keyword)
+# Automatic mode keeps the store's provider family.
+# A new store tries Ollama, OpenAI, Voyage, then keyword search.
 export OPENAI_API_KEY=sk-...           # OpenAI embeddings
 export VOYAGE_API_KEY=pa-...           # Voyage embeddings
 
@@ -953,6 +956,13 @@ export GRAYMATTER_OLLAMA_MODEL=nomic-embed-text         # optional override
 export GRAYMATTER_OLLAMA_CONSOLIDATE_MODEL=llama3.2     # legacy summariser model setting
 export GRAYMATTER_OPENAI_MODEL=text-embedding-3-small   # optional override
 ```
+
+Run `graymatter doctor --embeddings` before changing providers.
+`GRAYMATTER_EMBEDDING` accepts `auto`, `ollama`, `openai`, `voyage`, or
+`keyword`. Leave `keyword` set to keep vector search off. A switch can
+send existing facts to the selected service and incur charges. Follow the
+[provider change procedure](backup-and-restore.md#changing-the-embedding-provider)
+to back up the store, switch, and check coverage.
 
 The `ConsolidateLLM` values `"anthropic"` and `"ollama"` and their model
 settings are accepted for compatibility. The effective mode is maintenance
@@ -968,7 +978,7 @@ and restart before it can serve writes that trigger maintenance.
 |-------|---------|--------------|
 | `DataDir` | `.graymatter` | Move out of the workspace if you don't want it tracked |
 | `TopK` | `8` | ↑ to 12 for very dense memory; ↓ to 5 if facts are highly specific |
-| `EmbeddingMode` | `EmbeddingAuto` | Force `EmbeddingKeyword` to skip vector search entirely |
+| `EmbeddingMode` | `EmbeddingAuto` | Follow the store's provider family or choose `EmbeddingKeyword` to skip vector search |
 | `DecayHalfLife` | `720h` (30 d) | ↓ to 7 d for fast-changing domains; ↑ to 90 d for stable conventions |
 | `ConsolidateThreshold` | `20` | Minimum fact count for automatic maintenance |
 | `AsyncConsolidate` | `true` | Set `false` only in tests / deterministic CI |

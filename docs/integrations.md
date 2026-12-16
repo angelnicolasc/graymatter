@@ -203,7 +203,7 @@ the running daemon are compared.
 
 | Difference | What happens |
 |---|---|
-| Model or endpoint for the active embedding provider | The CLI stops and each affected MCP tool call returns an error. A hook logs the conflict in `hooks.log` and reports incomplete recall without blocking the prompt. |
+| Explicit embedding mode or the active provider's model or endpoint | The CLI stops and each affected MCP tool call returns an error. A hook logs the conflict in `hooks.log` and reports incomplete recall without blocking the prompt. |
 | API key for the active embedding provider | The client warns and the daemon keeps its key. |
 | Knowledge graph or recall setting | The client warns and the daemon keeps its setting. |
 | Anthropic key or endpoint for graph extraction | Operations that use the configured extractor can warn. Legacy summarizer settings do not enable generative compaction. |
@@ -211,8 +211,19 @@ the running daemon are compared.
 CLI warnings go to stderr so JSON output stays intact. Hooks record
 warnings in `hooks.log`. MCP delivers each warning once per session, in
 the startup instructions or in an extra text block after the normal tool
-result. A daemon without `daemon-config-v1` continues to serve compatible
-requests without these comparisons.
+result.
+
+If you set `GRAYMATTER_EMBEDDING`, even to `auto`, the daemon must
+confirm the same mode. An older daemon can report its settings and still
+omit the mode. Stop it and start the current version. Leaving the variable
+unset or blank lets the client accept the daemon's mode. Other compatibility
+checks still apply.
+
+With `auto` on both sides, the daemon selects the provider for the store.
+A client without a cloud key can use the running daemon's selection
+without a key warning. If you explicitly select `openai` or `voyage`, the
+client needs the corresponding key before it can connect. Before changing
+the daemon's provider, follow the [switching instructions](backup-and-restore.md#changing-the-embedding-provider).
 
 Run `graymatter --dir /path/to/store doctor` in the client's environment.
 With a compatible daemon running, the `daemon-config` check shows the
@@ -220,7 +231,9 @@ launching project's ID, which settings matched or differed, and where
 each side got them. It reports `fail` for an embedding conflict and `warn`
 for other differences. It omits values, keys, and fingerprints. A missing
 or invalid [store salt](backup-and-restore.md#what-is-in-a-data-directory)
-leaves keys out of the comparison. The `manual` label indicates a daemon
+prevents verification of keys and private Ollama endpoints. This includes
+URLs with credentials, a query, or a fragment. Diagnostics leave a
+missing salt alone. The `manual` label indicates a daemon
 started by hand. Project IDs can coincide when directory names match.
 `graymatter doctor --embeddings` and `graymatter daemon status` also show
 the check when a running daemon supports it. A conflict leaves the

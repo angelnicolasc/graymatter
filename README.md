@@ -617,7 +617,7 @@ condition under which it should be reversed.
 | [002](docs/decisions/002-bbolt-single-writer.md) | bbolt single writer, shared via daemon |
 | [003](docs/decisions/003-knowledge-graph-autopopulation.md) | The KG write path exists; auto-population is gated — amended by [008](docs/decisions/008-knowledge-graph-wiring.md) |
 | [004](docs/decisions/004-local-first-single-node.md) | Local-first single node, deliberately not multi-tenant |
-| [005](docs/decisions/005-embedding-degradation-chain.md) | Embeddings degrade Ollama → OpenAI → Anthropic → keyword |
+| [005](docs/decisions/005-embedding-degradation-chain.md) | Embeddings are optional. [019](docs/decisions/019-provider-family-binding.md) explains how a store keeps its provider family. |
 | [006](docs/decisions/006-configurable-signal-weights.md) | Signal weights are configurable — a sliding window is the special case |
 | [007](docs/decisions/007-supersede-tombstones.md) | Corrections retire prior facts as tombstones |
 | [008](docs/decisions/008-knowledge-graph-wiring.md) | KG auto-population ships gated and measured |
@@ -648,18 +648,25 @@ See [fact retention and deletion](docs/api-stability.md#fact-retention-and-delet
 
 ## Embeddings
 
-GrayMatter degrades gracefully across four modes, always finding a way to work:
+Run `graymatter doctor --embeddings` to see which provider serves your
+store and which facts have embeddings. By default, GrayMatter keeps a
+store with live embeddings on its known provider family. If that provider
+is unavailable, you can still search by keyword and recency.
 
-| Mode | When |
-|------|------|
-| Ollama | Local model available |
-| OpenAI | `OPENAI_API_KEY` set |
-| Voyage AI | `VOYAGE_API_KEY` set — Anthropic's recommended embeddings partner (voyage-3, 1024 dims) |
-| Keyword-only | Nothing available — TF-IDF + recency, zero deps |
+For a new store, automatic mode tries Ollama, then OpenAI (`OPENAI_API_KEY`),
+then Voyage (`VOYAGE_API_KEY`). Without a provider, search uses keywords
+and recency. If a cloud provider supplies the first stored embedding,
+the store keeps using it even when Ollama returns.
+
+`GRAYMATTER_EMBEDDING` accepts `auto`, `ollama`, `openai`, `voyage`, or
+`keyword`. Leave `keyword` set to keep vector search off. Before you
+[switch providers](docs/backup-and-restore.md#changing-the-embedding-provider),
+save a backup. The new provider may receive your existing facts and
+queries and charge you for embedding them.
 
 When projects share a store, the running daemon uses the settings it started
-with. If a client explicitly selects a different model or endpoint for the
-active embedding provider, the client stops before sending text. See
+with. If a client explicitly selects a different mode or a different
+model or endpoint for the active provider, it stops before sending text. See
 [Sharing a daemon across projects](docs/integrations.md#sharing-a-daemon-across-projects)
 for how to check and change the settings.
 

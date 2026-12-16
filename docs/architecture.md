@@ -9,8 +9,14 @@ someone changes the code. Decisions and their reversal conditions live in
 ```
 cmd/graymatter            CLI + TUI + MCP server + REST + daemon host (module cmd/graymatter)
 pkg/memory                the engine: store, recall, consolidation (root module)
-pkg/embedding             pluggable embeddings: Ollama → OpenAI → Anthropic → keyword
+pkg/embedding             automatic selection by store, explicit providers, keyword search
 ```
+
+Automatic selection waits for the store's embedding history. A new store
+tries Ollama, OpenAI, Voyage, then keyword search. With live vectors,
+the store keeps its provider family. Keyword and recency ranking remain
+available during an outage. See [provider selection](decisions/019-provider-family-binding.md),
+`pkg/embedding/automatic_test.go`, and `pkg/embedding/check_test.go`.
 
 ## pkg/memory — the engine
 

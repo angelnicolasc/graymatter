@@ -14,7 +14,7 @@ consequences, reversal condition.
 | [002](002-bbolt-single-writer.md) | bbolt with a single writer, and a daemon to share it | Accepted |
 | [003](003-knowledge-graph-autopopulation.md) | The knowledge graph has a write path but no automatic population | Accepted, partial |
 | [004](004-local-first-single-node.md) | Local-first and single-node, deliberately not multi-tenant | Accepted |
-| [005](005-embedding-degradation-chain.md) | Embeddings degrade Ollama → OpenAI → Anthropic → keyword | Accepted |
+| [005](005-embedding-degradation-chain.md) | Embeddings are optional and keyword search stays available | Amended by [019](019-provider-family-binding.md) |
 | [006](006-configurable-signal-weights.md) | Retrieval signal weights are configurable | Accepted |
 | [007](007-supersede-tombstones.md) | Corrections retire prior facts as tombstones | Accepted |
 | [008](008-knowledge-graph-wiring.md) | Knowledge-graph auto-population ships gated (`--kg` / env) | Accepted |
@@ -29,6 +29,7 @@ consequences, reversal condition.
 
 | [017](017-explicit-memory-lifecycle.md) | Eligibility, resumable checkpoints, confirmed writes and bounded maintenance | Proposed |
 | [018](018-native-vector-index-in-memory.md) | Opening a store with an embedding provider builds the native index in memory from gray.db | Accepted |
+| [019](019-provider-family-binding.md) | Bind automatic embedding selection to the store's provider family | Accepted |
 
 ## Writing a new one
 
