@@ -72,7 +72,7 @@ def build(work):
     # The auxiliary workspace lives outside both immutable checkouts.
     workspace = work / "go.work"
     roots = [PRODUCT, PRODUCT / "cmd/graymatter", HERE]
-    workspace.write_text("go 1.25.5\n" + "".join("use " + json.dumps(p.as_posix()) + "\n" for p in roots),
+    workspace.write_text("go 1.25.5\n" + "".join("use " + json.dumps(str(p)) + "\n" for p in roots),
                          encoding="utf-8")
     env = dict(os.environ, GOWORK=str(workspace), GOFLAGS="-mod=readonly -trimpath -buildvcs=false")
     generator = work / "generator.exe"
