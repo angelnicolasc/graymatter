@@ -8,11 +8,17 @@
     "commit": "38a4475ee8511b7aff4388142642bb8c122f2895",
     "tree": "73470d92e0ead356da38a4661de979a3b0e48f49"
   },
+  "provider": {
+    "commit": "d3a6c252a48891c0177e0ac5074aba3b3ebe2324",
+    "tree": "b277835062dcdba96458c2f16fbe23623b09d621"
+  },
   "inventory": {
     "commit": "c5de86eb01c3ae33ae030212a98d6661a3ff3028",
     "tree": "e5cd7d66e6b077363e21af33852ab4eb3b254d07",
     "index_sha256": "e5591db115bca16eb6e47ba4ae16b802d134090f8426e3b2d5dd8d88c322bf84"
   },
-  "counts": "Use all eight pinned rows in each of six cells. Require the original control and exactly the declared increments for the handshake. Keep the same effects and connection graph. Never offset a missing operation with a different one.",
-  "latency": "Run four uninstrumented benchmarks per Windows block. C denotes the control and H the handshake. Retain both orders under both load conditions on both toolchains. Report all eight blocks, including budget overruns. Timing differences are descriptive."
+  "counts": "Reproduce the control and compare both the handshake and the provider guard with all eight pinned rows per cell. Require the exact increments, effects and connection graph for each role.",
+  "sites": "Start with the full handshake site map. Apply only the explicit removals and additions in provider-sites.json for all targets and this matrix cell. Compare the entire result with the provider build.",
+  "preparation": "Seed each store with both facts. When the provider guard reopens a store bound to the hosted provider, require zero additional local model probes. Verify adoption, vector health and the loopback embedding request before measuring the event.",
+  "latency": "Run four uninstrumented benchmarks per Windows block. C denotes the control and P the provider guard. Retain both orders under both load conditions on both toolchains. Report all eight blocks, including budget overruns. Timing differences are descriptive."
 }

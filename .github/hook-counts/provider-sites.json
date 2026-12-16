@@ -1,0 +1,15 @@
+{
+  "all": {
+    "remove": {},
+    "add": {
+      "github.com/angelnicolasc/graymatter/pkg/memory.createOnlyAfterProviderSelection|os.OpenFile#1": {
+        "Package": "github.com/angelnicolasc/graymatter/pkg/memory",
+        "Function": "github.com/angelnicolasc/graymatter/pkg/memory.createOnlyAfterProviderSelection",
+        "API": "os.OpenFile",
+        "Operation": "open",
+        "File": "pkg/memory/provider_open.go"
+      }
+    }
+  },
+  "cells": {}
+}

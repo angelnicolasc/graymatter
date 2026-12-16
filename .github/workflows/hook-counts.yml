@@ -11,6 +11,7 @@ env:
   GOTOOLCHAIN: local
   CONTROL: 15172139912d5c7b59d56229ed3685aedabfe4b6
   HANDSHAKE: 38a4475ee8511b7aff4388142642bb8c122f2895
+  PROVIDER: d3a6c252a48891c0177e0ac5074aba3b3ebe2324
 
 jobs:
   measure:
@@ -27,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           path: instrument
           persist-credentials: false
 
@@ -45,12 +46,19 @@ jobs:
           path: handshake
           persist-credentials: false
 
+      - name: Check out the provider guard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.PROVIDER }}
+          path: provider
+          persist-credentials: false
+
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: ${{ matrix.go == '1.25' && '1.25.14' || matrix.go }}
           cache: false
 
-      - name: Verify revisions and compare eight pairs of hook receipts
+      - name: Compare eight hook cases across three revisions
         shell: bash
         env:
           GO_VERSION: ${{ matrix.go }}
@@ -66,7 +74,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: hooks-${{ env.HANDSHAKE }}-${{ matrix.os }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: hooks-${{ env.PROVIDER }}-${{ matrix.os }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: receipts/
           archive: true
           retention-days: 14
@@ -80,14 +88,14 @@ jobs:
       matrix:
         go: ["1.25", "1.26.12"]
         load: [idle, loaded]
-        order: [CHHC, HCCH]
+        order: [CPPC, PCCP]
 
     steps:
       - name: Check out the measurement tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           path: instrument
           persist-credentials: false
 
@@ -98,11 +106,11 @@ jobs:
           path: control
           persist-credentials: false
 
-      - name: Check out the handshake
+      - name: Check out the provider guard
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.HANDSHAKE }}
-          path: handshake
+          ref: ${{ env.PROVIDER }}
+          path: provider
           persist-credentials: false
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -121,7 +129,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: latency-${{ env.HANDSHAKE }}-${{ matrix.load }}-${{ matrix.order }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: latency-${{ env.PROVIDER }}-${{ matrix.load }}-${{ matrix.order }}-go${{ matrix.go }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: receipts/
           archive: true
           retention-days: 14

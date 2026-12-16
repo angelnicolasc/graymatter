@@ -19,7 +19,7 @@ from run import digest, require
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "receipts"
-PRODUCTS = {"C": ROOT / "control", "H": ROOT / "handshake"}
+PRODUCTS = {"C": ROOT / "control", "P": ROOT / "provider"}
 METRICS = ("internal_median", "internal_p99", "wall_median", "wall_p99")
 
 
@@ -187,23 +187,23 @@ def read_report(prefix, row):
 
 def compare(left, right):
     pair = {r["revision"]: r for r in (left, right)}
-    control, handshake = pair["C"], pair["H"]
+    control, provider = pair["C"], pair["P"]
     changes = {}
     for cell in control["cells"]:
         c = control["cells"][cell]["end_minus_pre_ms"]
-        h = handshake["cells"][cell]["end_minus_pre_ms"]
-        changes[cell] = {k: round(h[k] - c[k], 1) for k in METRICS}
-    return {"control": control["position"], "handshake": handshake["position"],
+        p = provider["cells"][cell]["end_minus_pre_ms"]
+        changes[cell] = {k: round(p[k] - c[k], 1) for k in METRICS}
+    return {"control": control["position"], "provider": provider["position"],
             "change_in_end_minus_pre_ms": changes}
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--go", choices=("1.25", "1.26.12"), required=True)
-    parser.add_argument("--order", choices=("CHHC", "HCCH"), required=True)
+    parser.add_argument("--order", choices=("CPPC", "PCCP"), required=True)
     parser.add_argument("--load", choices=("idle", "loaded"), required=True)
     args = parser.parse_args()
-    checkouts(args.go)
+    checkouts(args.go, latency=True)
     require(os.name == "nt", "expected a Windows runner")
     wait = process_barrier()
     count = 2 if args.load == "loaded" else 0

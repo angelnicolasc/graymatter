@@ -1,4 +1,4 @@
-"""Verify the two clean product revisions and the frozen measurement inputs."""
+"""Verify the clean product revisions and the frozen measurement inputs."""
 
 from hashlib import sha256
 import json
@@ -13,7 +13,7 @@ PIN = SPEC["inventory"]
 REFERENCE = PIN["commit"]
 WORKFLOW = ".github/workflows/hook-counts.yml"
 INVENTORY = ".github/hook-counts/inventory"
-PRODUCTS = {name: TOOLS.parent / name for name in ("control", "handshake")}
+PRODUCTS = {name: TOOLS.parent / name for name in ("control", "handshake", "provider")}
 
 
 def blob(name, expected):
@@ -23,16 +23,17 @@ def blob(name, expected):
     return json.loads(data)
 
 
-def checkouts(go):
+def checkouts(go, *, latency=False):
     OUT.mkdir()
     tools = identity(TOOLS)
-    products = {name: identity(path) for name, path in PRODUCTS.items()}
+    names = ("control", "provider") if latency else PRODUCTS.keys()
+    products = {name: identity(PRODUCTS[name]) for name in names}
     require(SPEC["mode"] == "compare" and tools["commit"] == os.environ["GITHUB_SHA"],
             "wrong comparison revision")
     require(all(value == SPEC[name] for name, value in products.items()), "wrong product revision")
     require(all(MANIFEST["product"][k] == v for k, v in products["control"].items()),
             "baseline manifest mismatch")
-    require(git(TOOLS, "rev-parse", "HEAD~2") == REFERENCE and
+    require(git(TOOLS, "rev-parse", "HEAD~3") == REFERENCE and
             git(TOOLS, "rev-parse", REFERENCE + "^{tree}") == PIN["tree"], "wrong inventory ancestor")
     require(git(TOOLS, "rev-parse", f"HEAD:{INVENTORY}") ==
             git(TOOLS, "rev-parse", f"{REFERENCE}:{INVENTORY}"), "inventory changed")
@@ -57,10 +58,11 @@ def checkouts(go):
     if os.name == "nt":
         previous = previous.replace(b"\n", b"\r\n")
     require(sha256(previous).hexdigest() == stamp["workflow"], "baseline workflow changed")
+    inputs = [HERE / "comparison.json", HERE / "provider-sites.json", *HERE.glob("*.py")]
     save("provenance.json", {
         "instrument": tools, "products": products, "inventory": PIN, "baseline": stamp,
         "matrix": [label, go], "go": actual, "run": os.environ["GITHUB_RUN_ID"],
         "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "workflow": digest(TOOLS / WORKFLOW),
-        "comparison": {p.name: digest(p) for p in [HERE / "comparison.json", *HERE.glob("*.py")]},
+        "comparison": {p.name: digest(p) for p in inputs},
     })
     return index, cell, checks, stamp
