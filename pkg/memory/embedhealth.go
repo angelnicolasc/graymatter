@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/angelnicolasc/graymatter/pkg/embedding"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -27,11 +28,13 @@ const (
 
 // EmbeddingHealth reports the store's observed embedding state.
 type EmbeddingHealth struct {
-	// EmbedDims is the dimension declared by the first provider that opened
-	// this store for writing (recorded eagerly at Open). 0 means every open
-	// so far used a provider without declared dimensions — keyword-only.
-	// Declared intent, not proof of indexing: use CountEmbeddings for what
-	// actually landed.
+	ProviderFamily  string `json:"provider_family,omitempty"`
+	FamilyOrigin    string `json:"family_origin,omitempty"`
+	GuardState      string `json:"guard_state,omitempty"`
+	RegisteredModel string `json:"registered_model,omitempty"`
+	ActiveModel     string `json:"active_model,omitempty"`
+	// EmbedDims is the provider's declared startup dimension. Actual
+	// response lengths are reported separately for each namespace.
 	EmbedDims int `json:"embed_dims"`
 	// DegradedFacts counts lifetime writes where the embedder returned an
 	// error. Keyword providers that return (nil, nil) do not count: that is
@@ -160,8 +163,13 @@ func recordEmbedDegraded(db *bolt.DB, embedErr error) {
 // surface that displays it reads the same numbers without owning the write
 // logic.
 func ReadEmbeddingHealth(db *bolt.DB) (EmbeddingHealth, error) {
-	h := EmbeddingHealth{}
+	h := EmbeddingHealth{GuardState: "offline"}
 	err := db.View(func(tx *bolt.Tx) error {
+		r := readProviderRecord(tx)
+		h.ProviderFamily, h.FamilyOrigin, h.RegisteredModel = r.family, r.origin, r.model
+		if r.family == "" && r.route() != "" {
+			h.ProviderFamily, h.FamilyOrigin = r.route(), "historical"
+		}
 		h.PendingVectors = pendingVectorCountTx(tx)
 		h.VectorSearchDegraded = h.PendingVectors != 0
 		b := tx.Bucket(bucketMeta)
@@ -202,12 +210,52 @@ func lastDegradedMessage(raw []byte) string {
 	return string(raw)
 }
 
+func (s *Store) describeProvider(h *EmbeddingHealth) {
+	if s.embedder == nil {
+		return
+	}
+	if s.unboundReadOnly {
+		h.ProviderFamily, h.FamilyOrigin, h.RegisteredModel = "", "", ""
+	}
+	if h.FamilyOrigin == "historical" && s.inventory != nil && !s.hasLiveVectors() {
+		h.ProviderFamily, h.FamilyOrigin = "", ""
+	}
+	switch p := s.embedder.(type) {
+	case *embedding.KeywordProvider:
+		h.GuardState = "keyword"
+		return
+	case *embedding.Automatic:
+		reason, family := p.Reason(), p.Family()
+		if family == "" {
+			h.GuardState = reason
+			if h.GuardState == "" {
+				h.GuardState = "keyword"
+			} else {
+				h.VectorSearchDegraded = true
+			}
+			return
+		}
+		if h.ProviderFamily == "" {
+			h.ProviderFamily, h.FamilyOrigin = family, p.Origin()
+		}
+	default:
+		if family := embedding.Family(p); family == "" {
+			h.ProviderFamily, h.FamilyOrigin = "", ""
+		} else if h.ProviderFamily == "" {
+			h.ProviderFamily, h.FamilyOrigin = family, "explicit"
+		}
+	}
+	h.GuardState = "adopted"
+	h.ActiveModel = s.activeModel()
+}
+
 // EmbeddingHealth reads this store's observed embedding state.
 func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	health, err := ReadEmbeddingHealth(s.db)
 	if err != nil {
 		return health, err
 	}
+	s.describeProvider(&health)
 	if unavailable, ok := s.vectors.(unavailableVectorStore); ok {
 		health.VectorSearchDegraded = true
 		if s.nativeVectors {
@@ -248,7 +296,9 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	sort.Strings(names)
 	stored := health.EmbedDims
 	declared := 0
-	if s.embedder != nil {
+	if s.route.dims > 0 && s.builtInProvider() {
+		declared = s.route.dims
+	} else if s.embedder != nil {
 		declared = s.embedder.Dimensions()
 	}
 	for _, ns := range names {
@@ -258,7 +308,7 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 		}
 		groups := index.groupSizes(ns)
 		nh := VectorNamespaceHealth{
-			Namespace: ns, Groups: groups, Incomplete: len(groups) > 1,
+			Namespace: ns, Groups: groups, Incomplete: len(groups) > 1 || index.excluded.any(ns),
 			Unembedded: s.unembeddedCount(ns),
 			Facts:      st.Facts, JSONFallbacks: st.Fallbacks, Undecodable: st.Undecodable, IdentityMismatch: st.IdentityMismatch,
 		}

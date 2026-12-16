@@ -85,3 +85,52 @@ func TestEmptyStoreModelAfterAutomaticAdoption(t *testing.T) {
 		})
 	}
 }
+
+func TestReadOnlyModelComparisonRequiresLiveVectors(t *testing.T) {
+	for _, scenario := range []string{"empty", "live"} {
+		t.Run(scenario, func(t *testing.T) {
+			f, dir := newFamilyFixture(t), t.TempDir()
+			ctx := context.Background()
+			s := openFamilyStore(t, f.config(dir, embedding.ModeOpenAI))
+			fact, err := s.PutReturningFact(ctx, "sample", "Shipping by road.")
+			if err != nil || len(fact.Embedding) == 0 {
+				t.Fatal("missing original vector")
+			}
+			if scenario == "empty" {
+				if err := s.Delete("sample", fact.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := s.Close(); err != nil {
+				t.Fatal(err)
+			}
+			s = openFamilyStore(t, f.config(dir, embedding.ModeKeyword))
+			if err := s.Put(ctx, "sample", "Shipping by rail."); err != nil {
+				t.Fatal(err)
+			}
+			before := familyRecord(t, s)
+			if before.model == "" {
+				t.Fatal("missing historical model")
+			}
+			if err := s.Close(); err != nil {
+				t.Fatal(err)
+			}
+			f.cfg.OpenAIModel = "replacement"
+			cfg := f.config(dir, embedding.ModeAuto)
+			cfg.ReadOnly = true
+			s = openFamilyStore(t, cfg)
+			_, token := recallFallback(t, s, "sample", "shipping", RecallOptions{})
+			health, err := s.EmbeddingHealth()
+			if err != nil || health.ActiveModel == "" || familyRecord(t, s) != before {
+				t.Fatal("read-only selection changed the record or lost the active model")
+			}
+			if scenario == "empty" {
+				if token != vectorIndexUnembedded || health.RegisteredModel != "" || health.ProviderFamily != "ollama" {
+					t.Fatal("read-only recall compared a model with no live vectors")
+				}
+			} else if token != vectorModelMismatch || health.RegisteredModel != before.model || health.ProviderFamily != "openai" {
+				t.Fatal("read-only recall hid a model change for live vectors")
+			}
+		})
+	}
+}

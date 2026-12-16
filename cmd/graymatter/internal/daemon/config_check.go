@@ -140,9 +140,14 @@ func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool
 			}
 		}
 	}
-	report := compareConfig(local.entries(salt, stable), entries, started, supported)
+	report := compareWithSaltStatus(local.entries(salt, stable), entries, started, supported, readOnly && !stable)
 	if supported && !stable {
 		for _, name := range local.selectedSecrets(entries) {
+			if readOnly && name == "embedding.url.ollama" {
+				// A public endpoint can still be distinguished from a private
+				// one. Two private values require the same generation of salt.
+				continue
+			}
 			report.Unverified = true
 			report.Detail += " · " + name + " comparison unavailable (store salt unavailable or changed)"
 		}
@@ -189,6 +194,10 @@ func (s configSnapshot) selectedSecrets(entries []rpc.ConfigEntry) []string {
 const modeConflict = "the running daemon cannot confirm this project's GRAYMATTER_EMBEDDING choice. Close other clients, run `graymatter daemon stop`, and try again."
 
 func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bool) ConfigReport {
+	return compareWithSaltStatus(local, remote, started, supported, false)
+}
+
+func compareWithSaltStatus(local, remote []rpc.ConfigEntry, started string, supported, diagnosticWithoutSalt bool) ConfigReport {
 	var report ConfigReport
 	if !supported {
 		for _, want := range local {
@@ -247,6 +256,11 @@ func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bo
 			label = "embedding model"
 		case "embedding.url." + family:
 			label = "embedding endpoint"
+			if diagnosticWithoutSalt && family == "ollama" && want.Value == "" && got.Value == "" {
+				report.Unverified = true
+				report.Detail += " · cannot verify the embedding endpoint (store salt unavailable or changed)"
+				continue
+			}
 		case "key.openai", "key.voyage":
 			if want.Name != "key."+family {
 				continue

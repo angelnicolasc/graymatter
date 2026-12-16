@@ -160,3 +160,42 @@ func TestConnectedConfigDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+func TestDoctorCannotVerifyPrivateEndpointWithoutSalt(t *testing.T) {
+	dir := configServer(t, func() []rpc.ConfigEntry {
+		return []rpc.ConfigEntry{
+			{Name: "embedding.family", Class: "identity", Value: "ollama", Source: "default"},
+			{Name: "embedding.url.ollama", Class: "identity", Source: "env"},
+		}
+	})
+	t.Setenv("GRAYMATTER_OLLAMA_URL", "https://private-user:private-value@host.invalid?private-query#private-fragment")
+	check := func(status, detail, hint string) {
+		t.Helper()
+		if status != "warn" || !strings.Contains(detail, "cannot verify the embedding endpoint") ||
+			strings.Contains(detail, "different") || strings.Contains(detail, "private-") || hint != "" {
+			t.Fatal("missing salt must leave the endpoint unverified without disclosing private values")
+		}
+	}
+	result := checkDaemonConfig(dir)
+	if result == nil {
+		t.Fatal("missing configuration report")
+	}
+	check(result.Status, result.Detail, result.Hint)
+	rep, err := readEmbeddingsReport(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for _, finding := range rep.Findings {
+		if finding.Rule == "daemon-config" {
+			check(finding.Status, finding.Detail, finding.Hint)
+			found++
+		}
+	}
+	if found != 1 || rep.Source != "daemon" {
+		t.Fatal("missing or duplicate daemon diagnostic")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "config.salt")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("read-only diagnostics created the store salt")
+	}
+}

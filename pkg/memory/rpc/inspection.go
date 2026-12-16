@@ -46,7 +46,11 @@ type InspectionHealthRequest struct {
 	// row. An older server ignores it and leaves Coverage nil.
 	Coverage bool `json:",omitempty"`
 }
+
+// InspectionHealthResponse carries the server's provider selection. Older
+// servers leave the guard state and the per-namespace breakdown unset.
 type InspectionHealthResponse struct{ Health memory.InspectionHealth }
+
 type RecallPreviewRequest struct {
 	Context        InspectionContext
 	AgentID, Query string

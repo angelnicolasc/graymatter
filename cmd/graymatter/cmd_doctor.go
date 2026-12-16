@@ -39,6 +39,10 @@ func connectedDaemonConfig(ctx context.Context, client *daemon.Client) *checkRes
 	}
 	report, err := daemon.CheckConfig(ctx, client, client.DataDir(), true)
 	if err != nil {
+		var invalid *daemon.ConfigError
+		if errors.As(err, &invalid) {
+			return &checkResult{Name: "daemon-config", Status: "fail", Detail: invalid.Error()}
+		}
 		return &checkResult{Name: "daemon-config", Status: "warn", Detail: "could not verify daemon configuration"}
 	}
 	return daemonConfigResult(report)

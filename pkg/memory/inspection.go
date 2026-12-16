@@ -43,14 +43,15 @@ type FactCurator interface {
 }
 
 // InspectionHealth describes observed state without probing external models.
-// ProviderConfigured is configuration, never a claim of current network health.
+// ProviderConfigured indicates that the store selected a provider. It says
+// nothing about the provider's current network health.
 type InspectionHealth struct {
 	Provider             string          `json:"provider"`
 	ProviderConfigured   bool            `json:"provider_configured"`
 	ProviderReachability string          `json:"provider_reachability"`
 	Embedding            EmbeddingHealth `json:"embedding"`
-	// Coverage counts eligible live facts and those with a vector. Only
-	// InspectHealthCoverage fills it: it reads every fact row.
+	// Coverage includes counts of missing vectors by namespace. Only
+	// InspectHealthCoverage fills it because it reads every fact row.
 	Coverage *EmbeddingCoverage `json:"coverage,omitempty"`
 }
 
@@ -79,10 +80,18 @@ func (s *Store) InspectHealth(ctx context.Context) (InspectionHealth, error) {
 		return InspectionHealth{}, err
 	}
 	out := InspectionHealth{Provider: "keyword", ProviderReachability: "not applicable", Embedding: h}
-	if s.embedder != nil && s.embedder.Dimensions() > 0 {
+	// A provider awaiting adoption can report the store's dimension and
+	// target name. Neither identifies an active provider.
+	switch h.GuardState {
+	case "adopted":
 		out.Provider = s.embedder.Name()
 		out.ProviderConfigured = true
 		out.ProviderReachability = "not probed"
+	case "unknown_family", "dimension_mismatch", "not_configured", "unreachable":
+		out.Provider = "unavailable"
+		out.ProviderReachability = "not probed"
+	case "offline":
+		out.Provider = "offline"
 	}
 	return out, nil
 }

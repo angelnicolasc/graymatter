@@ -142,8 +142,8 @@ func TestOllamaEndpointIdentityAndPrivacy(t *testing.T) {
 			}
 			t.Setenv("GRAYMATTER_OLLAMA_URL", tc.endpoint)
 			report, err := CheckConfig(t.Context(), &f, cfg.DataDir, true)
-			if err != nil || !report.Unverified || report.Conflict == nil {
-				t.Fatal("two unavailable fingerprints were treated as equal")
+			if err != nil || !report.Unverified || report.Conflict != nil || !strings.Contains(report.Detail, "cannot verify the embedding endpoint") || strings.Contains(report.Detail, "different") {
+				t.Fatal("the diagnostic should leave the private endpoint unverified")
 			}
 			if _, err := os.Stat(path); !os.IsNotExist(err) {
 				t.Fatal("diagnostics recreated the salt")
