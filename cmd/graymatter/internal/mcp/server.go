@@ -31,6 +31,7 @@ import (
 
 	graymatter "github.com/angelnicolasc/graymatter"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/audit"
+	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/configwarnings"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/httpauth"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/session"
 	"github.com/angelnicolasc/graymatter/pkg/memory"
@@ -108,10 +109,13 @@ func New(backend Backend, version string, opts ...Option) *Server {
 	}
 	s := &Server{backend: backend, version: version, fullCatalog: cfg.fullCatalog}
 	hooks := &server.Hooks{}
+	var warnings sessionWarnings
+	hooks.AddOnUnregisterSession(warnings.forget)
 	if !cfg.fullCatalog {
 		hooks.AddAfterListTools(coreCatalog)
 	}
 	hooks.AddAfterInitialize(func(ctx context.Context, _ any, _ *mcp.InitializeRequest, result *mcp.InitializeResult) {
+		session := warnings.forSession(ctx)
 		ready := backend
 		if cfg.startup != nil {
 			var cancel context.CancelFunc
@@ -127,7 +131,7 @@ func New(backend Backend, version string, opts ...Option) *Server {
 			return
 		}
 		base := result.Instructions
-		inspect := func() string {
+		inspect := func() startupDescription {
 			text := base
 			if !cfg.fullCatalog && cfg.localProject != "" && !cfg.instructionsSet && localProjectMemoryEmpty(ctx, ready, cfg.localProject) {
 				text = emptyCoreServerInstructions
@@ -135,12 +139,23 @@ func New(backend Backend, version string, opts ...Option) *Server {
 			if older, ok := ready.(interface{ OlderDaemon() bool }); ok && older.OlderDaemon() {
 				text = strings.TrimSpace(text + "\n\n" + olderDaemonInstructions)
 			}
-			return text
+			return startupDescription{text: text, warnings: configwarnings.FromStore(ready)}
 		}
+		var description startupDescription
 		if cfg.startup == nil {
-			result.Instructions = inspect()
-		} else if text, ok := s.inspectForInitialize(ctx, inspect); ok {
-			result.Instructions = text
+			description = inspect()
+		} else {
+			var ok bool
+			description, ok = s.inspectForInitialize(ctx, inspect)
+			if !ok {
+				return
+			}
+		}
+		// An inspection can outlive a request or serve several HTTP sessions.
+		// Only account for a warning when adding it to this session's response.
+		result.Instructions = description.text
+		if note := session.take(ctx, description.warnings); note != "" {
+			result.Instructions = strings.TrimSpace(result.Instructions + "\n\n" + note)
 		}
 	})
 	s.mcpSrv = server.NewMCPServer(serverName, version,
@@ -148,21 +163,29 @@ func New(backend Backend, version string, opts ...Option) *Server {
 		server.WithInstructions(cfg.instructions),
 		server.WithHooks(hooks),
 	)
-	if cfg.startup != nil {
-		// Handlers inspect optional capabilities on the concrete backend. Publish
-		// it once, before any tool handler can read it, including concurrent HTTP calls.
-		var connected sync.Once
-		s.mcpSrv.Use(func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
-			return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	// Publish the concrete backend once before any concurrent handler reads it.
+	var connected sync.Once
+	s.mcpSrv.Use(func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
+		return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			session := warnings.forSession(ctx)
+			if cfg.startup != nil {
 				store, err := cfg.startup.ForTool(ctx)
 				if err != nil {
 					return toolError(err.Error())
 				}
 				connected.Do(func() { s.backend = store })
-				return next(ctx, req)
 			}
-		})
-	}
+			var notes configwarnings.Collector
+			ctx = configwarnings.WithExtraction(ctx, notes.Add)
+			result, err := next(ctx, req)
+			if err != nil || result == nil || ctx.Err() != nil {
+				return result, err
+			}
+			// A method may have reconnected to a different daemon.
+			notes.Add(configwarnings.FromStore(s.backend))
+			return session.appendTo(ctx, result, notes.List()), nil
+		}
+	})
 	s.registerTools()
 	return s
 }

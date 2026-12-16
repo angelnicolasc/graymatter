@@ -30,6 +30,9 @@ type RunOptions struct {
 	// so the daemon is immune to client cwd differences.
 	DataDir string
 
+	// StartedBy is the launching project ID. An empty ID means manual startup.
+	StartedBy string
+
 	// IdleExit shuts the daemon down after this long with zero connected
 	// clients and no RPC traffic. 0 disables idle-exit (for service-manager
 	// setups where systemd/launchd owns the lifecycle).
@@ -109,7 +112,8 @@ func Run(opts RunOptions) (runErr error) {
 	// `graymatter init --kg`. One decision point, so a daemon spawned by an
 	// MCP client (with the client's environment) and one run by hand always
 	// agree.
-	kgAuto := adapter != nil && kgAutoEnabled(absDir, opts.KG)
+	kgRequested, kgSource := kgAutoSelection(absDir, opts.KG)
+	kgAuto := adapter != nil && kgRequested
 	if kgAuto {
 		extractor := kg.NewExtractorAdapter(kg.ExtractorForStore(cfg.AnthropicAPIKey, cfg.AnthropicBaseURL))
 		adv.SetKG(adapter, extractor)
@@ -127,6 +131,11 @@ func Run(opts RunOptions) (runErr error) {
 
 	srv := rpc.NewServer(withConsolidationReporting(rememberBackend{AdvancedStore: adv, mem: mem}), cfg)
 	srv.SetAuthToken(token)
+	startedBy := "manual"
+	if opts.StartedBy != "" {
+		startedBy = ProjectID(opts.StartedBy)
+	}
+	srv.SetDaemonConfig(startedBy, captureDaemonConfig(cfg, mem.EmbeddingFamily(), kgAuto, kgSource))
 	srv.RegisterExtra(HostServiceName, &Host{
 		mem:       mem,
 		db:        db,

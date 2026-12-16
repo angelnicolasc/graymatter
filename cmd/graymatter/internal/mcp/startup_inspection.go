@@ -10,16 +10,21 @@ import (
 const InitializeStoreTimeout = 8 * time.Second
 
 type startupInspection struct {
-	done chan struct{}
-	text string
+	done   chan struct{}
+	result startupDescription
+}
+
+type startupDescription struct {
+	text     string
+	warnings []string
 }
 
 // An already open store can lose its daemon while checking a namespace. The
 // checkpoint and list methods may then block on reconnection. Share at most
 // one inspection across initialize requests and let the handshake time out.
-func (s *Server) inspectForInitialize(ctx context.Context, inspect func() string) (string, bool) {
+func (s *Server) inspectForInitialize(ctx context.Context, inspect func() startupDescription) (startupDescription, bool) {
 	if ctx.Err() != nil {
-		return "", false
+		return startupDescription{}, false
 	}
 	s.inspectionMu.Lock()
 	p := s.inspection
@@ -27,7 +32,7 @@ func (s *Server) inspectForInitialize(ctx context.Context, inspect func() string
 		p = &startupInspection{done: make(chan struct{})}
 		s.inspection = p
 		go func() {
-			p.text = inspect()
+			p.result = inspect()
 			s.inspectionMu.Lock()
 			s.inspection = nil
 			close(p.done)
@@ -37,9 +42,9 @@ func (s *Server) inspectForInitialize(ctx context.Context, inspect func() string
 	s.inspectionMu.Unlock()
 	select {
 	case <-ctx.Done():
-		return "", false
+		return startupDescription{}, false
 	case <-p.done:
-		return p.text, ctx.Err() == nil
+		return p.result, ctx.Err() == nil
 	}
 }
 

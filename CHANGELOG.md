@@ -8,6 +8,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- Clients check the running daemon's configuration before sending text.
+  If you choose a different model or endpoint for the active embedding
+  provider, the client stops and explains how to switch. Differences in
+  applicable API keys or settings produce a warning. The daemon keeps
+  its own configuration. See [Sharing a daemon across projects](docs/integrations.md#sharing-a-daemon-across-projects).
+
 ## [0.22.0] - 2026-12-14
 
 **Restoring `gray.db` now restores semantic search.** GrayMatter rebuilds its

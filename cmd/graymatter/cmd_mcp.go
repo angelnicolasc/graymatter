@@ -103,7 +103,8 @@ no daemon, and serves no tools. Prepare with init --store-only, then reconnect.`
 				}
 			}
 
-			startup := startMCPStore(cmd.Context(), func(ctx context.Context, initial bool) (cliStore, error) {
+			projectCtx := withDaemonProject(cmd.Context(), route.agentID)
+			startup := startMCPStore(projectCtx, func(ctx context.Context, initial bool) (cliStore, error) {
 				return openMCPStoreContext(ctx, route.storeDir, initial)
 			}, func() (daemon.OpenState, error) { return daemon.ReadOpenProgress(route.storeDir) })
 

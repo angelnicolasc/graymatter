@@ -52,6 +52,10 @@ func (d *statusDirectReader) Close() error { return d.db.Close() }
 
 func openStatusReader() (statusReader, string, error) {
 	if client := existingDiagnosticsDaemon(dataDir); client != nil {
+		if err := checkDiagnosticConfig(context.Background(), client); err != nil {
+			_ = client.Close()
+			return nil, "via daemon", err
+		}
 		return client, "via daemon", nil
 	}
 	if progress := openingDiagnostic(dataDir); progress != nil {
@@ -79,6 +83,10 @@ func openReviewReader() (reviewReader, error) {
 		return nil, err
 	}
 	if client := existingDiagnosticsDaemon(dataDir); client != nil {
+		if err := checkDiagnosticConfig(context.Background(), client); err != nil {
+			_ = client.Close()
+			return nil, err
+		}
 		return client, nil
 	}
 	return openDiagnosticMemory(dataDir)

@@ -149,7 +149,7 @@ func TestCitationHooksMarkEvidenceWithinLexicalBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	block, err := hookRecallBlock(store, "a", "dispatch", 5, 3)
+	block, err := hookRecallBlock(context.Background(), store, "a", "dispatch", 5, 3)
 	if err != nil || !strings.Contains(block, "Citation dispatch rule [evidence]") || strings.Contains(block, quote) || strings.Contains(block, "Ordinary dispatch rule [evidence]") {
 		t.Fatalf("native hook: %q %v", block, err)
 	}

@@ -37,6 +37,7 @@ Check each store separately if the MCP server and hooks use different paths.
 | `gray.db` | Facts, embeddings, checkpoints and, from 0.22.0, compact copies of the vectors for faster startup | Yes |
 | `MEMORY.md` | The marker `graymatter init` writes | Yes, if present |
 | `kg.auto` | Enables automatic graph updates after `graymatter init --kg` | Yes, if present |
+| `config.salt` | Random bytes used to compare API keys within this store | No. The daemon can generate a new salt after a restore. |
 | `daemon.log` | A log | Optional |
 | `graymatter.addr`, `graymatter.pid`, `graymatter.sock` | Belong to the running daemon | No, and never restore them |
 | `vectors/` | The search index of 0.21.0 and earlier | Yes up to 0.21.0. No from 0.22.0 |
@@ -45,6 +46,17 @@ Check each store separately if the MCP server and hooks use different paths.
 From 0.22.0 nothing reads `vectors/`. The first writable open renames it to
 `vectors.trash-*` and deletes it in the background. Exclude `vectors/`,
 `vectors.quarantine-*` and `vectors.trash-*` from backups of 0.22.0 stores.
+
+The daemon creates `config.salt` at startup if it's missing. The file holds
+32 random bytes. On Unix, only its owner can read or write it. On Windows,
+it inherits the directory's permissions. If you lose the file while the
+daemon is running, a client that needs to compare keys can recreate it.
+Diagnostics leave a missing salt alone.
+
+Creating the file requires hard links. If creation fails or the file is
+invalid or unreadable, clients skip key comparisons. Other
+[configuration checks](integrations.md#sharing-a-daemon-across-projects)
+still run. You can restore your facts and embeddings without the salt.
 
 ## 1. Routine backups
 
@@ -123,6 +135,11 @@ directory in each MCP client and hook, especially if a relative path or the
 working directory changed. For transfers between Linux and Windows, keep
 the original until you've verified both keyword and semantic search on the
 destination. Cross-platform restores remain unverified.
+
+If a service starts the daemon on the new machine, check the service's
+environment, including its embedding model, endpoint and API key. A
+backup doesn't set those values. Run `graymatter --dir /path/to/store doctor`
+from each client project to check for differences with the running daemon.
 
 ## Upgrading, and going back
 

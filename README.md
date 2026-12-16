@@ -657,6 +657,12 @@ GrayMatter degrades gracefully across four modes, always finding a way to work:
 | Voyage AI | `VOYAGE_API_KEY` set — Anthropic's recommended embeddings partner (voyage-3, 1024 dims) |
 | Keyword-only | Nothing available — TF-IDF + recency, zero deps |
 
+When projects share a store, the running daemon uses the settings it started
+with. If a client explicitly selects a different model or endpoint for the
+active embedding provider, the client stops before sending text. See
+[Sharing a daemon across projects](docs/integrations.md#sharing-a-daemon-across-projects)
+for how to check and change the settings.
+
 ---
 
 ## Contributing

@@ -69,6 +69,8 @@ type Server struct {
 	activeConns      int64 // atomic
 	token            string
 	extra            map[string]any // additional net/rpc services, by name
+	startedBy        string
+	daemonConfig     func() []ConfigEntry
 
 	stop      chan struct{}
 	stopOnce  sync.Once
@@ -500,14 +502,26 @@ func (s *Server) maintenanceOnly() bool {
 	return optedIn && !isNilValue(custom) && custom.MaintenanceOnly()
 }
 
+// SetDaemonConfig enables configuration reporting. Call it before Serve.
+// The callback must be safe for concurrent calls and return only values
+// suitable for the wire. Each Ping refreshes store-specific fingerprints.
+func (s *Server) SetDaemonConfig(startedBy string, entries func() []ConfigEntry) {
+	s.startedBy = startedBy
+	s.daemonConfig = entries
+}
+
 // Ping handles a liveness probe. Touches activity so a heartbeat keeps
 // the daemon alive — useful for long-idle TUIs that just want the
 // dashboard refreshed without making writes.
 func (s *Server) Ping(req *PingRequest, resp *PingResponse) error {
 	defer s.touch()
-	resp.Protocol = Protocol
-	resp.Capabilities = s.confidenceCapabilities()
+	*resp = PingResponse{Protocol: Protocol, Capabilities: s.confidenceCapabilities()}
 	resp.Capabilities = append(resp.Capabilities, s.inspectionCapabilities()...)
+	if s.daemonConfig != nil {
+		resp.Capabilities = append(resp.Capabilities, DaemonConfigV1)
+		resp.Config = slices.Clone(s.daemonConfig())
+		resp.StartedBy = s.startedBy
+	}
 	if p, ok := s.backend.(nativeVectorIndexReporter); ok && p.NativeVectorIndexInMemory() {
 		resp.Capabilities = append(resp.Capabilities, NativeVectorIndexV1)
 	}

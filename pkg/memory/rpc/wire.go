@@ -213,17 +213,33 @@ type PendingVectorCountResponse struct {
 // is reachable before the client returns. Carries no fields.
 type PingRequest struct{}
 
-// PingResponse echoes the server's protocol version.
+// ConfigEntry describes one effective daemon setting. For secrets, Value
+// carries only a store-specific fingerprint or the empty string. Callers
+// must keep fingerprints out of diagnostics.
+type ConfigEntry struct {
+	Name   string `json:"name"`
+	Class  string `json:"class"`
+	Value  string `json:"value"`
+	Source string `json:"source"`
+}
+
+// PingResponse echoes the server's protocol version and optional capabilities.
 type PingResponse struct {
 	Protocol string
 	// Capabilities name additive contracts. Missing means a legacy server.
-	Capabilities            []string `json:",omitempty"`
-	DefaultConfidenceWeight *float64 `json:",omitempty"`
+	Capabilities            []string      `json:",omitempty"`
+	DefaultConfidenceWeight *float64      `json:",omitempty"`
+	Config                  []ConfigEntry `json:",omitempty"`
+	StartedBy               string        `json:",omitempty"`
 }
 
 // Protocol identifies the wire-format version. Bump on breaking changes;
 // clients refuse to talk to a server with a mismatched protocol string.
 const Protocol = "graymatter-rpc/1"
+
+// DaemonConfigV1 identifies a daemon that reports effective settings and
+// the project that started it in Ping responses.
+const DaemonConfigV1 = "daemon-config-v1"
 
 // MaintenanceOnlyV1 identifies a backend that runs maintenance without generative compaction.
 const MaintenanceOnlyV1 = "maintenance-only-v1"

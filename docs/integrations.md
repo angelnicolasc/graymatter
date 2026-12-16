@@ -185,6 +185,60 @@ preserve POST. Explicit review rejects all redirects. If the daemon connection
 drops after dispatching a review, inspect the journal before sending another
 request.
 
+## Sharing a daemon across projects
+
+One daemon owns each data directory. If two projects use the same `--dir`,
+the first one to start the daemon supplies its environment. Changing a
+client's environment later leaves the daemon's settings and keys in place.
+
+For example, suppose the daemon uses OpenAI embeddings. A second project
+that sets a different `OPENAI_BASE_URL` gets an error before the client
+sends its text. Setting a different `GRAYMATTER_OLLAMA_URL` has no effect
+on that connection. Leaving both variables unset accepts the running
+daemon's endpoints.
+
+Clients check each connection, including reconnects and the dedicated
+connection for `consolidate --json`. Only explicit choices that apply to
+the running daemon are compared.
+
+| Difference | What happens |
+|---|---|
+| Model or endpoint for the active embedding provider | The CLI stops and each affected MCP tool call returns an error. A hook logs the conflict in `hooks.log` and reports incomplete recall without blocking the prompt. |
+| API key for the active embedding provider | The client warns and the daemon keeps its key. |
+| Knowledge graph or recall setting | The client warns and the daemon keeps its setting. |
+| Anthropic key or endpoint for graph extraction | Operations that use the configured extractor can warn. Legacy summarizer settings do not enable generative compaction. |
+
+CLI warnings go to stderr so JSON output stays intact. Hooks record
+warnings in `hooks.log`. MCP delivers each warning once per session, in
+the startup instructions or in an extra text block after the normal tool
+result. A daemon without `daemon-config-v1` continues to serve compatible
+requests without these comparisons.
+
+Run `graymatter --dir /path/to/store doctor` in the client's environment.
+With a compatible daemon running, the `daemon-config` check shows the
+launching project's ID, which settings matched or differed, and where
+each side got them. It reports `fail` for an embedding conflict and `warn`
+for other differences. It omits values, keys, and fingerprints. A missing
+or invalid [store salt](backup-and-restore.md#what-is-in-a-data-directory)
+leaves keys out of the comparison. The `manual` label indicates a daemon
+started by hand. Project IDs can coincide when directory names match.
+`graymatter doctor --embeddings` and `graymatter daemon status` also show
+the check when a running daemon supports it. A conflict leaves the
+daemon's vector coverage available for diagnosis.
+
+Graph auto-population can come from `graymatter daemon run --kg`,
+`GRAYMATTER_KG=1`, or the store's `kg.auto` marker, in that order. With
+none of these, it defaults to off. A project that inherits the store
+setting has made no explicit choice.
+
+To change the configuration, coordinate with everyone using the store.
+Pause clients and services that might restart the daemon. Run
+`graymatter --dir /path/to/store daemon stop`, then start the daemon from
+the intended environment or reconnect the intended client first. The new
+configuration applies to **every client of that store**. If projects need
+different configurations at the same time, give them separate data
+directories.
+
 ## Prepared-store admission for MCP (opt-in)
 
 The default `graymatter mcp serve` can create a valid missing store. To require

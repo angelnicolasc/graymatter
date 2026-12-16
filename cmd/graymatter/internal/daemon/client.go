@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -79,8 +81,37 @@ func (c *Client) DataDir() string { return c.dataDir }
 // binary instead of the test runner.
 var resolveExecutable = os.Executable
 
+var projectSeparators = regexp.MustCompile(`[^a-z0-9]+`)
+
+// ProjectID derives the project label used by hooks and the daemon.
+// Treat both slash styles alike regardless of the host platform.
+func ProjectID(dir string) string {
+	base := path.Base(strings.ReplaceAll(dir, "\\", "/"))
+	id := strings.Trim(projectSeparators.ReplaceAllString(strings.ToLower(base), "-"), "-")
+	if id == "" {
+		return "project"
+	}
+	return id
+}
+
+func daemonArgs(absDir, startedBy string) []string {
+	if startedBy == "" {
+		wd, err := os.Getwd()
+		if err != nil {
+			startedBy = "unknown"
+		} else {
+			startedBy = wd
+		}
+	}
+	return []string{"daemon", "run",
+		"--dir", absDir,
+		"--idle-exit", DefaultIdleExit.String(),
+		"--started-by", ProjectID(startedBy),
+	}
+}
+
 // spawnDaemonContext launches an independent daemon and reaps it when it exits.
-func spawnDaemonContext(ctx context.Context, absDir string) error {
+func spawnDaemonContext(ctx context.Context, absDir, startedBy string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -101,9 +132,7 @@ func spawnDaemonContext(ctx context.Context, absDir string) error {
 	}
 	defer func() { _ = logFile.Close() }()
 
-	cmd := exec.Command(exe, "daemon", "run",
-		"--dir", absDir,
-		"--idle-exit", DefaultIdleExit.String())
+	cmd := exec.Command(exe, daemonArgs(absDir, startedBy)...)
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	cmd.SysProcAttr = detachSysProcAttr()

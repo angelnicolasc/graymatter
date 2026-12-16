@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +25,9 @@ func inspectGraph(dir string) (result daemon.KGInspection, err error) {
 	if !noDaemon && os.Getenv("GRAYMATTER_NO_DAEMON") != "1" {
 		if client, dialErr := daemon.ConnectNoSpawn(dir); dialErr == nil {
 			defer func() { err = errors.Join(err, client.Close()) }()
+			if err := checkDiagnosticConfig(context.Background(), client); err != nil {
+				return result, err
+			}
 			return client.KGInspect()
 		}
 	}

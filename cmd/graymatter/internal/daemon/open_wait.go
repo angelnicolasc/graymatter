@@ -59,7 +59,7 @@ func newOpenWait(dir string, mode openMode, intent OpenIntent, dedicated bool) (
 				return nil
 			}
 		},
-		spawn:       func(ctx context.Context) error { return spawnDaemonContext(ctx, abs) },
+		spawn:       func(ctx context.Context) error { return spawnDaemonContext(ctx, abs, intent.StartedBy) },
 		requestStop: func(s OpenState) error { return RequestOpenStop(abs, s) },
 	}
 	w.directReleased = func() (bool, error) { return directStoreReleased(abs) }

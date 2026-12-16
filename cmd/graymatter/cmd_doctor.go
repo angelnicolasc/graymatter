@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,13 +22,26 @@ import (
 )
 
 // The default doctor command observes setup artifacts without opening a
-// writable runtime. It cannot determine a client's effective configuration.
+// writable runtime. A live daemon can also report its startup settings.
 
 type checkResult struct {
 	Name   string `json:"name"`
 	Status string `json:"status"` // ok | info | warn | fail
 	Detail string `json:"detail"`
 	Hint   string `json:"hint,omitempty"`
+}
+
+// Use the existing connection for diagnostics. An older daemon cannot
+// provide a comparison, and a missing salt must stay missing.
+func connectedDaemonConfig(ctx context.Context, client *daemon.Client) *checkResult {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	report, err := daemon.CheckConfig(ctx, client, client.DataDir(), true)
+	if err != nil {
+		return &checkResult{Name: "daemon-config", Status: "warn", Detail: "could not verify daemon configuration"}
+	}
+	return daemonConfigResult(report)
 }
 
 type doctorSetupReport struct {
@@ -114,6 +128,7 @@ func doctorCmd() *cobra.Command {
   5. memory instructions observed in CLAUDE.md / AGENTS.md
   6. prompt-packet policy entries in project and global settings.json
   7. selected MCP catalog and estimated fixed cost (--tools core|full)
+  8. configuration differences with a running daemon, when supported
 
 This mode does not verify client trust, effective settings precedence, argv/env,
 or readiness. Config references are substring observations, not proof that a
@@ -187,6 +202,9 @@ Add --html with an output path to write a separate graph render. --health,
 				checkGlobalHooks(),
 				checkKG(dataDir),
 				checkContextSync("."),
+			}
+			if check := checkDaemonConfig(dataDir); check != nil {
+				checks = append(checks, *check)
 			}
 			checks = append(checks, checkHookPacketPolicies()...)
 

@@ -53,6 +53,14 @@ func (d daemonReportingStore) ConsolidateWithReport(ctx context.Context, agentID
 		return memory.ConsolidationReport{}, err
 	}
 	defer func() { _ = client.Close() }()
+	report, err := daemon.CheckConfig(ctx, client, d.dir, false)
+	if err != nil {
+		return memory.ConsolidationReport{}, err
+	}
+	if report.Conflict != nil {
+		return memory.ConsolidationReport{}, report.Conflict
+	}
+	new(commandNotices).write(report.Warnings, report.Extraction)
 	return client.Client.ConsolidateWithReport(ctx, agentID)
 }
 
