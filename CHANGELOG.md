@@ -19,6 +19,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Fixed
 
 - If the daemon disconnects during a `remember shared:` write, the hook logs the uncertain outcome instead of retrying the write and risking a duplicate.
+- Ollama embedding errors no longer echo URLs containing credentials, a query string, or a fragment. Before 0.23.0, these URLs could appear in diagnostics.
 
 ## [0.22.0] - 2026-12-14
 

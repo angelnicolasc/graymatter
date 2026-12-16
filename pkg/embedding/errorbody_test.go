@@ -109,7 +109,7 @@ func TestOllamaPrivateEndpointErrors(t *testing.T) {
 	} {
 		provider := NewOllama(Config{OllamaURL: tc.endpoint})
 		provider.httpClient.Transport = echoEndpointTransport{tc.status}
-		_, err := provider.Embed(t.Context(), "sample")
+		_, err := provider.Embed(context.Background(), "sample")
 		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "private-") {
 			t.Fatal("missing or unsafe embedding diagnostic")
 		}
