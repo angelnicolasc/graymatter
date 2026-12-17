@@ -64,8 +64,12 @@ func (s *Store) liveProviderHistory() (bool, error) {
 		}
 		return s.hasLiveVectors(), nil
 	}
+	return storedProviderHistory(s.db)
+}
+
+func storedProviderHistory(db *bolt.DB) (bool, error) {
 	live := false
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := db.View(func(tx *bolt.Tx) error {
 		return forEachFactRow(tx, func(ns, id, raw []byte, _, _ *bolt.Bucket) error {
 			if !live {
 				f, err := unmarshalFact(raw)

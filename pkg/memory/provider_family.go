@@ -89,7 +89,7 @@ func putProvider(b *bolt.Bucket, family, origin string, dims int) error {
 	return b.Put(originKey, []byte(origin))
 }
 
-func (s *Store) selectAutomatic(auto *embedding.Automatic, r providerRecord, live bool) error {
+func (r providerRecord) identity(live bool) embedding.StoreIdentity {
 	bound := live || r.converting
 	family := ""
 	if bound {
@@ -99,12 +99,7 @@ func (s *Store) selectAutomatic(auto *embedding.Automatic, r providerRecord, liv
 	if bound {
 		identity.RegisteredModel = r.model
 	}
-	return auto.Select(s.shutdownCtx, identity, func(family, origin string, dims int) error {
-		if s.readOnly || bound {
-			return nil
-		}
-		return s.prepareEmptyStore(s.shutdownCtx, dims)
-	})
+	return identity
 }
 
 // A stale dimension alone must not trigger a conversion or make a new
@@ -298,7 +293,7 @@ func routeAtOpen(db *bolt.DB, provider embedding.Provider) (providerRecord, vect
 	return record, route, err
 }
 
-func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, progress openProgressFunc) (bool, error) {
+func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, prepared *embedding.PreparedSelection, progress openProgressFunc) (bool, error) {
 	// Read-only selection cannot clear stale metadata on disk. Ignore it
 	// for this open only when neither live vectors nor a conversion need it.
 	s.unboundReadOnly = s.readOnly && !live && !r.converting
@@ -306,7 +301,16 @@ func (s *Store) prepareBuiltIn(r providerRecord, route vectorRoute, live bool, p
 		if !live && !r.converting {
 			s.route = vectorRoute{}
 		}
-		if err := s.selectAutomatic(auto, r, live); err != nil {
+		if prepared == nil {
+			if err := auto.Select(s.shutdownCtx, r.identity(live), nil); err != nil {
+				return false, err
+			}
+		} else if err := prepared.Commit(func(_, _ string, dims int) error {
+			if s.readOnly || live || r.converting {
+				return nil
+			}
+			return s.prepareEmptyStore(s.shutdownCtx, dims)
+		}); err != nil {
 			return false, err
 		}
 		if r.converting && !s.readOnly && s.providerOffline() {

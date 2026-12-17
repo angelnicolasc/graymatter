@@ -143,6 +143,42 @@ func (a *Automatic) Embed(ctx context.Context, text string) ([]float32, error) {
 	return nil, nil
 }
 
+// PreparedSelection holds an unpublished choice for one store. Discard
+// it if the store changed while the caller was acquiring the file lock.
+type PreparedSelection struct {
+	owner  *Automatic
+	choice *selection
+}
+
+// Prepare validates only the provider selected for this identity. It
+// neither publishes the choice nor requires an open database.
+func (a *Automatic) Prepare(ctx context.Context, store StoreIdentity) (*PreparedSelection, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.state.Load() != nil {
+		return nil, errAlreadySelected
+	}
+	choice, err := a.choose(ctx, store)
+	if err != nil {
+		return nil, err
+	}
+	return &PreparedSelection{owner: a, choice: choice}, nil
+}
+
+var errAlreadySelected = errors.New("automatic provider selection already initialized")
+
+// Commit publishes the prepared provider after its metadata is durable.
+// It does not probe again. A failed commit leaves the provider unpublished.
+func (p *PreparedSelection) Commit(persist func(family, origin string, dims int) error) error {
+	a := p.owner
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.state.Load() != nil {
+		return errAlreadySelected
+	}
+	return a.publish(p.choice, persist)
+}
+
 // Select applies the store's routing information. A bound store without a
 // known family cannot select a provider automatically. Pass nil for persist
 // when opening read-only. A candidate becomes visible only after persistence
@@ -151,7 +187,7 @@ func (a *Automatic) Select(ctx context.Context, store StoreIdentity, persist fun
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.state.Load() != nil {
-		return errors.New("automatic provider selection already initialized")
+		return errAlreadySelected
 	}
 	return a.selectProvider(ctx, store, persist)
 }
@@ -169,15 +205,22 @@ func (a *Automatic) Retry(ctx context.Context, persist func(family, origin strin
 }
 
 func (a *Automatic) selectProvider(ctx context.Context, store StoreIdentity, persist func(string, string, int) error) error {
-	if err := ctx.Err(); err != nil {
+	choice, err := a.choose(ctx, store)
+	if err != nil {
 		return err
+	}
+	return a.publish(choice, persist)
+}
+
+func (a *Automatic) choose(ctx context.Context, store StoreIdentity) (*selection, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	family, dims, bound := store.Family, store.Dimensions, store.Bound
 	s := &selection{store: store, origin: "store"}
-	unavailable := func(reason string, retry bool) error {
+	unavailable := func(reason string, retry bool) (*selection, error) {
 		s.reason, s.retry = reason, retry
-		a.state.Store(s)
-		return nil
+		return s, nil
 	}
 	if bound && family == "" {
 		return unavailable("unknown_family", false)
@@ -192,7 +235,7 @@ func (a *Automatic) selectProvider(ctx context.Context, store StoreIdentity, per
 		}
 		reachable := a.cfg.OllamaURL != "" && a.probe(ctx, a.cfg.OllamaURL)
 		if err := ctx.Err(); err != nil {
-			return err
+			return nil, err
 		}
 		switch {
 		case reachable:
@@ -228,12 +271,16 @@ func (a *Automatic) selectProvider(ctx context.Context, store StoreIdentity, per
 	}
 	if p, ok := candidate.(interface{ InitializationError() error }); ok {
 		if err := p.InitializationError(); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	s.active, s.dims = candidate, candidate.Dimensions()
-	if persist != nil {
-		if err := persist(Family(candidate), s.origin, s.dims); err != nil {
+	return s, nil
+}
+
+func (a *Automatic) publish(s *selection, persist func(string, string, int) error) error {
+	if s.active != nil && persist != nil {
+		if err := persist(Family(s.active), s.origin, s.dims); err != nil {
 			return err
 		}
 	}

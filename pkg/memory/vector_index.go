@@ -122,6 +122,13 @@ func (f openProgressFunc) report(p OpenProgress) error {
 	return nil
 }
 
+type migrationPlan struct {
+	report       nativeMigrationReport
+	missing      map[string]int
+	marked, dims int
+	live         bool
+}
+
 // migrateNativeVectors gives every fact row a current mark, and every
 // eligible fact its binary vector, in batches of up to nativeMigrationBatch
 // facts of one namespace per transaction. Committed batches stay; the next
@@ -129,16 +136,24 @@ func (f openProgressFunc) report(p OpenProgress) error {
 // build falls back to the JSON of unmarked rows. Only an abort from the
 // progress callback is returned as an error.
 func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc) (nativeMigrationReport, error) {
-	var rep nativeMigrationReport
-	missing := map[string]int{}
-	marked := 0
-	dims := 0
+	plan, err := scanMigration(db, progress, false)
+	if err != nil {
+		return plan.report, err
+	}
+	return plan.apply(dataDir, db, progress)
+}
+
+// A writable automatic open needs the store identity before the first
+// update. Reuse the migration scan, stopping the extra classification as
+// soon as a vector or an ambiguous row rules out an unbound selection.
+func scanMigration(db *bolt.DB, progress openProgressFunc, checkHistory bool) (migrationPlan, error) {
+	plan := migrationPlan{missing: make(map[string]int)}
 	scanned := 0
 	if err := db.View(func(tx *bolt.Tx) error {
 		if meta := tx.Bucket(bucketMeta); meta != nil {
-			dims = parseStoredDims(meta.Get([]byte("embed_dims")))
+			plan.dims = parseStoredDims(meta.Get([]byte("embed_dims")))
 		}
-		return forEachFactRow(tx, func(ns, id, raw []byte, _, mark *bolt.Bucket) error {
+		return forEachFactRow(tx, func(ns, id, raw []byte, vec, mark *bolt.Bucket) error {
 			scanned++
 			if scanned%1000 == 0 {
 				if err := progress.report(OpenProgress{Phase: "building", Scanning: true, Done: scanned}); err != nil {
@@ -149,22 +164,34 @@ func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc
 			if mark != nil {
 				m = mark.Get(id)
 			}
-			if factRowMarkMatches(m, raw) {
-				marked++
+			current := factRowMarkMatches(m, raw)
+			if checkHistory && !plan.live {
+				switch storedVectorStatus(current, m, vec, raw, string(ns), id) {
+				case 0, markUndecodable, markIdentityMismatch:
+					plan.live = true
+				}
+			}
+			if current {
+				plan.marked++
 				return nil
 			}
-			missing[string(ns)]++
-			rep.Missing++
+			plan.missing[string(ns)]++
+			plan.report.Missing++
 			return nil
 		})
 	}); err != nil {
-		if errors.Is(err, ErrOpenAborted) {
-			return rep, err
+		if checkHistory || errors.Is(err, ErrOpenAborted) {
+			return plan, err
 		}
-		rep.Skipped, rep.Err = "error", err
-		return rep, nil
+		plan.report.Skipped, plan.report.Err = "error", err
 	}
-	if rep.Missing == 0 {
+	return plan, nil
+}
+
+func (plan migrationPlan) apply(dataDir string, db *bolt.DB, progress openProgressFunc) (nativeMigrationReport, error) {
+	rep := plan.report
+	dims := plan.dims
+	if rep.Skipped != "" || rep.Missing == 0 {
 		return rep, nil
 	}
 	if dims <= 0 {
@@ -173,11 +200,11 @@ func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc
 	if !rep.checkSpace(dataDir, uint64(rep.Missing)*uint64(dims)) {
 		return rep, nil
 	}
-	resumed := marked > 0
+	resumed := plan.marked > 0
 	if err := progress.report(OpenProgress{Phase: "migrating", Total: rep.Missing, Resumed: resumed}); err != nil {
 		return rep, err
 	}
-	for ns := range missing {
+	for ns := range plan.missing {
 		var after []byte
 		for {
 			done := false

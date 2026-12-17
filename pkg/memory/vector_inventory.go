@@ -97,6 +97,19 @@ func markedVectorStatus(status byte, encoded, raw []byte, namespace string, key 
 	return rowStatus(f, err, namespace, key)
 }
 
+// Use the same evidence when routing an open and tracking a later write.
+func storedVectorStatus(current bool, mark []byte, vectors *bolt.Bucket, raw []byte, namespace string, key []byte) byte {
+	if !current {
+		f, err := unmarshalFact(raw)
+		return rowStatus(f, err, namespace, key)
+	}
+	var encoded []byte
+	if vectors != nil {
+		encoded = vectors.Get(key)
+	}
+	return markedVectorStatus(factRowMarkStatus(mark), encoded, raw, namespace, key)
+}
+
 // Inspect the old row before the writer replaces it. Taking differences
 // inside the transaction handles repeated edits to one ID and avoids
 // counting access, decay, or citation rewrites as new facts.
@@ -113,16 +126,7 @@ func (s *Store) trackVectorChange(tx *bolt.Tx, rows *bolt.Bucket, namespace, id 
 		if marks != nil {
 			m = marks.Get(key)
 		}
-		if factRowMarkMatches(m, raw) {
-			var encoded []byte
-			if vec != nil {
-				encoded = vec.Get(key)
-			}
-			prev = markedVectorStatus(factRowMarkStatus(m), encoded, raw, namespace, key)
-		} else {
-			f, err := unmarshalFact(raw)
-			prev = rowStatus(f, err, namespace, key)
-		}
+		prev = storedVectorStatus(factRowMarkMatches(m, raw), m, vec, raw, namespace, key)
 	}
 	if prev == next {
 		return

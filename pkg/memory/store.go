@@ -377,9 +377,31 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 	}
 
 	dbPath := filepath.Join(cfg.DataDir, "gray.db")
-	db, readOnly, err := openBoltDB(dbPath, cfg.ReadOnly, cfg.StrictWrite)
+	auto, automatic := cfg.Embedder.(*embedding.Automatic)
+	var prepared *embedding.PreparedSelection
+	var beforeCreate func() error
+	if automatic {
+		beforeCreate = func() error {
+			choice, err := auto.Prepare(context.Background(), embedding.StoreIdentity{})
+			if err != nil {
+				return err
+			}
+			prepared = choice
+			return nil
+		}
+	}
+	db, readOnly, err := openBoltDB(dbPath, cfg.ReadOnly, cfg.StrictWrite, beforeCreate)
 	if err != nil {
 		return nil, err
+	}
+
+	if prepared != nil {
+		// Exclusive creation protects the probe-to-create interval. A
+		// different opener can still win the file lock after creation.
+		if err := verifyNewStore(db); err != nil {
+			_ = db.Close()
+			return nil, err
+		}
 	}
 
 	progress := openProgressFunc(cfg.OnOpenProgress)
@@ -405,6 +427,43 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		if err := progress.report(OpenProgress{Phase: "opening", Scanning: true}); err != nil {
 			return nil, err
 		}
+	}
+
+	// Use the caller-supplied vector backend, or build the native index in
+	// memory from gray.db. A writable open first migrates whatever lacks a
+	// current binary vector mark.
+	record, route, err := routeAtOpen(db, cfg.Embedder)
+	if err != nil {
+		return nil, fmt.Errorf("read embedding provider: %w", err)
+	}
+	vectors := cfg.VectorBackend
+	native := vectors == nil
+	var nativeBuild map[string]*nativeBuildStats
+	var nativeMigration nativeMigrationReport
+	// A provider can learn its dimensions on the first request. Only the
+	// built-in keyword provider and a missing provider rule out vectors.
+	_, keywordOnly := cfg.Embedder.(*embedding.KeywordProvider)
+	skipIndex := native && (cfg.Embedder == nil || keywordOnly)
+	var live bool
+	var migration migrationPlan
+	if !readOnly {
+		if automatic && prepared == nil {
+			// The lock now protects the actual contents. Finish the read
+			// transaction before probing, and validate before any update.
+			if native {
+				migration, err = scanMigration(db, progress, true)
+				live = migration.live
+			} else {
+				live, err = storedProviderHistory(db)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("read vector history: %w", err)
+			}
+			prepared, err = auto.Prepare(context.Background(), record.identity(live))
+			if err != nil {
+				return nil, err
+			}
+		}
 		// Ensure top-level buckets exist.
 		if err := db.Update(func(tx *bolt.Tx) error {
 			for _, name := range [][]byte{bucketFacts, bucketSessions, bucketMeta, bucketAgents, bucketPendingVector, bucketKGExtracted} {
@@ -424,27 +483,16 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		}
 	}
 
-	// Use the caller-supplied vector backend, or build the native index in
-	// memory from gray.db. A writable open first migrates whatever lacks a
-	// current binary vector mark.
-	record, route, err := routeAtOpen(db, cfg.Embedder)
-	if err != nil {
-		return nil, fmt.Errorf("read embedding provider: %w", err)
-	}
-	vectors := cfg.VectorBackend
-	native := vectors == nil
-	var nativeBuild map[string]*nativeBuildStats
-	var nativeMigration nativeMigrationReport
-	// A provider can learn its dimensions on the first request. Only the
-	// built-in keyword provider and a missing provider rule out vectors.
-	_, keywordOnly := cfg.Embedder.(*embedding.KeywordProvider)
-	skipIndex := native && (cfg.Embedder == nil || keywordOnly)
 	if skipIndex {
 		// Keep an empty backend for the store's normal write and close paths.
 		vectors = newMemoryVectorStore()
 	} else if native {
 		if !readOnly {
-			nativeMigration, err = migrateNativeVectors(cfg.DataDir, db, progress)
+			if automatic {
+				nativeMigration, err = migration.apply(cfg.DataDir, db, progress)
+			} else {
+				nativeMigration, err = migrateNativeVectors(cfg.DataDir, db, progress)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -514,7 +562,6 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 	}
 
 	var switched bool
-	_, automatic := cfg.Embedder.(*embedding.Automatic)
 	if automatic || route.family != "" {
 		if !readOnly && vectorsUnavailable && record.converting {
 			// There will be no drain or reconciliation pass. Keep a prior
@@ -526,11 +573,13 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 				return nil, err
 			}
 		}
-		live, err := s.liveProviderHistory()
-		if err != nil {
-			return nil, fmt.Errorf("read vector history: %w", err)
+		if prepared == nil {
+			live, err = s.liveProviderHistory()
+			if err != nil {
+				return nil, fmt.Errorf("read vector history: %w", err)
+			}
 		}
-		switched, err = s.prepareBuiltIn(record, route, live, progress)
+		switched, err = s.prepareBuiltIn(record, route, live, prepared, progress)
 		if err != nil {
 			return nil, err
 		}
@@ -591,24 +640,25 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 // unless strictWrite is set, in which case the lock timeout is surfaced
 // immediately (daemon mode must never come up degraded). If both modes fail
 // a descriptive error is returned.
-func openBoltDB(path string, forceRO, strictWrite bool) (db *bolt.DB, isReadOnly bool, err error) {
+func openBoltDB(path string, forceRO, strictWrite bool, beforeCreate func() error) (db *bolt.DB, isReadOnly bool, err error) {
+	// Read-only opens must never recreate a file that disappeared while
+	// waiting for the writer, including on the timeout fallback path.
+	readOptions := &bolt.Options{ReadOnly: true, Timeout: boltOpenTimeout,
+		OpenFile: func(name string, _ int, _ os.FileMode) (*os.File, error) { return os.Open(name) },
+	}
 	if forceRO && !strictWrite {
-		// bbolt adds O_CREATE even to its read-only open. On Windows that can
-		// reject an existing file with the read-only attribute set. Supply an
-		// existing-file opener so forced read-only callers never request create.
-		db, err = bolt.Open(path, 0o600, &bolt.Options{
-			ReadOnly: true, Timeout: boltOpenTimeout,
-			OpenFile: func(name string, _ int, _ os.FileMode) (*os.File, error) {
-				return os.Open(name)
-			},
-		})
+		db, err = bolt.Open(path, 0o600, readOptions)
 		if err != nil {
 			return nil, false, fmt.Errorf("open bbolt read-only: %w", err)
 		}
 		return db, true, nil
 	}
 
-	db, err = bolt.Open(path, 0o600, &bolt.Options{Timeout: boltOpenTimeout})
+	options := &bolt.Options{Timeout: boltOpenTimeout}
+	if beforeCreate != nil {
+		options.OpenFile = createOnlyAfterProviderSelection(beforeCreate)
+	}
+	db, err = bolt.Open(path, 0o600, options)
 	if err == nil {
 		return db, false, nil
 	}
@@ -621,7 +671,7 @@ func openBoltDB(path string, forceRO, strictWrite bool) (db *bolt.DB, isReadOnly
 	}
 
 	// Write lock held by another process; fall back to read-only.
-	db, err = bolt.Open(path, 0o600, &bolt.Options{ReadOnly: true, Timeout: boltOpenTimeout})
+	db, err = bolt.Open(path, 0o600, readOptions)
 	if err != nil {
 		return nil, false, fmt.Errorf(
 			"gray.db is locked by another process and could not be opened read-only either: %w", err)

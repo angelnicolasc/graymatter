@@ -216,3 +216,38 @@ func TestAutomaticValidatesOnlyTheSelectedEndpoint(t *testing.T) {
 		}
 	}
 }
+
+func TestPreparedSelectionStaysPrivateUntilCommit(t *testing.T) {
+	probes := 0
+	a := NewAutomaticWithProbe(Config{OllamaURL: "http://example.invalid"}, func(context.Context, string) bool {
+		probes++
+		return true
+	})
+	ctx := context.Background()
+	choice, err := a.Prepare(ctx, StoreIdentity{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Family() != "" || a.NeedsRetry() || a.TemporaryKeyword() {
+		t.Fatal("preparation published the choice")
+	}
+	rollback := errors.New("write failed")
+	err = choice.Commit(func(family, origin string, dims int) error {
+		if family != "ollama" || origin != "default" || dims != 768 || a.Family() != "" {
+			t.Fatal("invalid pending selection")
+		}
+		return rollback
+	})
+	if !errors.Is(err, rollback) || a.Family() != "" {
+		t.Fatal("failed write published a provider")
+	}
+	if err := choice.Commit(nil); err != nil || a.Family() != "ollama" || probes != 1 {
+		t.Fatalf("commit did not reuse the prepared choice: %v", err)
+	}
+	if err := choice.Commit(nil); err == nil {
+		t.Fatal("committed the same selection twice")
+	}
+	if _, err := a.Prepare(ctx, StoreIdentity{}); err == nil || probes != 1 {
+		t.Fatal("reselected a committed provider")
+	}
+}
