@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon"
 	"github.com/angelnicolasc/graymatter/pkg/memory"
 	"github.com/angelnicolasc/graymatter/pkg/memory/rpc"
 	"github.com/spf13/cobra"
@@ -70,6 +71,12 @@ func runConsolidationReport(cmd *cobra.Command, agentID string, open func(contex
 	if err == nil {
 		defer func() { _ = store.Close() }()
 		report, err = store.ConsolidateWithReport(ctx, agentID)
+	}
+	// The versioned result uses a fixed vocabulary. Keep recovery
+	// instructions on stderr and never print arbitrary store errors.
+	var conflict *daemon.ConfigError
+	if errors.As(err, &conflict) {
+		fmt.Fprintln(cmd.ErrOrStderr(), "graymatter:", conflict)
 	}
 	result := commandConsolidationResult(agentID, report, err)
 	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(result); err != nil {

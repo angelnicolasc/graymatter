@@ -88,6 +88,7 @@ type returningFactStore interface {
 // doesn't already satisfy structurally).
 type daemonStore struct {
 	*daemon.Client
+	config *connectionConfig
 }
 
 func (d daemonStore) IsReadOnly() bool { return false }

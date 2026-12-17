@@ -1061,7 +1061,7 @@ func (s *hookRecallStub) RecallShared(context.Context, string, int) ([]string, e
 // other's facts; only a total failure aborts the injection.
 func TestHookRecallBlock_Degradation(t *testing.T) {
 	okAgent := &hookRecallStub{agentFacts: []string{"agent fact"}, sharedErr: fmt.Errorf("shared boom")}
-	block, degrade := hookRecallBlock(okAgent, "a", "q", 3, 3)
+	block, degrade := hookRecallBlock(context.Background(), okAgent, "a", "q", 3, 3)
 	if block == "" || !strings.Contains(block, "agent fact") {
 		t.Errorf("shared failure must still inject agent facts, got %q", block)
 	}
@@ -1070,7 +1070,7 @@ func TestHookRecallBlock_Degradation(t *testing.T) {
 	}
 
 	okShared := &hookRecallStub{agentErr: fmt.Errorf("agent boom"), sharedFacts: []string{"shared fact"}}
-	block, degrade = hookRecallBlock(okShared, "a", "q", 3, 3)
+	block, degrade = hookRecallBlock(context.Background(), okShared, "a", "q", 3, 3)
 	if block == "" || !strings.Contains(block, "shared fact") {
 		t.Errorf("agent failure must still inject shared facts, got %q", block)
 	}
@@ -1079,14 +1079,14 @@ func TestHookRecallBlock_Degradation(t *testing.T) {
 	}
 
 	bothDown := &hookRecallStub{agentErr: fmt.Errorf("agent boom"), sharedErr: fmt.Errorf("shared boom")}
-	if block, degrade := hookRecallBlock(bothDown, "a", "q", 3, 3); block != "" || degrade == nil {
+	if block, degrade := hookRecallBlock(context.Background(), bothDown, "a", "q", 3, 3); block != "" || degrade == nil {
 		t.Errorf("both namespaces failing must be a hard error, got block=%q degrade=%v", block, degrade)
 	}
 
 	// The only populated namespace failing is also a hard error, even though
 	// the other call succeeded with an empty result.
 	emptyAgent := &hookRecallStub{agentFacts: nil, sharedErr: fmt.Errorf("shared boom")}
-	if block, degrade := hookRecallBlock(emptyAgent, "a", "q", 3, 3); block != "" || degrade == nil {
+	if block, degrade := hookRecallBlock(context.Background(), emptyAgent, "a", "q", 3, 3); block != "" || degrade == nil {
 		t.Errorf("shared failure with no agent facts must be a hard error, got block=%q degrade=%v", block, degrade)
 	}
 }
@@ -1099,8 +1099,8 @@ func TestHookRun_DegradeReceiptInLog(t *testing.T) {
 	seedHookStoreFacts(t, "The rate limit is 60 requests per minute")
 
 	oldRecall := hookRecallBlock
-	hookRecallBlock = func(store cliStore, agent, query string, agentTopK, sharedTopK int) (string, error) {
-		facts, err := store.Recall(context.Background(), agent, query, agentTopK)
+	hookRecallBlock = func(ctx context.Context, store cliStore, agent, query string, agentTopK, sharedTopK int) (string, error) {
+		facts, err := store.Recall(ctx, agent, query, agentTopK)
 		if err != nil {
 			return "", err
 		}

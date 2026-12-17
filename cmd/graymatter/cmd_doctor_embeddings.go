@@ -99,11 +99,23 @@ func runDoctorEmbeddings(cmd *cobra.Command) error {
 func readEmbeddingsReport(ctx context.Context, dir string) (embeddingsReport, error) {
 	if dc, err := embeddingsConnectNoSpawn(dir); err == nil {
 		defer func() { _ = dc.Close() }()
+		// Coverage is diagnostic traffic. A conflict must remain visible
+		// without hiding the health of the daemon that owns the store.
+		var config *checkResult
+		if client, ok := dc.(*daemon.Client); ok {
+			config = connectedDaemonConfig(ctx, client)
+		}
 		h, err := dc.InspectHealthCoverage(ctx)
 		if err != nil {
 			return embeddingsReport{}, fmt.Errorf("read embedding health from the daemon: %w", err)
 		}
-		return embeddingsReportFromHealth(h, "daemon", legacyVectorEntries(dir)), nil
+		rep := embeddingsReportFromHealth(h, "daemon", legacyVectorEntries(dir))
+		if config != nil {
+			rep.addFindings(embeddingsFinding{
+				Rule: config.Name, Status: config.Status, Detail: config.Detail, Hint: config.Hint,
+			})
+		}
+		return rep, nil
 	}
 	if progress := openingDiagnostic(dir); progress != nil {
 		return embeddingsReport{}, progress
@@ -169,14 +181,17 @@ func embeddingsReportFromHealth(h memory.InspectionHealth, source string, legacy
 	pend := rulePendingVectors(rep)
 	index := ruleVectorIndexCoverage(rep)
 	legacyFinding := ruleLegacyVectorEntries(rep)
-	rep.Findings = append(rep.Findings, cover, degr, pend, index, legacyFinding)
+	rep.addFindings(cover, degr, pend, index, legacyFinding)
+	return rep
+}
 
-	for _, f := range rep.Findings {
+func (rep *embeddingsReport) addFindings(findings ...embeddingsFinding) {
+	rep.Findings = append(rep.Findings, findings...)
+	for _, f := range findings {
 		if severity(f.Status) > severity(rep.Verdict) {
 			rep.Verdict = f.Status
 		}
 	}
-	return rep
 }
 
 // ruleVectorIndexCoverage describes the in-memory index of the process that

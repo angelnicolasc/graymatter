@@ -30,7 +30,7 @@ func TestHookBlockNamesVectorDegradation(t *testing.T) {
 	facts := map[string][]string{"a": {"agent fact"}, memory.SharedAgentID: {"shared fact"}}
 
 	degraded := &hookFallbackStub{facts: facts, tokens: map[string]string{"a": "vector_index_incomplete", memory.SharedAgentID: "embedding_provider_unavailable"}}
-	block, degrade := hookRecallBlock(degraded, "a", "q", 3, 3)
+	block, degrade := hookRecallBlock(context.Background(), degraded, "a", "q", 3, 3)
 	if !strings.Contains(block, "agent fact") || !strings.Contains(block, "shared fact") ||
 		strings.Count(block, "Semantic search was degraded") != 1 || !strings.Contains(block, "(embedding_provider_unavailable)") {
 		t.Fatalf("degraded block: %q", block)
@@ -40,13 +40,13 @@ func TestHookBlockNamesVectorDegradation(t *testing.T) {
 	}
 
 	clean := &hookFallbackStub{facts: facts}
-	block, degrade = hookRecallBlock(clean, "a", "q", 3, 3)
+	block, degrade = hookRecallBlock(context.Background(), clean, "a", "q", 3, 3)
 	if strings.Contains(block, "Semantic search") || degrade != nil || !strings.Contains(block, "agent fact") {
 		t.Fatalf("clean block: %q %v", block, degrade)
 	}
 
 	empty := &hookFallbackStub{tokens: map[string]string{"a": "vector_index_unavailable"}}
-	if block, degrade := hookRecallBlock(empty, "a", "q", 3, 3); block != "" || degrade != nil {
+	if block, degrade := hookRecallBlock(context.Background(), empty, "a", "q", 3, 3); block != "" || degrade != nil {
 		t.Fatalf("empty recall must inject nothing: %q %v", block, degrade)
 	}
 }

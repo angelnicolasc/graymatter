@@ -202,7 +202,14 @@ for `Memory is empty. Skip the initial memory search.` The fixed line means
 the local project and `__shared__` had no live facts at startup. When the line
 appears, skip the initial `memory_search` for that project. A pending
 checkpoint or any read error during the startup check suppresses the line.
-Shared HTTP and `full` send static instructions.
+Shared HTTP and `full` omit the empty-memory hint.
+
+All MCP profiles can report a daemon configuration warning in the
+`initialize` instructions. If the connection opens later, or a tool discovers
+a new difference, look for an additional text block after the tool's normal
+content. The structured result stays unchanged. Each session receives each
+warning once. A conflicting embedding model or endpoint causes each affected
+tool call to fail. Resolve the conflict before retrying.
 
 If you rely on the line, shared writes made during the session can reach
 your context through an explicit search or the next session's initial search.
@@ -758,7 +765,7 @@ Other useful subcommands:
 | `graymatter init` | Wire MCP into Claude Code, Cursor, Codex, OpenCode, Antigravity (see [README.md](../README.md)); `--kg` persists graph auto-population, `--hooks` installs Claude Code memory hooks |
 | `graymatter init --store-only [--dir <path>]` | Prepare the selected local store directory only: create `MEMORY.md` if neither it nor a regular `gray.db` exists; do not wire clients, open the DB, change `PATH`, or verify runtime health. `--quiet` suppresses the success message; `--json` returns a machine-readable result. |
 | `graymatter demo` | Seed a scratch multi-agent store, run consolidation, open the TUI — one command, no keys |
-| `graymatter hooks install` / `uninstall` / `doctor` | Manage Claude Code automatic memory hooks (per-turn injection of agent facts + `__shared__` conventions, `remember:` / `remember shared:` instant-save, /compact survival); every hook failure degrades silently |
+| `graymatter hooks install` / `uninstall` / `doctor` | Manage hooks for recall, instant saves with `remember:` or `remember shared:`, and checkpoints across compaction. Hooks log daemon warnings in `hooks.log`. A configuration conflict can display a message while letting the prompt continue. |
 | `graymatter recall <agent> "<query>" --explain` | Receipts per fact: per-signal RRF ranks, fused score, weight, age, provenance (`fact_id`, `written_at`) — same JSON shape as the MCP `explain` payload |
 | `graymatter consolidate <agent_id>` | Run memory maintenance through the store owner's policy |
 | `graymatter kg render --out graph.html` | Self-contained force-graph page (offline, tooltips carry fact-ID receipts); `--out graph.dot` for Graphviz |

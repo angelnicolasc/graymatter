@@ -84,6 +84,7 @@ func hookPacketRecall(ctx context.Context, store cliStore, agent, query string, 
 			agent = memory.SharedAgentID
 		}
 		var resp rpc.RecallForHooksResponse
+		remote.extraction(ctx)
 		err := remote.CallService(rpc.ServiceName, "RecallForHooksWithSubjects", &rpc.RecallForHooksRequest{AgentID: agent, Query: query, TopK: k}, &resp, timeout)
 		var remoteErr netrpc.ServerError
 		if errors.As(err, &remoteErr) {
@@ -107,6 +108,10 @@ func hookRecallLexicalNamespace(ctx context.Context, recall func(context.Context
 	}
 	facts, err := recall(ctx, 32)
 	r.Candidates = len(facts)
+	if mismatch := hookConfigError(err); mismatch != nil {
+		r.Reason = "daemon_configuration_mismatch"
+		return nil, r, mismatch
+	}
 	if errors.Is(err, memory.ErrSubjectUnsupported) {
 		r.Reason = "subject_capability_unavailable"
 		return nil, r, err
@@ -133,6 +138,10 @@ func hookRecallLexicalNamespace(ctx context.Context, recall func(context.Context
 	}
 	r.Reason = reason
 	fallback, fallbackErr := recall(ctx, topK)
+	if mismatch := hookConfigError(fallbackErr); mismatch != nil {
+		r.Reason = "daemon_configuration_mismatch"
+		return nil, r, mismatch
+	}
 	if fallbackErr != nil {
 		r.Reason = "native_fallback_failed"
 		return nil, r, errors.New("lexical recall and native fallback failed")

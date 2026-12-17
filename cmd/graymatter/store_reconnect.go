@@ -46,6 +46,12 @@ type reconnectingStore struct {
 }
 
 func newReconnectingStore(initial cliStore) *reconnectingStore {
+	if first, ok := initial.(daemonStore); ok && first.config != nil {
+		dir, notices := first.DataDir(), first.config.notices
+		return newReconnectingStoreAt(initial, func() (cliStore, error) {
+			return dialCommandStore(dir, notices)
+		})
+	}
 	return newReconnectingStoreAt(initial, reopenStore)
 }
 
@@ -60,12 +66,15 @@ func newReconnectingStoreAt(initial cliStore, reopen func() (cliStore, error)) *
 // redial path without standing up a daemon, following the same hook pattern as
 // resolveExecutable and testHomeOverride.
 var reopenStore = func() (cliStore, error) {
-	c, err := daemon.Connect(dataDir)
+	return dialCommandStore(dataDir, new(commandNotices))
+}
+
+func dialCommandStore(dir string, notices *commandNotices) (cliStore, error) {
+	c, err := daemon.Connect(dir)
 	if err != nil {
 		return nil, err
 	}
-	warnOlderDaemon(c)
-	return daemonStore{Client: c}, nil
+	return checkedStore(context.Background(), c, notices, false, false)
 }
 
 func (r *reconnectingStore) snapshot() cliStore {
@@ -105,6 +114,10 @@ func (r *reconnectingStore) do(fn func(cliStore) error) error {
 	}
 	next, rerr := r.redial(s)
 	if rerr != nil {
+		var conflict *daemon.ConfigError
+		if errors.As(rerr, &conflict) {
+			return rerr
+		}
 		return fmt.Errorf("%w (reconnect failed: %v)", err, rerr)
 	}
 	return fn(next)
@@ -181,7 +194,10 @@ func (r *reconnectingStore) PutReturningFact(ctx context.Context, agentID, text 
 }
 
 func (r *reconnectingStore) PutShared(ctx context.Context, text string) error {
-	return r.do(func(s cliStore) error { return s.PutShared(ctx, text) })
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return r.mutate(func(s cliStore) error { return s.PutShared(ctx, text) })
 }
 
 func (r *reconnectingStore) RecallDefault(ctx context.Context, agentID, query string) ([]string, error) {

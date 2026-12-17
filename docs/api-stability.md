@@ -29,6 +29,7 @@ Starting with **v0.1.0**, GrayMatter follows a best-effort compatibility policy 
 | `(*Memory).Close() error` | |
 | `(*Memory).Advanced() AdvancedStore` | Narrow handle for CRUD, listing, raw bbolt access |
 | `(*Memory).Config() Config` | |
+| `(*Memory).EmbeddingFamily() string` | Reports the active built-in provider (`ollama`, `openai`, `voyage`, or `keyword`). Returns an empty string when the family is unknown. |
 | `(*Memory).RememberWithOptions`, `RememberSharedWithOptions` | Added in v0.20.0. Accept `context.Context` and `memory.WriteOptions`, return the exact committed `memory.Fact`; normal writes retain automatic consolidation policy |
 | `(*Memory).RecallWithOptions`, `RecallExplainWithOptions`, `RecallSharedWithOptions`, `RecallAllWithOptions` | Added in v0.20.0. Accept `context.Context` and `memory.RecallOptions`; configured `TopK` applies |
 | `Config` struct — all fields present in v0.1.0 | New fields may be added |
@@ -283,6 +284,43 @@ contains the stored vectors. Opening it with an embedding provider rebuilds
 the native index in memory. With 0.21.0 the image left out `vectors/`. See
 the [backup and restore guide](backup-and-restore.md).
 
+### Daemon configuration handshake
+
+The `graymatter-rpc/1` protocol supports the optional `daemon-config-v1`
+capability. A server that advertises it can include `Config []ConfigEntry`
+and `StartedBy string` in `PingResponse`. Older clients can ignore both
+fields. Clients skip configuration comparisons when the capability is
+absent. Other capability requirements still apply.
+
+`StartedBy` is the launching project's normalized ID, `manual` for a
+daemon started by hand, or `unknown` if the client could not determine
+the launch directory. The ID is a diagnostic label. Two projects with
+the same directory name can share a label. The launch argument
+`--started-by` and the label in the response carry no project path.
+
+Each `ConfigEntry` has four JSON string fields.
+
+| Field | Meaning |
+|---|---|
+| `name` | Setting name. For example, `embedding.family` identifies the active provider. A configured URL or model alone does not establish which provider is active. |
+| `class` | `identity`, `secret`, or `setting` |
+| `value` | Effective value for an identity or setting. For a secret, this is a store-specific fingerprint, or an empty string if the key is absent. |
+| `source` | `env`, `flag`, `store`, or `default` |
+
+The fingerprint encodes the first eight bytes of HMAC-SHA256 in lowercase
+hexadecimal, using the store's 32-byte salt as the HMAC key and the API key
+as the message. The daemon refreshes fingerprints on each ping. Compare
+them only with a stable salt from the same store. Skip unavailable entries
+and ignore unknown names. Keep both keys and fingerprints out of logs,
+diagnostics, and tool results.
+
+`(*rpc.Client).DaemonConfig()` returns a copy of the entries, the origin,
+and a support flag from the last successful ping on that connection.
+It makes no network request. `(*rpc.Client).RefreshDaemonConfig(ctx)`
+pings the same connection again. Check each new connection, including
+a dedicated connection for a maintenance report. See
+[client behavior](integrations.md#sharing-a-daemon-across-projects).
+
 <a id="confidence-options-unreleased"></a>
 
 ### Confidence options
@@ -502,6 +540,16 @@ options on writes, confidence on other tools/actions, explicit null, wrong
 types, unknown labels and non-finite/out-of-range weights are errors. The runtime
 validates these new options explicitly; it does not enable global strict MCP
 argument validation as a side effect.
+
+### Daemon configuration notices
+
+An MCP session can receive a configuration warning in the `initialize`
+instructions. If the store connects later or a reconnect reveals a new
+difference, the next tool response carries the warning in an additional
+text block at the end of `content`. Each warning appears once per session.
+The original content blocks retain their order and `structuredContent`
+keeps its schema and values. A conflict with the active embedding model
+or endpoint returns an error on each affected tool call.
 
 ### `structuredContent` payloads
 

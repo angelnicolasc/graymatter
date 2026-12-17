@@ -28,7 +28,7 @@ func TestUtilityHooksIncludeSharedAndExcludeOtherProjects(t *testing.T) {
 		}
 	}
 	t.Run("native", func(t *testing.T) {
-		block, err := hookRecallBlock(store, "parcel", "parcel dispatch", 3, 2)
+		block, err := hookRecallBlock(context.Background(), store, "parcel", "parcel dispatch", 3, 2)
 		if err != nil {
 			t.Fatal(err)
 		}

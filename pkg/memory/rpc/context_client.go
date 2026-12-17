@@ -100,6 +100,23 @@ func authenticateContext(ctx context.Context, conn net.Conn, token string) error
 	return conn.SetWriteDeadline(time.Time{})
 }
 
+// RefreshDaemonConfig repeats negotiation before a new connection becomes
+// shared. The caller must have exclusive access until this returns.
+func (c *Client) RefreshDaemonConfig(ctx context.Context) error {
+	if c.owned {
+		return c.PingContext(ctx)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
+	err := c.Ping()
+	if !stop() {
+		return ctx.Err()
+	}
+	return err
+}
+
 // PingContext verifies and records the capabilities of this exact dedicated
 // connection. A successful Ping leaves it open for the report call.
 func (c *Client) PingContext(ctx context.Context) error {

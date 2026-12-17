@@ -11,9 +11,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -256,11 +254,16 @@ func runHookEventWithPolicySelected(event string, noCreate bool, policy string, 
 
 	if err != nil {
 		var deferred *daemon.OpenDeferredError
-		if errors.As(err, &deferred) {
-			message := hookDeferredOpenMessage(deferred.State)
+		var phase, message string
+		if mismatch := hookConfigError(err); mismatch != nil {
+			phase, message = "daemon configuration", mismatch.Error()
+		} else if errors.As(err, &deferred) {
+			phase, message = deferred.State.Phase, hookDeferredOpenMessage(deferred.State)
+		}
+		if message != "" {
 			switch event {
 			case "pre-compact", "session-end":
-				hookLogAt(route, payload, event, elapsed, "skipped", "Checkpoint skipped ("+deferred.State.Phase+"). "+message)
+				hookLogAt(route, payload, event, elapsed, "skipped", "Checkpoint skipped ("+phase+"). "+message)
 			default:
 				if event == "user-prompt" {
 					prompt := strings.TrimSpace(payload.Prompt)
@@ -270,7 +273,7 @@ func runHookEventWithPolicySelected(event string, noCreate bool, policy string, 
 						message = "The fact was not saved. " + message + " Retry the remember request afterward."
 					}
 				}
-				hookLogAt(route, payload, event, elapsed, "skipped", deferred.State.Phase+": "+message)
+				hookLogAt(route, payload, event, elapsed, "skipped", phase+": "+message)
 				_ = json.NewEncoder(os.Stdout).Encode(struct {
 					Message string `json:"systemMessage"`
 				}{message})
@@ -375,24 +378,9 @@ func mustWorkdir() string {
 	return wd
 }
 
-var hookAgentSanitize = regexp.MustCompile(`[^a-z0-9]+`)
-
-// deriveAgentID maps a directory to the agent id the hooks recall and store
-// under: the folder's base name, lowercased, with runs of non-alphanumerics
-// collapsed to one dash. "C:\code\My Project" → "my-project". The same folder
-// always maps to the same agent, so the hooks and the CLI agree by construction
-// as long as the CLI passes the same id.
-//
-// path.Base (slash-based, not filepath) does the basename work so Windows
-// paths — where filepath.Base's UNC handling misreads a double leading slash —
-// and POSIX paths normalise identically.
+// Hooks and automatic daemon startup share the same project ID.
 func deriveAgentID(dir string) string {
-	norm := strings.ReplaceAll(dir, "\\", "/")
-	id := strings.Trim(hookAgentSanitize.ReplaceAllString(strings.ToLower(path.Base(norm)), "-"), "-")
-	if id == "" {
-		id = "project"
-	}
-	return id
+	return daemon.ProjectID(dir)
 }
 
 // --- event handlers ------------------------------------------------------------
@@ -407,21 +395,21 @@ func hookSessionStart(agent string, payload hookEventPayload) (string, error) {
 
 func hookSessionStartAt(route runtimeContext, payload hookEventPayload) (string, error) {
 	start := timeNow()
-	store, err := openHookEventStore(context.Background(), route.storeDir, false)
+	conn, err := openHookConnection(context.Background(), route, payload, "session-start", false)
 	if err != nil {
-		return "", fmt.Errorf("open store: %w", err)
+		return "", err
 	}
-	defer func() { _ = store.Close() }()
+	defer conn.close()
 
-	block, degrade := hookRecallBlock(store, route.agentID, "", hookSessionStartAgentTopK, hookSessionStartSharedTopK)
+	block, degrade := hookRecallBlock(conn.ctx, conn.store, route.agentID, "", hookSessionStartAgentTopK, hookSessionStartSharedTopK)
 	if block == "" {
 		if degrade != nil {
 			return "", degrade
 		}
 		return "", nil // never noise: an empty memory injects nothing
 	}
-	if degrade != nil {
-		hookLogAt(route, payload, "session-start", timeNow().Sub(start), "error", degrade.Error())
+	if note := hookRecallDegradation(route, payload, "session-start", start, degrade); note != "" {
+		block += "\n" + note
 	}
 	return block, nil
 }
@@ -449,12 +437,12 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 		if rest == "" {
 			return "", fmt.Errorf("remember shared: with no text")
 		}
-		store, err := openHookEventStore(context.Background(), route.storeDir, false)
+		conn, err := openHookConnection(context.Background(), route, payload, "user-prompt", false)
 		if err != nil {
-			return "", fmt.Errorf("open store: %w", err)
+			return "", err
 		}
-		defer func() { _ = store.Close() }()
-		if err := store.PutShared(context.Background(), rest); err != nil {
+		defer conn.close()
+		if err := conn.store.PutShared(conn.ctx, rest); err != nil {
 			return "", fmt.Errorf("remember shared: %w", err)
 		}
 		return fmt.Sprintf("Saved to shared memory: %s", rest), nil
@@ -465,12 +453,12 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 		if rest == "" {
 			return "", fmt.Errorf("remember: with no text")
 		}
-		store, err := openHookEventStore(context.Background(), route.storeDir, false)
+		conn, err := openHookConnection(context.Background(), route, payload, "user-prompt", false)
 		if err != nil {
-			return "", fmt.Errorf("open store: %w", err)
+			return "", err
 		}
-		defer func() { _ = store.Close() }()
-		if err := store.Remember(context.Background(), route.agentID, rest); err != nil {
+		defer conn.close()
+		if err := conn.store.Remember(conn.ctx, route.agentID, rest); err != nil {
 			return "", fmt.Errorf("remember: %w", err)
 		}
 		return fmt.Sprintf("Saved to memory (%s): %s", route.agentID, rest), nil
@@ -478,25 +466,25 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 
 	start := timeNow()
 	selectionDeadline := time.Now().Add(time.Duration(userPromptHookTimeout-1) * time.Second)
-	store, err := openHookEventStore(context.Background(), route.storeDir, false)
+	conn, err := openHookConnection(context.Background(), route, payload, "user-prompt", false)
 	if err != nil {
-		return "", fmt.Errorf("open store: %w", err)
+		return "", err
 	}
-	defer func() { _ = store.Close() }()
+	defer conn.close()
 
 	var block string
 	var degrade error
 	if policy == "lexical" {
 		// Connection time consumes the selection budget too. Store opening
 		// retains its existing transport limits; do not start more work late.
-		ctx, cancel := context.WithDeadline(context.Background(), selectionDeadline)
+		ctx, cancel := context.WithDeadline(conn.ctx, selectionDeadline)
 		defer cancel()
 		var receipt hookPacketReceipt
-		block, receipt, degrade = hookRecallLexicalBlock(ctx, store, route.agentID, prompt)
+		block, receipt, degrade = hookRecallLexicalBlock(ctx, conn.store, route.agentID, prompt)
 		detail, _ := json.Marshal(receipt)
 		hookLogAt(route, payload, "user-prompt", timeNow().Sub(start), "packet", string(detail))
 	} else {
-		block, degrade = hookRecallBlock(store, route.agentID, prompt, hookUserPromptAgentTopK, hookUserPromptSharedTopK)
+		block, degrade = hookRecallBlock(conn.ctx, conn.store, route.agentID, prompt, hookUserPromptAgentTopK, hookUserPromptSharedTopK)
 	}
 	if block == "" {
 		if degrade != nil {
@@ -504,13 +492,14 @@ func hookUserPromptWithPolicyAt(route runtimeContext, payload hookEventPayload, 
 		}
 		return "", nil
 	}
-	if degrade != nil {
-		hookLogAt(route, payload, "user-prompt", timeNow().Sub(start), "error", degrade.Error())
-	}
+	note := hookRecallDegradation(route, payload, "user-prompt", start, degrade)
 	if hookStateSeenBlockAt(route.storeDir, route.agentID, payload.SessionID, block) {
-		return "", nil // identical context is already present in this session
+		return note, nil // Only the facts are already present in this session.
 	}
 	hookStateRecordBlockAt(route.storeDir, route.agentID, payload.SessionID, block)
+	if note != "" {
+		block += "\n" + note
+	}
 	return block, nil
 }
 
@@ -537,8 +526,7 @@ func hookPromptRest(prompt, prefix string) (string, bool) {
 // while injecting the block anyway. Only when nothing injectable survived
 // (both namespaces failed, or the only populated one did) is the error a hard
 // failure that aborts the injection.
-var hookRecallBlock = func(store cliStore, agent, query string, agentTopK, sharedTopK int) (string, error) {
-	ctx := context.Background()
+var hookRecallBlock = func(ctx context.Context, store cliStore, agent, query string, agentTopK, sharedTopK int) (string, error) {
 	agentFacts, agentFallback, agentErr := hookRecallProjectionDetailed(ctx, store, agent, query, agentTopK, false)
 	sharedFacts, sharedFallback, sharedErr := hookRecallProjectionDetailed(ctx, store, agent, query, sharedTopK, true)
 	withWarning := func(block, fallback string, err error) (string, error) {
@@ -551,7 +539,7 @@ var hookRecallBlock = func(store cliStore, agent, query string, agentTopK, share
 
 	switch {
 	case agentErr != nil && sharedErr != nil:
-		return "", fmt.Errorf("recall agent: %v; recall shared: %v", agentErr, sharedErr)
+		return "", fmt.Errorf("recall agent: %w; recall shared: %w", agentErr, sharedErr)
 	case agentErr != nil:
 		block := renderMemoryBlock(agent, nil, sharedFacts)
 		if block == "" {
@@ -605,16 +593,16 @@ func hookCheckpoint(agent string, payload hookEventPayload, event string) (strin
 func hookCheckpointAt(route runtimeContext, payload hookEventPayload, event string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), hookCheckpointOpenTimeout)
 	defer cancel()
-	store, err := openHookEventStore(ctx, route.storeDir, true)
+	conn, err := openHookConnection(ctx, route, payload, event, true)
 	if err != nil {
-		return "", fmt.Errorf("open store: %w", err)
+		return "", err
 	}
-	defer func() { _ = store.Close() }()
+	defer conn.close()
 
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	_, err = store.CheckpointSave(sessionCheckpointFor(route.agentID, payload, event))
+	_, err = conn.store.CheckpointSave(sessionCheckpointFor(route.agentID, payload, event))
 	if err != nil {
 		return "", fmt.Errorf("checkpoint save: %w", err)
 	}
@@ -630,15 +618,15 @@ func hookSessionEnd(agent string, payload hookEventPayload) (string, error) {
 }
 
 func hookSessionEndAt(route runtimeContext, payload hookEventPayload) (string, error) {
-	store, err := openHookEventStore(context.Background(), route.storeDir, false)
+	conn, err := openHookConnection(context.Background(), route, payload, "session-end", false)
 	if err != nil {
-		return "", fmt.Errorf("open store: %w", err)
+		return "", err
 	}
-	if _, err := store.CheckpointSave(sessionCheckpointFor(route.agentID, payload, "session-end")); err != nil {
-		_ = store.Close()
+	if _, err := conn.store.CheckpointSave(sessionCheckpointFor(route.agentID, payload, "session-end")); err != nil {
+		_ = conn.close()
 		return "", fmt.Errorf("checkpoint save: %w", err)
 	}
-	if err := store.Close(); err != nil {
+	if err := conn.close(); err != nil {
 		return "", fmt.Errorf("close store: %w", err)
 	}
 

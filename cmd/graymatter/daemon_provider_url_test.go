@@ -119,28 +119,81 @@ func TestProviderURLDaemonLifetime(t *testing.T) {
 
 	baseA, baseB := a.URL+"/first/v1", b.URL+"/second/v1"
 	pidA, stopA := start(baseA)
+	checkOwner := func(pid int, wantA, wantB int32) {
+		t.Helper()
+		if owner := daemon.ReadPIDFile(store); owner != pid || hitsA.Load() != wantA || hitsB.Load() != wantB {
+			t.Fatalf("owner A/B calls = %d/%d/%d; want %d/%d/%d", owner, hitsA.Load(), hitsB.Load(), pid, wantA, wantB)
+		}
+	}
+	accepted := make(map[string]bool)
 	remember := func(clientEnv []string, pid int, fact string, wantA, wantB int32) {
 		t.Helper()
 		if out, err := cli(clientEnv, "remember", "synthetic-agent", fact); err != nil {
 			t.Fatalf("remember through daemon: %v: %s", err, out)
 		}
-		if owner := daemon.ReadPIDFile(store); owner != pid || hitsA.Load() != wantA || hitsB.Load() != wantB {
-			t.Fatalf("owner A/B calls = %d/%d/%d; want %d/%d/%d", owner, hitsA.Load(), hitsB.Load(), pid, wantA, wantB)
+		checkOwner(pid, wantA, wantB)
+		accepted[fact] = true
+	}
+	rejectEndpoint := func(clientEnv []string, pid int, fact string, wantA, wantB int32) {
+		t.Helper()
+		out, err := cli(clientEnv, "remember", "synthetic-agent", fact)
+		checkOwner(pid, wantA, wantB)
+		exit, ok := err.(*exec.ExitError)
+		msg := string(out)
+		if !ok || exit.ExitCode() != 1 || !strings.Contains(msg, "different embedding endpoint") ||
+			!strings.Contains(msg, "started by manual") || !strings.Contains(msg, "Stop the daemon and try again.") {
+			t.Fatalf("expected an embedding endpoint conflict and recovery instructions, got %v", err)
+		}
+		for _, private := range []string{a.URL, b.URL, fakeKey, fact, "EMBED-CANARY", "RUN-CANARY"} {
+			if strings.Contains(msg, private) {
+				t.Fatal("endpoint conflict exposed private input")
+			}
 		}
 	}
+
 	remember(env(baseA), pidA, "Synthetic daemon A fact", 1, 0)
-	remember(env(baseB), pidA, "Synthetic warm daemon changed client fact", 2, 0)
-	invalid := append(env("http://synthetic:EMBED-CANARY@127.0.0.1:0"),
-		"ANTHROPIC_BASE_URL=http://synthetic:RUN-CANARY@127.0.0.1:0")
-	remember(invalid, pidA, "Synthetic warm daemon invalid client fact", 3, 0)
-	if out, err := cli(invalid, "run", path); err == nil || !strings.Contains(string(out), "provider=anthropic") ||
-		strings.Contains(string(out), "RUN-CANARY") || hitsA.Load() != 3 || hitsB.Load() != 0 {
+	rejectEndpoint(env(baseB), pidA, "Synthetic warm daemon changed client fact", 1, 0)
+	remember(env(""), pidA, "Synthetic inherited daemon A fact", 2, 0)
+
+	const invalidBase = "http://synthetic:EMBED-CANARY@127.0.0.1:0"
+	const invalidRun = "ANTHROPIC_BASE_URL=http://synthetic:RUN-CANARY@127.0.0.1:0"
+	invalid := append(env(invalidBase), invalidRun)
+	rejectEndpoint(invalid, pidA, "Synthetic warm daemon invalid client fact", 2, 0)
+	// Equivalent directory URLs match, and inactive providers do not own embeddings.
+	inactive := append(env(baseA+"/"), "VOYAGE_BASE_URL="+invalidBase, invalidRun)
+	remember(inactive, pidA, "Synthetic inactive provider fact", 3, 0)
+	if out, err := cli(invalid, "run", path); err == nil || !strings.Contains(string(out), "provider=anthropic field=AnthropicBaseURL reason=userinfo") ||
+		strings.Contains(string(out), "RUN-CANARY") || strings.Contains(string(out), "EMBED-CANARY") ||
+		hitsA.Load() != 3 || hitsB.Load() != 0 {
 		t.Fatalf("run must reject its own invalid provider before persistence: %v: %s", err, out)
 	}
+	checkOwner(pidA, 3, 0)
 	stopA()
+	checkOwner(0, 3, 0)
+
 	pidB, stopB := start(baseB)
-	remember(env(baseA), pidB, "Synthetic restarted daemon B fact", 3, 1)
+	rejectEndpoint(env(baseA), pidB, "Synthetic stale daemon A client fact", 3, 0)
+	remember(env(baseB), pidB, "Synthetic restarted daemon B fact", 3, 1)
+	remember(env(""), pidB, "Synthetic inherited daemon B fact", 3, 2)
+
+	// A rejected write must not survive as a fact without an embedding.
+	client, err := daemon.ConnectNoSpawn(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts, err := client.List("synthetic-agent")
+	_ = client.Close()
+	if err != nil || len(facts) != len(accepted) {
+		t.Fatalf("listed %d facts, want %d: %v", len(facts), len(accepted), err)
+	}
+	for _, fact := range facts {
+		if !accepted[fact.Text] {
+			t.Fatal("found an unexpected or duplicate fact after restart")
+		}
+		delete(accepted, fact.Text)
+	}
 	stopB()
+	checkOwner(0, 3, 2)
 }
 
 func TestDaemonInvalidProviderURLStartupDiagnostic(t *testing.T) {

@@ -140,6 +140,23 @@ func NewWithConfig(cfg Config) (*Memory, error) {
 	}, nil
 }
 
+// EmbeddingFamily reports the built-in provider selected when the store
+// opened, or an empty string if the provider is unknown.
+func (m *Memory) EmbeddingFamily() string {
+	switch m.embedder.(type) {
+	case *embedding.OllamaProvider:
+		return "ollama"
+	case *embedding.OpenAIProvider:
+		return "openai"
+	case *embedding.VoyageProvider:
+		return "voyage"
+	case *embedding.KeywordProvider:
+		return "keyword"
+	default:
+		return ""
+	}
+}
+
 // Healthy reports whether this Memory is backed by a real store. Returns false
 // for handles produced by New() when the underlying store failed to open.
 func (m *Memory) Healthy() bool {

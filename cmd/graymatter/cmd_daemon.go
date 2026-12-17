@@ -33,8 +33,9 @@ managers (systemd/launchd), debugging, and forced restarts.`,
 
 func daemonRunCmd() *cobra.Command {
 	var (
-		idleExit time.Duration
-		kg       bool
+		idleExit  time.Duration
+		kg        bool
+		startedBy string
 	)
 
 	cmd := &cobra.Command{
@@ -48,9 +49,10 @@ Client processes spawn this automatically with --idle-exit ` + daemon.DefaultIdl
 For service-manager setups, run it yourself with --idle-exit 0.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return daemon.Run(daemon.RunOptions{
-				DataDir:  dataDir,
-				IdleExit: idleExit,
-				KG:       kg,
+				DataDir:   dataDir,
+				IdleExit:  idleExit,
+				KG:        kg,
+				StartedBy: startedBy,
 			})
 		},
 	}
@@ -58,6 +60,8 @@ For service-manager setups, run it yourself with --idle-exit 0.`,
 		"exit after this long with no clients and no traffic (0 = never)")
 	cmd.Flags().BoolVar(&kg, "kg", false,
 		"enable knowledge-graph auto-population (entities and co-mention edges during consolidation)")
+	cmd.Flags().StringVar(&startedBy, "started-by", "", "project ID that started the daemon")
+	_ = cmd.Flags().MarkHidden("started-by")
 	return cmd
 }
 
@@ -83,6 +87,12 @@ func daemonStatusCmd() *cobra.Command {
 			fmt.Fprintf(cmd.OutOrStdout(), "daemon: running\n  dir:  %s\n  addr: %s\n", c.DataDir(), addr)
 			if pid := daemon.ReadPIDFile(c.DataDir()); pid != 0 {
 				fmt.Fprintf(cmd.OutOrStdout(), "  pid:  %d\n", pid)
+			}
+			if check := connectedDaemonConfig(cmd.Context(), c); check != nil {
+				fmt.Fprintf(cmd.OutOrStdout(), "  %s: %s (%s)\n", check.Name, check.Status, check.Detail)
+				if check.Hint != "" {
+					fmt.Fprintln(cmd.OutOrStdout(), "  "+check.Hint)
+				}
 			}
 			return nil
 		},

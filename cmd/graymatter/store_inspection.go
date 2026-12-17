@@ -48,12 +48,13 @@ func openTUIStore(readOnly bool) (cliStore, error) {
 		}
 		store = &directStore{mem: mem, store: mem.Advanced()}
 	} else if readOnly {
+		notices := new(commandNotices)
 		connect := func() (cliStore, error) {
 			client, err := daemon.ConnectNoSpawn(dir)
 			if err != nil {
 				return nil, fmt.Errorf("read-only inspection needs a running daemon (or explicit --no-daemon): %w", err)
 			}
-			return daemonStore{Client: client}, nil
+			return checkedStore(context.Background(), client, notices, false, true)
 		}
 		initial, err := connect()
 		if err != nil {

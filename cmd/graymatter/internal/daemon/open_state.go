@@ -133,6 +133,7 @@ func ReadOpenProgress(dir string) (OpenState, error) {
 
 // OpenIntent applies to the initial opening only. A zero value preserves a pause.
 type OpenIntent struct {
+	StartedBy      string // Project ID to report if this connection starts a daemon.
 	ResumePaused   bool
 	ExplicitFamily string
 	DeferLong      bool

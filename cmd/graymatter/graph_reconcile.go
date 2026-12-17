@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -93,15 +94,20 @@ func openReconciliationFile(path string, _ int, _ os.FileMode) (*os.File, error)
 }
 
 func reconcileGraphOnDaemon(dir string, req *daemon.KGReconcileRequest) (bool, error) {
+	notices := new(commandNotices)
 	connect := func() (cliStore, error) {
 		client, err := daemon.ConnectNoSpawn(dir)
 		if err != nil {
 			return nil, err
 		}
-		return daemonStore{Client: client}, nil
+		return checkedStore(context.Background(), client, notices, false, true)
 	}
 	initial, err := connect()
 	if err != nil {
+		var conflict *daemon.ConfigError
+		if errors.As(err, &conflict) {
+			return true, err
+		}
 		return false, nil
 	}
 	// Reuse the mutation wrapper so a lost reply remains an unknown

@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/rpc"
 	"net/rpc/jsonrpc"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -33,6 +34,8 @@ type Client struct {
 	capMu                     sync.Mutex
 	capKnown                  bool
 	capabilities              map[string]bool
+	daemonConfig              []ConfigEntry
+	startedBy                 string
 	defaultConfidenceWeight   float64
 	defaultConfidenceOverride bool
 	inspectionOnce            sync.Once
@@ -221,6 +224,11 @@ func (c *Client) acceptPing(resp PingResponse) error {
 		c.capabilities[capability] = true
 	}
 	c.capKnown = true
+	c.daemonConfig, c.startedBy = nil, ""
+	if c.capabilities[DaemonConfigV1] {
+		c.daemonConfig = slices.Clone(resp.Config)
+		c.startedBy = resp.StartedBy
+	}
 	if !c.defaultConfidenceOverride {
 		c.defaultConfidenceWeight = memory.DefaultConfidenceWeight
 		if resp.DefaultConfidenceWeight != nil {
@@ -229,6 +237,17 @@ func (c *Client) acceptPing(resp PingResponse) error {
 	}
 	c.capMu.Unlock()
 	return nil
+}
+
+// DaemonConfig returns a copy of the configuration and origin reported by
+// the last successful Ping. It never makes an RPC call.
+func (c *Client) DaemonConfig() (entries []ConfigEntry, startedBy string, supported bool) {
+	c.capMu.Lock()
+	defer c.capMu.Unlock()
+	if !c.capKnown || !c.capabilities[DaemonConfigV1] {
+		return nil, "", false
+	}
+	return slices.Clone(c.daemonConfig), c.startedBy, true
 }
 
 // OlderDaemon reports that the daemon on this connection answered a Ping

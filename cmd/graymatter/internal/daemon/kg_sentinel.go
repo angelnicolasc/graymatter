@@ -19,9 +19,17 @@ func KGSentinelPath(dataDir string) string {
 	return filepath.Join(dataDir, KGSentinelFile)
 }
 
-// kgAutoEnabled decides whether this daemon wires extraction into
-// consolidation. OR-semantics, checked in one place so manual runs and
-// client-spawned daemons can never disagree:
+func kgAutoEnabled(dataDir string, flagKG bool) bool {
+	enabled, _ := kgAutoSelection(dataDir, flagKG)
+	return enabled
+}
+
+func kgAutoFromEnv() bool {
+	return os.Getenv("GRAYMATTER_KG") == "1"
+}
+
+// kgAutoSelection reports the first request to enable extraction during
+// consolidation, in order of precedence:
 //
 //   - --kg flag (explicit, strongest)
 //   - GRAYMATTER_KG=1 in the daemon's own environment
@@ -30,10 +38,15 @@ func KGSentinelPath(dataDir string) string {
 // The engine contract is untouched either way: SetKG stays an explicit call
 // the daemon makes here, and pkg/memory's wiring-contract test keeps pinning
 // that shipped defaults never auto-wire on their own.
-func kgAutoEnabled(dataDir string, flagKG bool) bool {
-	if flagKG || os.Getenv("GRAYMATTER_KG") == "1" {
-		return true
+func kgAutoSelection(dataDir string, flagKG bool) (bool, string) {
+	if flagKG {
+		return true, "flag"
 	}
-	_, err := os.Stat(KGSentinelPath(dataDir))
-	return err == nil
+	if kgAutoFromEnv() {
+		return true, "env"
+	}
+	if _, err := os.Stat(KGSentinelPath(dataDir)); err == nil {
+		return true, "store"
+	}
+	return false, "default"
 }

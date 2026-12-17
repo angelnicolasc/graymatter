@@ -70,19 +70,20 @@ func openWithIntent(ctx context.Context, dir string, intent daemon.OpenIntent, h
 		}
 		return ds, nil
 	}
+	intent.StartedBy = daemonProject(ctx)
+	notices := new(commandNotices)
 	connect := func(ctx context.Context, policy daemon.OpenIntent) (cliStore, error) {
 		client, err := daemon.ConnectWithIntent(ctx, dir, policy)
 		if err != nil {
 			return nil, err
 		}
-		warnOlderDaemon(client)
-		return daemonStore{Client: client}, nil
+		return checkedStore(ctx, client, notices, policy.Quiet, false)
 	}
 	store, err := connect(ctx, intent)
 	if err != nil {
 		return nil, err
 	}
-	redial := daemon.OpenIntent{Quiet: intent.Quiet, DeferLong: intent.DeferLong}
+	redial := daemon.OpenIntent{StartedBy: intent.StartedBy, Quiet: intent.Quiet, DeferLong: intent.DeferLong}
 	return newReconnectingStoreAt(store, func() (cliStore, error) {
 		return connect(ctx, redial)
 	}), nil

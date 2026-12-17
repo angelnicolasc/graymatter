@@ -77,7 +77,7 @@ func TestA108SubjectIssuesHooks(t *testing.T) {
 	}
 	defer store.Close()
 
-	native, err := hookRecallBlock(store, "project", "deployment", 3, 3)
+	native, err := hookRecallBlock(context.Background(), store, "project", "deployment", 3, 3)
 	if err != nil {
 		t.Fatal(err)
 	}

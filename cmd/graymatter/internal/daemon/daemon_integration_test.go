@@ -191,6 +191,12 @@ func TestConcurrentClients_ThroughDaemon(t *testing.T) {
 	// Keep a connection open so the daemon stays up for the whole test.
 	lead := dialTestDaemon(t, dir, connectBudget)
 	defer func() { _ = lead.Close() }()
+	if err := lead.Ping(); err != nil {
+		t.Fatal(err)
+	}
+	if _, by, ok := lead.DaemonConfig(); !ok || by != "manual" {
+		t.Error("a foreground daemon must report manual startup")
+	}
 
 	const clients = 4
 	const writes = 20
