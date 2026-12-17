@@ -2,6 +2,9 @@
 
 **Status:** Accepted · **Date:** 2026-08-22
 
+[Decision 019](019-provider-family-binding.md) updates the selection order
+and explains how existing stores keep their embedding provider.
+
 ## Context
 
 Hybrid retrieval wants vector similarity, and vectors need an embedding model.

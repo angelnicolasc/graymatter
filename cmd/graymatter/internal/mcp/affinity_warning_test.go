@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -23,6 +24,10 @@ func (p affinityPeer) DaemonConfig() ([]rpc.ConfigEntry, string, bool) {
 func (affinityPeer) RefreshDaemonConfig(context.Context) error { return nil }
 
 func TestAffinityWarningAfterReconnect(t *testing.T) {
+	t.Setenv("GRAYMATTER_EMBEDDING", "")
+	if err := os.Unsetenv("GRAYMATTER_EMBEDDING"); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("GRAYMATTER_USAGE_ALIAS", "1")
 	t.Setenv("GRAYMATTER_USAGE_ALIAS_AFFINITY", "3")
 	dir := t.TempDir()

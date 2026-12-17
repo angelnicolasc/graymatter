@@ -30,6 +30,79 @@ type configPeer interface {
 	RefreshDaemonConfig(context.Context) error
 }
 
+// ValidateEmbedding preserves the same error category for direct opens,
+// connection attempts, and hooks that need to explain a skipped operation.
+func ValidateEmbedding(cfg graymatter.Config) error {
+	if err := cfg.ValidateEmbedding(); err != nil {
+		return &ConfigError{Message: err.Error()}
+	}
+	return nil
+}
+
+// Ping rechecks identity after a health probe. A running daemon can adopt
+// a provider after the original handshake, making its endpoint relevant.
+func (c *Client) Ping() error {
+	cfg := graymatter.DefaultConfig()
+	if err := ValidateEmbedding(cfg); err != nil {
+		return err
+	}
+	if err := c.Client.Ping(); err != nil {
+		return err
+	}
+	return c.checkPing(context.Background(), cfg)
+}
+
+func (c *Client) checkPing(ctx context.Context, cfg graymatter.Config) error {
+	entries, started, supported := c.DaemonConfig()
+	local := snapshotConfig(cfg, "", false, "default")
+	for _, name := range local.selectedSecrets(entries) {
+		if name == "embedding.url.ollama" {
+			report, err := CheckConfig(ctx, c, c.dataDir, false)
+			if err != nil {
+				return err
+			}
+			if report.Conflict != nil {
+				return report.Conflict
+			}
+			return nil
+		}
+	}
+	return checkIdentity(local.public, entries, started, supported)
+}
+
+// A scoped search must compare the reply to its own probe. Read the
+// salt on either side of that probe only for a private Ollama URL.
+func scopedIdentity(cfg graymatter.Config, dir string) func([]rpc.ConfigEntry, string, bool) error {
+	local := snapshotConfig(cfg, "", false, "default")
+	var before configSalt
+	private := false
+	for _, key := range local.keys {
+		if key.name == ollamaEndpointSecret {
+			var err error
+			before, err = ensureConfigSalt(dir)
+			private = err == nil
+		}
+	}
+	return func(entries []rpc.ConfigEntry, started string, supported bool) error {
+		public := local.public
+		if private {
+			after, err := readConfigSalt(dir)
+			if err == nil && before == after {
+				public = local.entries(after, true)
+			}
+		}
+		return checkIdentity(public, entries, started, supported)
+	}
+}
+
+func checkIdentity(local, entries []rpc.ConfigEntry, started string, supported bool) error {
+	report := compareConfig(local, entries, started, supported)
+	if report.Conflict != nil {
+		return report.Conflict
+	}
+	return nil
+}
+
 // CheckConfig uses the negotiated connection. Only a secret comparison needs
 // a fresh ping between two reads of the same generation of the store salt.
 func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool) (ConfigReport, error) {
@@ -37,6 +110,9 @@ func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool
 		return ConfigReport{}, err
 	}
 	cfg := graymatter.DefaultConfig()
+	if err := ValidateEmbedding(cfg); err != nil {
+		return ConfigReport{}, err
+	}
 	// Only the daemon needs to read kg.auto. An inherited store setting
 	// cannot express a client preference, even if the marker has changed.
 	auto := kgAutoFromEnv()
@@ -64,9 +140,14 @@ func CheckConfig(ctx context.Context, peer configPeer, dir string, readOnly bool
 			}
 		}
 	}
-	report := compareConfig(local.entries(salt, stable), entries, started, supported)
+	report := compareWithSaltStatus(local.entries(salt, stable), entries, started, supported, readOnly && !stable)
 	if supported && !stable {
 		for _, name := range local.selectedSecrets(entries) {
+			if readOnly && name == "embedding.url.ollama" {
+				// A public endpoint can still be distinguished from a private
+				// one. Two private values require the same generation of salt.
+				continue
+			}
 			report.Unverified = true
 			report.Detail += " · " + name + " comparison unavailable (store salt unavailable or changed)"
 		}
@@ -110,9 +191,22 @@ func (s configSnapshot) selectedSecrets(entries []rpc.ConfigEntry) []string {
 	return names
 }
 
+const modeConflict = "the running daemon cannot confirm this project's GRAYMATTER_EMBEDDING choice. Close other clients, run `graymatter daemon stop`, and try again."
+
 func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bool) ConfigReport {
+	return compareWithSaltStatus(local, remote, started, supported, false)
+}
+
+func compareWithSaltStatus(local, remote []rpc.ConfigEntry, started string, supported, diagnosticWithoutSalt bool) ConfigReport {
 	var report ConfigReport
 	if !supported {
+		for _, want := range local {
+			if want.Name == "embedding.mode" && (want.Source == "env" || want.Source == "flag") {
+				report.Detail = "daemon does not report embedding.mode"
+				report.Conflict = &ConfigError{Message: modeConflict}
+				break
+			}
+		}
 		return report
 	}
 	if started == "" || ProjectID(started) != started {
@@ -134,6 +228,21 @@ func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bo
 			continue
 		}
 		got, ok := byName[want.Name]
+		if want.Name == "embedding.mode" {
+			// Even an explicit auto requires a verified mode. Auto does not
+			// select a family, and an unavailable provider may have none yet.
+			switch {
+			case !ok || got.Class != "identity" || got.Value == "":
+				report.Detail += " · embedding.mode unavailable"
+				report.Conflict = &ConfigError{Message: modeConflict}
+			case got.Value != want.Value || (want.Value != "auto" && family != "" && family != want.Value):
+				report.Detail += " · embedding.mode or family differs"
+				report.Conflict = &ConfigError{Message: modeConflict}
+			default:
+				report.Detail += fmt.Sprintf(" · embedding.mode (client %s, daemon %s) same", want.Source, got.Source)
+			}
+			continue
+		}
 		if !ok || got.Class != want.Class {
 			continue
 		}
@@ -147,6 +256,11 @@ func compareConfig(local, remote []rpc.ConfigEntry, started string, supported bo
 			label = "embedding model"
 		case "embedding.url." + family:
 			label = "embedding endpoint"
+			if diagnosticWithoutSalt && family == "ollama" && want.Value == "" && got.Value == "" {
+				report.Unverified = true
+				report.Detail += " · cannot verify the embedding endpoint (store salt unavailable or changed)"
+				continue
+			}
 		case "key.openai", "key.voyage":
 			if want.Name != "key."+family {
 				continue

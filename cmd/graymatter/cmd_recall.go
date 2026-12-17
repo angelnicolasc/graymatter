@@ -141,9 +141,7 @@ is a writer declaration, not automated verification.`,
 				fmt.Println(string(data))
 				return nil
 			}
-			if result.Retrieval != nil {
-				fmt.Println(result.Retrieval.Text())
-			}
+			printRecallPolicy(result.Retrieval)
 
 			if len(facts) == 0 {
 				if !quiet {
@@ -340,9 +338,7 @@ func runRecallBatch(cmd *cobra.Command, agentID string, queries []string, topK i
 				fmt.Printf("No memories found for agent %q matching any of the %d queries.\n", agentID, len(queries))
 			}
 		}
-		if retrieval != nil {
-			fmt.Println(retrieval.Text())
-		}
+		printRecallPolicy(retrieval)
 		if len(failures) > 0 {
 			fmt.Printf("%d queries failed: %s\n", len(failures), strings.Join(failures, "; "))
 		}
@@ -364,9 +360,7 @@ func runRecallBatch(cmd *cobra.Command, agentID string, queries []string, topK i
 	}
 	for _, r := range rows {
 		fmt.Printf("\n## %s\n", r.Query)
-		if r.Retrieval != nil {
-			fmt.Println(r.Retrieval.Text())
-		}
+		printRecallPolicy(r.Retrieval)
 		switch {
 		case r.Error != "":
 			fmt.Printf("! failed: %s\n", r.Error)
@@ -467,9 +461,7 @@ func runRecallExplain(cmd *cobra.Command, store cliStore, agentID, query string,
 		fmt.Println(string(data))
 		return nil
 	}
-	if retrieval != nil {
-		fmt.Println(retrieval.Text())
-	}
+	printRecallPolicy(retrieval)
 
 	if len(receipts) == 0 {
 		if !quiet {

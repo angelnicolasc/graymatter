@@ -27,11 +27,14 @@ type OpenOwner struct {
 	direct   bool
 	mu       sync.Mutex
 	state    OpenState
+	paused   *OpenState
+	policy   PausePolicy
 	written  time.Time
 	last     OpenState
 	finished bool
 	timer    *time.Timer
 	notices  openNotices
+	logf     func(string, ...any)
 }
 
 func NewOpenOwner(dir string, notice io.Writer) *OpenOwner {
@@ -43,6 +46,7 @@ func NewOpenOwner(dir string, notice io.Writer) *OpenOwner {
 func NewDirectOpenOwner(dir string, notice io.Writer) *OpenOwner {
 	owner := NewOpenOwner(dir, notice)
 	owner.direct = true
+	owner.policy.Client = true
 	return owner
 }
 
@@ -105,6 +109,15 @@ func (o *OpenOwner) Progress(p memory.OpenProgress) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.state.PID == 0 {
+		// Another owner can pause after the initial check but before this
+		// writer wins the lock. Reject that open before changing the record.
+		prior, readErr := ReadOpenProgress(o.dir)
+		if readErr != nil && !errors.Is(readErr, os.ErrNotExist) && !errors.Is(readErr, errInvalidOpenState) {
+			return readErr
+		}
+		if err := o.policy.check(prior); err != nil {
+			return err
+		}
 		pid := os.Getpid()
 		info, err := procidentity.Inspect(pid)
 		if errors.Is(err, errors.ErrUnsupported) {
@@ -114,6 +127,12 @@ func (o *OpenOwner) Progress(p memory.OpenProgress) error {
 			return err
 		}
 		o.state = OpenState{PID: pid, Started: info.Started}
+		// The owner holds the writer lock here. Retain the previous pause
+		// until the replacement queue is durable or the open succeeds.
+		if prior.Phase == "paused" {
+			prior.PID, prior.Started, prior.Direct = pid, info.Started, o.direct
+			o.paused = &prior
+		}
 		// Clean requests of former owners before publishing this one.
 		entries, err := os.ReadDir(o.dir)
 		if err != nil {
@@ -135,7 +154,32 @@ func (o *OpenOwner) Progress(p memory.OpenProgress) error {
 			}
 		}
 	}
-	s := OpenState{PID: o.state.PID, Started: o.state.Started, Direct: o.direct, Visited: p.Visited, Phase: p.Phase, Done: p.Done, Total: p.Total, Resumed: p.Resumed, Provider: p.Provider, Deadline: p.Deadline, Scanning: p.Scanning, Adopted: p.Adopted, JSONFallback: p.JSONFallback}
+	if o.paused != nil && p.Phase == "reembedding" && p.Adopted {
+		// A scan counts rows, not conversions. On the same destination,
+		// keep the pause until the first conversion commits or Open succeeds.
+		family := providerFamily(p.Provider)
+		if family == "" || family != providerFamily(o.paused.Provider) || (!p.Scanning && p.Done > 0) {
+			o.paused = nil
+		}
+	}
+	if p.Unavailable || p.Blocked {
+		if o.paused == nil {
+			// A prior interruption without a pause still allows keyword use.
+			return nil
+		}
+		o.paused.Reason = "provider_unavailable"
+		if p.Blocked {
+			o.paused.Reason = "pending_vector"
+		}
+		o.paused.Canceled = false
+		return &OpenDeferredError{State: *o.paused}
+	}
+	s := OpenState{
+		PID: o.state.PID, Started: o.state.Started, Direct: o.direct, Visited: p.Visited,
+		Phase: p.Phase, Done: p.Done, Total: p.Total, Resumed: p.Resumed,
+		Provider: p.Provider, Previous: providerFamily(p.Previous), Deadline: p.Deadline,
+		Scanning: p.Scanning, Adopted: p.Adopted, JSONFallback: p.JSONFallback,
+	}
 	o.state = s
 	now := time.Now()
 	// Migrating reports committed batches. During scans, record increments
@@ -217,12 +261,28 @@ func (o *OpenOwner) finish(phase string, cause error) error {
 	if phase == "failed" {
 		o.state.Reason = "error"
 		o.state.Canceled = errors.Is(cause, ErrOpenCanceled)
-		// Providers can supply a stable protocol reason without making the CLI
-		// daemon package depend on their concrete error types.
-		var failure interface{ OpenFailureReason() string }
+		var failure interface {
+			error
+			OpenFailureReason() string
+		}
 		if errors.As(cause, &failure) && failure.OpenFailureReason() == "provider_check" {
 			o.state.Reason = "provider_check"
+			// A waiting client reads the log as soon as the terminal state
+			// appears. Publish only the provider's sanitized check error.
+			if o.logf != nil {
+				o.logf("daemon: %s", failure.Error())
+			}
 		}
+	}
+	if o.paused != nil && phase != "ready" {
+		// A failed check, a pre-commit cancellation, or a deferred hook must
+		// not discard the original destination or change its remaining count.
+		if phase == "failed" {
+			o.paused.Reason, o.paused.Canceled = o.state.Reason, o.state.Canceled
+		}
+		o.state = *o.paused
+		o.state.Deadline = time.Time{}
+		phase = "paused"
 	}
 	if phase == "" {
 		// A deferred direct opening releases the lock without reporting a failure. If a reader holds the marker, leave an inert record.
@@ -251,7 +311,8 @@ func (o *OpenOwner) finish(phase string, cause error) error {
 }
 func (o *OpenOwner) Ready() error { return o.finish("ready", nil) }
 func (o *OpenOwner) Fail(err error) error {
-	if errors.Is(err, ErrOpenPaused) {
+	var deferred *OpenDeferredError
+	if errors.Is(err, ErrOpenPaused) || (errors.As(err, &deferred) && deferred.State.Phase == "paused") {
 		return o.finish("paused", err)
 	}
 	return o.finish("failed", err)

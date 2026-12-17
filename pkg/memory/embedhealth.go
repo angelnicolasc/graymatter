@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/angelnicolasc/graymatter/pkg/embedding"
 	bolt "go.etcd.io/bbolt"
 )
 
@@ -21,21 +22,28 @@ import (
 const (
 	metaKeyVectorDegraded     = "vector_degraded"
 	metaKeyVectorDegradedLast = "vector_degraded_last"
+	metaKeyKeywordWrites      = "keyword_writes"
 	maxDegradedErrBytes       = 256
 )
 
 // EmbeddingHealth reports the store's observed embedding state.
 type EmbeddingHealth struct {
-	// EmbedDims is the dimension declared by the first provider that opened
-	// this store for writing (recorded eagerly at Open). 0 means every open
-	// so far used a provider without declared dimensions — keyword-only.
-	// Declared intent, not proof of indexing: use CountEmbeddings for what
-	// actually landed.
+	ProviderFamily  string `json:"provider_family,omitempty"`
+	FamilyOrigin    string `json:"family_origin,omitempty"`
+	GuardState      string `json:"guard_state,omitempty"`
+	RegisteredModel string `json:"registered_model,omitempty"`
+	ActiveModel     string `json:"active_model,omitempty"`
+	// EmbedDims is the provider's declared startup dimension. Actual
+	// response lengths are reported separately for each namespace.
 	EmbedDims int `json:"embed_dims"`
 	// DegradedFacts counts lifetime writes where the embedder returned an
 	// error. Keyword providers that return (nil, nil) do not count: that is
 	// supported configuration, not failure.
 	DegradedFacts int `json:"degraded_facts"`
+	// KeywordWrites counts content facts committed while automatic provider
+	// selection temporarily used keyword search. A deliberate keyword choice
+	// and a failed embedding request do not increment this lifetime count.
+	KeywordWrites int `json:"keyword_writes,omitempty"`
 	// LastDegradError is the most recent embedder error, truncated. Empty
 	// when nothing has degraded.
 	LastDegradError string `json:"last_degrade_error,omitempty"`
@@ -74,6 +82,8 @@ type VectorNamespaceHealth struct {
 	// Incomplete is set when the namespace holds vectors of more than one
 	// length: a query cannot compare the facts outside its own group.
 	Incomplete bool `json:"incomplete,omitempty"`
+	// Unembedded counts live, nonblank content facts without an embedding.
+	Unembedded int `json:"unembedded,omitempty"`
 	// The counts below come from the build at open. Facts is every row
 	// read; JSONFallbacks were read from their JSON because their binary
 	// vector was missing or stale; Undecodable and IdentityMismatch rows were
@@ -96,6 +106,24 @@ type VectorMigrationHealth struct {
 	NeedBytes uint64 `json:"need_bytes,omitempty"`
 	FreeBytes uint64 `json:"free_bytes,omitempty"`
 	Error     string `json:"error,omitempty"`
+}
+
+// writeNewFactTx counts an automatic keyword write in the same transaction
+// as the new fact. Metadata changes and vector repairs never enter this path.
+func (s *Store) writeNewFactTx(tx *bolt.Tx, rows *bolt.Bucket, namespace string, f Fact, keyword bool) error {
+	if err := s.writeFactRowTx(tx, rows, namespace, f); err != nil {
+		return err
+	}
+	if err := s.recordVectorTx(tx, namespace, f); err != nil {
+		return err
+	}
+	if !keyword || !needsEmbedding(f) {
+		return nil
+	}
+	meta := tx.Bucket(bucketMeta)
+	key := []byte(metaKeyKeywordWrites)
+	n, _ := strconv.Atoi(string(meta.Get(key)))
+	return meta.Put(key, []byte(strconv.Itoa(n+1)))
 }
 
 // recordEmbedDegraded bumps the degradation counter and stores the last
@@ -135,8 +163,13 @@ func recordEmbedDegraded(db *bolt.DB, embedErr error) {
 // surface that displays it reads the same numbers without owning the write
 // logic.
 func ReadEmbeddingHealth(db *bolt.DB) (EmbeddingHealth, error) {
-	h := EmbeddingHealth{}
+	h := EmbeddingHealth{GuardState: "offline"}
 	err := db.View(func(tx *bolt.Tx) error {
+		r := readProviderRecord(tx)
+		h.ProviderFamily, h.FamilyOrigin, h.RegisteredModel = r.family, r.origin, r.model
+		if r.family == "" && r.route() != "" {
+			h.ProviderFamily, h.FamilyOrigin = r.route(), "historical"
+		}
 		h.PendingVectors = pendingVectorCountTx(tx)
 		h.VectorSearchDegraded = h.PendingVectors != 0
 		b := tx.Bucket(bucketMeta)
@@ -154,6 +187,9 @@ func ReadEmbeddingHealth(db *bolt.DB) (EmbeddingHealth, error) {
 		}
 		if v := b.Get([]byte(metaKeyVectorDegradedLast)); v != nil {
 			h.LastDegradError = lastDegradedMessage(v)
+		}
+		if v := b.Get([]byte(metaKeyKeywordWrites)); v != nil {
+			h.KeywordWrites, _ = strconv.Atoi(string(v))
 		}
 		return nil
 	})
@@ -174,12 +210,52 @@ func lastDegradedMessage(raw []byte) string {
 	return string(raw)
 }
 
+func (s *Store) describeProvider(h *EmbeddingHealth) {
+	if s.embedder == nil {
+		return
+	}
+	if s.unboundReadOnly {
+		h.ProviderFamily, h.FamilyOrigin, h.RegisteredModel = "", "", ""
+	}
+	if h.FamilyOrigin == "historical" && s.inventory != nil && !s.hasLiveVectors() {
+		h.ProviderFamily, h.FamilyOrigin = "", ""
+	}
+	switch p := s.embedder.(type) {
+	case *embedding.KeywordProvider:
+		h.GuardState = "keyword"
+		return
+	case *embedding.Automatic:
+		reason, family := p.Reason(), p.Family()
+		if family == "" {
+			h.GuardState = reason
+			if h.GuardState == "" {
+				h.GuardState = "keyword"
+			} else {
+				h.VectorSearchDegraded = true
+			}
+			return
+		}
+		if h.ProviderFamily == "" {
+			h.ProviderFamily, h.FamilyOrigin = family, p.Origin()
+		}
+	default:
+		if family := embedding.Family(p); family == "" {
+			h.ProviderFamily, h.FamilyOrigin = "", ""
+		} else if h.ProviderFamily == "" {
+			h.ProviderFamily, h.FamilyOrigin = family, "explicit"
+		}
+	}
+	h.GuardState = "adopted"
+	h.ActiveModel = s.activeModel()
+}
+
 // EmbeddingHealth reads this store's observed embedding state.
 func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	health, err := ReadEmbeddingHealth(s.db)
 	if err != nil {
 		return health, err
 	}
+	s.describeProvider(&health)
 	if unavailable, ok := s.vectors.(unavailableVectorStore); ok {
 		health.VectorSearchDegraded = true
 		if s.nativeVectors {
@@ -204,13 +280,25 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 	}
 	for ns := range s.nativeBuild {
 		if !seen[ns] {
+			seen[ns] = true
 			names = append(names, ns)
 		}
+	}
+	if v := s.inventory; v != nil {
+		v.mu.RLock()
+		for ns := range v.unembedded {
+			if !seen[ns] {
+				names = append(names, ns)
+			}
+		}
+		v.mu.RUnlock()
 	}
 	sort.Strings(names)
 	stored := health.EmbedDims
 	declared := 0
-	if s.embedder != nil {
+	if s.route.dims > 0 && s.builtInProvider() {
+		declared = s.route.dims
+	} else if s.embedder != nil {
 		declared = s.embedder.Dimensions()
 	}
 	for _, ns := range names {
@@ -220,8 +308,9 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 		}
 		groups := index.groupSizes(ns)
 		nh := VectorNamespaceHealth{
-			Namespace: ns, Groups: groups, Incomplete: len(groups) > 1,
-			Facts: st.Facts, JSONFallbacks: st.Fallbacks, Undecodable: st.Undecodable, IdentityMismatch: st.IdentityMismatch,
+			Namespace: ns, Groups: groups, Incomplete: len(groups) > 1 || index.excluded.any(ns),
+			Unembedded: s.unembeddedCount(ns),
+			Facts:      st.Facts, JSONFallbacks: st.Fallbacks, Undecodable: st.Undecodable, IdentityMismatch: st.IdentityMismatch,
 		}
 		// A provider whose declared dimension differs from the one recorded
 		// has not re-embedded this store yet (a read-only open after a
@@ -229,7 +318,8 @@ func (s *Store) EmbeddingHealth() (EmbeddingHealth, error) {
 		if len(groups) > 0 && declared > 0 && stored > 0 && declared != stored {
 			nh.Incomplete = true
 		}
-		health.VectorSearchDegraded = health.VectorSearchDegraded || nh.Incomplete
+		health.VectorSearchDegraded = health.VectorSearchDegraded || nh.Incomplete ||
+			nh.Unembedded > 0 && s.hasEmbeddingProvider()
 		vi.Namespaces = append(vi.Namespaces, nh)
 	}
 	if m := s.nativeMigration; m.Missing > 0 {

@@ -36,15 +36,24 @@ type embeddingsFinding struct {
 type embeddingsReport struct {
 	// Source is "daemon" when a running daemon answered, "store" when
 	// doctor read gray.db itself.
-	Source               string                    `json:"source"`
-	EmbedDims            int                       `json:"embed_dims"`
-	LiveFacts            int                       `json:"live_facts"` // live, non-blank content facts
-	FactsWithVec         int                       `json:"facts_with_vector"`
-	DegradedFacts        int                       `json:"degraded_facts"`
-	LastDegradErr        string                    `json:"last_degrade_error,omitempty"`
-	PendingVectors       int                       `json:"pending_vectors"`
-	VectorSearchDegraded bool                      `json:"vector_search_degraded,omitempty"`
-	VectorIndex          *memory.VectorIndexHealth `json:"vector_index,omitempty"`
+	Source                string                    `json:"source"`
+	Provider              string                    `json:"provider,omitempty"`
+	ProviderFamily        string                    `json:"provider_family,omitempty"`
+	FamilyOrigin          string                    `json:"family_origin,omitempty"`
+	GuardState            string                    `json:"guard_state,omitempty"`
+	RegisteredModel       string                    `json:"registered_model,omitempty"`
+	ActiveModel           string                    `json:"active_model,omitempty"`
+	EmbedDims             int                       `json:"embed_dims"`
+	LiveFacts             int                       `json:"live_facts"` // live, non-blank content facts
+	FactsWithVec          int                       `json:"facts_with_vector"`
+	UnembeddedFacts       int                       `json:"unembedded_facts,omitempty"`
+	UnembeddedByNamespace map[string]int            `json:"unembedded_by_namespace,omitempty"`
+	KeywordWrites         int                       `json:"keyword_writes,omitempty"`
+	DegradedFacts         int                       `json:"degraded_facts"`
+	LastDegradErr         string                    `json:"last_degrade_error,omitempty"`
+	PendingVectors        int                       `json:"pending_vectors"`
+	VectorSearchDegraded  bool                      `json:"vector_search_degraded,omitempty"`
+	VectorIndex           *memory.VectorIndexHealth `json:"vector_index,omitempty"`
 	// LegacyEntries names the vectors, vectors.quarantine-* and
 	// vectors.trash-* entries left in the data directory. Their content is
 	// not read.
@@ -164,6 +173,13 @@ func buildEmbeddingsReport(store *memory.Store) embeddingsReport {
 func embeddingsReportFromHealth(h memory.InspectionHealth, source string, legacy []string) embeddingsReport {
 	rep := embeddingsReport{Source: source, Verdict: "ok", LegacyEntries: legacy}
 	e := h.Embedding
+	rep.Provider = h.Provider
+	rep.ProviderFamily = e.ProviderFamily
+	rep.FamilyOrigin = e.FamilyOrigin
+	rep.GuardState = e.GuardState
+	rep.RegisteredModel = e.RegisteredModel
+	rep.ActiveModel = e.ActiveModel
+	rep.KeywordWrites = e.KeywordWrites
 	rep.EmbedDims = e.EmbedDims
 	rep.DegradedFacts = e.DegradedFacts
 	rep.LastDegradErr = e.LastDegradError
@@ -174,6 +190,13 @@ func embeddingsReportFromHealth(h memory.InspectionHealth, source string, legacy
 		rep.coverageKnown = true
 		rep.FactsWithVec = h.Coverage.FactsWithVector
 		rep.LiveFacts = h.Coverage.EligibleFacts
+		rep.UnembeddedFacts = rep.LiveFacts - rep.FactsWithVec
+		rep.UnembeddedByNamespace = h.Coverage.UnembeddedByNamespace
+		if rep.FamilyOrigin == "historical" && rep.FactsWithVec == 0 && rep.GuardState != "adopted" {
+			// A stale declared dimension cannot identify a provider for an
+			// empty store, even when the dimension is familiar.
+			rep.ProviderFamily, rep.FamilyOrigin = "", ""
+		}
 	}
 
 	cover := ruleVectorCoverage(rep)
@@ -182,6 +205,7 @@ func embeddingsReportFromHealth(h memory.InspectionHealth, source string, legacy
 	index := ruleVectorIndexCoverage(rep)
 	legacyFinding := ruleLegacyVectorEntries(rep)
 	rep.addFindings(cover, degr, pend, index, legacyFinding)
+	rep.addProviderFindings()
 	return rep
 }
 
@@ -206,7 +230,7 @@ func ruleVectorIndexCoverage(rep embeddingsReport) embeddingsFinding {
 			f.Hint = "an older daemon is running: run `graymatter daemon stop`; the next command starts this version"
 			return f
 		}
-		f.Detail = fmt.Sprintf("no daemon is running, so no index is built; the next open builds it in memory from the %d fact(s) with a vector", rep.FactsWithVec)
+		f.Detail = fmt.Sprintf("no daemon is running. This read-only check found %d fact(s) with a vector without building an index", rep.FactsWithVec)
 		return f
 	}
 	if vi.State == "disabled" {
@@ -240,7 +264,7 @@ func ruleVectorIndexCoverage(rep embeddingsReport) embeddingsFinding {
 	if len(incomplete) > 0 {
 		f.Status = "warn"
 		details = append(details, fmt.Sprintf("%d namespace(s) hold vectors a query cannot all compare (%s)", len(incomplete), strings.Join(incomplete, ", ")))
-		hints = append(hints, "vectors of another length come from an earlier provider; a writable open with the current provider re-embeds them")
+		hints = append(hints, "check the provider family and vector dimensions before selecting a provider with GRAYMATTER_EMBEDDING")
 	}
 	if unreadable > 0 {
 		f.Status = "warn"
@@ -324,12 +348,12 @@ func ruleVectorCoverage(rep embeddingsReport) embeddingsFinding {
 	case rep.FactsWithVec > 0:
 		f.Status = "info"
 		f.Detail = fmt.Sprintf("mixed store: %d of %d eligible live facts carry a vector", rep.FactsWithVec, rep.LiveFacts)
-		f.Hint = "facts written while no provider was configured stay keyword-only; new writes pick up the current provider automatically"
+		f.Hint = "facts without an embedding remain available to keyword search"
 	default:
 		f.Status = "info"
 		if rep.DegradedFacts == 0 {
 			f.Detail = fmt.Sprintf("keyword-only memory: %d eligible live facts, none indexed, no recorded failures", rep.LiveFacts)
-			f.Hint = "keyword-only is a supported configuration (ADR-005); for vectors, make Ollama reachable or set OPENAI_API_KEY / VOYAGE_API_KEY"
+			f.Hint = "keyword search is supported. To use vectors, select a provider with GRAYMATTER_EMBEDDING"
 		} else {
 			f.Status = "warn"
 			f.Detail = fmt.Sprintf("%d eligible live facts, none indexed, %d write(s) degraded", rep.LiveFacts, rep.DegradedFacts)
@@ -350,7 +374,7 @@ func ruleEmbedDegradation(rep embeddingsReport) embeddingsFinding {
 	if rep.LastDegradErr != "" {
 		f.Detail += "; last error: " + rep.LastDegradErr
 	}
-	f.Hint = "check your embedding configuration: Ollama reachable (GRAYMATTER_OLLAMA_URL), or OPENAI_API_KEY, or VOYAGE_API_KEY"
+	f.Hint = "check the provider selected by GRAYMATTER_EMBEDDING and verify that the embedding model is available"
 	return f
 }
 
@@ -359,8 +383,8 @@ func rulePendingVectors(rep embeddingsReport) embeddingsFinding {
 	if rep.PendingVectors == 0 {
 		if rep.VectorSearchDegraded {
 			f.Status = "warn"
-			f.Detail = "vector search is degraded with an empty retry queue: part or all of the index cannot answer"
-			f.Hint = "vector-index-coverage says which namespaces and why"
+			f.Detail = "vector search is degraded with an empty retry queue"
+			f.Hint = "check the provider, coverage, and vector index findings"
 			return f
 		}
 		f.Status = "ok"

@@ -60,6 +60,7 @@ func TestOpeningDiagnosticsAndResume(t *testing.T) {
 	oldDir, oldJSON, oldDirect := dataDir, jsonOut, noDaemon
 	defer func() { dataDir, jsonOut, noDaemon = oldDir, oldJSON, oldDirect }()
 	dataDir, jsonOut, noDaemon = t.TempDir(), true, true
+	t.Setenv("GRAYMATTER_EMBEDDING", "auto")
 	t.Setenv("GRAYMATTER_OLLAMA_URL", "http://127.0.0.1:1")
 	for _, key := range []string{"VOYAGE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GRAYMATTER_HOOK_CHILD"} {
 		t.Setenv(key, "")
@@ -144,6 +145,7 @@ func TestOpeningDiagnosticsAndResume(t *testing.T) {
 }
 
 func TestExplicitOpeningFamily(t *testing.T) {
+	t.Setenv("GRAYMATTER_EMBEDDING", "auto")
 	cfg := graymatter.DefaultConfig()
 	cfg.OpenAIAPIKey = "test"
 	if got := explicitEmbeddingFamily(cfg); got != "" {
@@ -220,8 +222,12 @@ func TestOpenStopBetweenFacts(t *testing.T) {
 		}
 		return nil
 	}}
-	open := func() (*memory.Store, error) {
-		op := newDirectOpening(t.Context(), dir, daemon.OpenIntent{Quiet: true}, false)
+	open := func(resume bool) (*memory.Store, error) {
+		intent := daemon.OpenIntent{Quiet: true, ResumePaused: resume}
+		op := newDirectOpening(t.Context(), dir, intent, false)
+		if err := op.owner.WaitForOpen(t.Context(), intent); err != nil {
+			return nil, err
+		}
 		cfg.OnOpenProgress = op.progress
 		store, err := memory.Open(cfg)
 		if err == nil {
@@ -232,7 +238,7 @@ func TestOpenStopBetweenFacts(t *testing.T) {
 		}
 		return store, err
 	}
-	s, err = open()
+	s, err = open(false)
 	if s != nil {
 		_ = s.Close()
 	}
@@ -243,10 +249,7 @@ func TestOpenStopBetweenFacts(t *testing.T) {
 	if err != nil || st.Phase != "paused" || st.Done != 1 || st.Total != 3 || !strings.Contains(st.Description(), "2 facts left") {
 		t.Fatalf("pause: %+v, %v", st, err)
 	}
-	if err := daemon.WaitForOpen(t.Context(), dir, daemon.OpenIntent{ResumePaused: true}); err != nil {
-		t.Fatal(err)
-	}
-	s, err = open()
+	s, err = open(true)
 	if err != nil {
 		t.Fatal(err)
 	}

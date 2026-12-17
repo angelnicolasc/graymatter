@@ -49,6 +49,13 @@ type OpenProgress struct {
 	Resumed bool
 	// Provider names the embedding provider during re-embedding.
 	Provider string
+	// Previous is the last recorded family before a provider switch.
+	Previous string
+	// Unavailable means a durable conversion cannot currently resume.
+	Unavailable bool
+	// Blocked indicates that local work remains after a conversion pass
+	// that committed no vectors. The provider itself may be healthy.
+	Blocked bool
 	// Deadline bounds the current provider call. Zero means no call is active.
 	Deadline time.Time
 	// Scanning distinguishes preliminary work from a fixed conversion total.
@@ -100,6 +107,7 @@ type nativeBuildStats struct {
 	Undecodable      int
 	IdentityMismatch int
 	Ineligible       int
+	Unembedded       int
 }
 
 type openProgressFunc func(OpenProgress) error
@@ -114,6 +122,13 @@ func (f openProgressFunc) report(p OpenProgress) error {
 	return nil
 }
 
+type migrationPlan struct {
+	report       nativeMigrationReport
+	missing      map[string]int
+	marked, dims int
+	live         bool
+}
+
 // migrateNativeVectors gives every fact row a current mark, and every
 // eligible fact its binary vector, in batches of up to nativeMigrationBatch
 // facts of one namespace per transaction. Committed batches stay; the next
@@ -121,16 +136,24 @@ func (f openProgressFunc) report(p OpenProgress) error {
 // build falls back to the JSON of unmarked rows. Only an abort from the
 // progress callback is returned as an error.
 func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc) (nativeMigrationReport, error) {
-	var rep nativeMigrationReport
-	missing := map[string]int{}
-	marked := 0
-	dims := 0
+	plan, err := scanMigration(db, progress, false)
+	if err != nil {
+		return plan.report, err
+	}
+	return plan.apply(dataDir, db, progress)
+}
+
+// A writable automatic open needs the store identity before the first
+// update. Reuse the migration scan, stopping the extra classification as
+// soon as a vector or an ambiguous row rules out an unbound selection.
+func scanMigration(db *bolt.DB, progress openProgressFunc, checkHistory bool) (migrationPlan, error) {
+	plan := migrationPlan{missing: make(map[string]int)}
 	scanned := 0
 	if err := db.View(func(tx *bolt.Tx) error {
 		if meta := tx.Bucket(bucketMeta); meta != nil {
-			dims = parseStoredDims(meta.Get([]byte("embed_dims")))
+			plan.dims = parseStoredDims(meta.Get([]byte("embed_dims")))
 		}
-		return forEachFactRow(tx, func(ns, id, raw []byte, _, mark *bolt.Bucket) error {
+		return forEachFactRow(tx, func(ns, id, raw []byte, vec, mark *bolt.Bucket) error {
 			scanned++
 			if scanned%1000 == 0 {
 				if err := progress.report(OpenProgress{Phase: "building", Scanning: true, Done: scanned}); err != nil {
@@ -141,22 +164,34 @@ func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc
 			if mark != nil {
 				m = mark.Get(id)
 			}
-			if factRowMarkMatches(m, raw) {
-				marked++
+			current := factRowMarkMatches(m, raw)
+			if checkHistory && !plan.live {
+				switch storedVectorStatus(current, m, vec, raw, string(ns), id) {
+				case 0, markUndecodable, markIdentityMismatch:
+					plan.live = true
+				}
+			}
+			if current {
+				plan.marked++
 				return nil
 			}
-			missing[string(ns)]++
-			rep.Missing++
+			plan.missing[string(ns)]++
+			plan.report.Missing++
 			return nil
 		})
 	}); err != nil {
-		if errors.Is(err, ErrOpenAborted) {
-			return rep, err
+		if checkHistory || errors.Is(err, ErrOpenAborted) {
+			return plan, err
 		}
-		rep.Skipped, rep.Err = "error", err
-		return rep, nil
+		plan.report.Skipped, plan.report.Err = "error", err
 	}
-	if rep.Missing == 0 {
+	return plan, nil
+}
+
+func (plan migrationPlan) apply(dataDir string, db *bolt.DB, progress openProgressFunc) (nativeMigrationReport, error) {
+	rep := plan.report
+	dims := plan.dims
+	if rep.Skipped != "" || rep.Missing == 0 {
 		return rep, nil
 	}
 	if dims <= 0 {
@@ -165,11 +200,11 @@ func migrateNativeVectors(dataDir string, db *bolt.DB, progress openProgressFunc
 	if !rep.checkSpace(dataDir, uint64(rep.Missing)*uint64(dims)) {
 		return rep, nil
 	}
-	resumed := marked > 0
+	resumed := plan.marked > 0
 	if err := progress.report(OpenProgress{Phase: "migrating", Total: rep.Missing, Resumed: resumed}); err != nil {
 		return rep, err
 	}
-	for ns := range missing {
+	for ns := range plan.missing {
 		var after []byte
 		for {
 			done := false
@@ -422,21 +457,34 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 				m = mark.Get(id)
 			}
 			if factRowMarkMatches(m, raw) {
-				switch factRowMarkStatus(m) {
+				var enc []byte
+				if vecBucket != nil {
+					enc = vecBucket.Get(id)
+				}
+				switch markedVectorStatus(factRowMarkStatus(m), enc, raw, ns, id) {
 				case markUndecodable:
 					st.Undecodable++
 					return nil
 				case markIdentityMismatch:
 					st.IdentityMismatch++
 					return nil
-				}
-				var enc []byte
-				if vecBucket != nil {
-					enc = vecBucket.Get(id)
-				}
-				if enc == nil {
+				case markUnembedded:
+					st.Unembedded++
+					fallthrough
+				case markExcluded:
 					st.Ineligible++
 					return nil
+				}
+				if enc == nil {
+					// A legacy mark can outlive its binary copy. The canonical
+					// row still establishes whether the store has live vectors.
+					f, err := unmarshalFact(raw)
+					if err != nil || !indexEligible(f, ns, id) {
+						st.Undecodable++
+						return nil
+					}
+					st.Fallbacks++
+					enc = encodeVector(f.Embedding)
 				}
 				vector, ok := decodeVector(enc)
 				if !ok {
@@ -444,6 +492,10 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 					return nil
 				}
 				st.Added++
+				if !idx.route.accepts(tx, nsb, id, enc) {
+					idx.excluded.add(ns, string(id))
+					return nil
+				}
 				return idx.AddDocument(ctx, ns, string(id), "", vector, nil)
 			}
 			st.Fallbacks++
@@ -457,10 +509,17 @@ func buildNativeIndex(db *bolt.DB, idx *chromemVectorStore, progress openProgres
 				return nil
 			}
 			if f.IsSuperseded() || f.IsAlias() || len(f.Embedding) == 0 {
+				if needsEmbedding(f) {
+					st.Unembedded++
+				}
 				st.Ineligible++
 				return nil
 			}
 			st.Added++
+			if !idx.route.accepts(tx, nsb, id, encodeVector(f.Embedding)) {
+				idx.excluded.add(ns, f.ID)
+				return nil
+			}
 			return idx.AddDocument(ctx, ns, f.ID, "", f.Embedding, nil)
 		})
 	})

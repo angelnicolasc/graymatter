@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	graymatter "github.com/angelnicolasc/graymatter"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/configwarnings"
 	"github.com/angelnicolasc/graymatter/cmd/graymatter/internal/daemon"
 	"github.com/angelnicolasc/graymatter/pkg/memory"
@@ -168,6 +169,9 @@ func checkDiagnosticConfig(ctx context.Context, client *daemon.Client) error {
 
 // Keep the existing report layout for older daemons and offline stores.
 func checkDaemonConfig(dir string) *checkResult {
+	if err := daemon.ValidateEmbedding(graymatter.DefaultConfig()); err != nil {
+		return &checkResult{Name: "daemon-config", Status: "fail", Detail: err.Error()}
+	}
 	if doctorDBLeaf(dir) != nil {
 		return nil
 	}

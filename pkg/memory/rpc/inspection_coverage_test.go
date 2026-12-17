@@ -7,12 +7,20 @@ import (
 
 func TestInspectKeywordIndexThroughDaemon(t *testing.T) {
 	dir, _ := startServer(t, "")
-	covered, err := dialT(t, dir).InspectHealthCoverage(context.Background())
+	ctx := context.Background()
+	c := dialT(t, dir)
+	if err := c.Put(ctx, "one", "A shipping route."); err != nil {
+		t.Fatal(err)
+	}
+	covered, err := c.InspectHealthCoverage(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if index := covered.Embedding.VectorIndex; index == nil || index.State != "disabled" {
 		t.Fatalf("keyword index = %+v", index)
+	}
+	if covered.Coverage == nil || covered.Coverage.UnembeddedByNamespace["one"] != 1 || covered.Embedding.KeywordWrites != 0 {
+		t.Fatalf("coverage without an automatic provider = %+v", covered)
 	}
 }
 
@@ -27,6 +35,9 @@ func TestInspectHealthCoverageThroughDaemon(t *testing.T) {
 	plain, err := c.InspectHealth(ctx)
 	if err != nil || plain.Coverage != nil {
 		t.Fatalf("plain health carried coverage: %+v %v", plain.Coverage, err)
+	}
+	if plain.Embedding.GuardState != "adopted" || plain.Embedding.ProviderFamily != "" || !plain.ProviderConfigured {
+		t.Fatalf("external provider = %+v", plain)
 	}
 	covered, err := c.InspectHealthCoverage(ctx)
 	if err != nil || covered.Coverage == nil || covered.Coverage.EligibleFacts != 2 {

@@ -2,9 +2,27 @@ package daemon
 
 import (
 	"context"
+	"os"
 
+	graymatter "github.com/angelnicolasc/graymatter"
 	"github.com/angelnicolasc/graymatter/pkg/memory"
 )
+
+// SearchScoped can be the first operation after automatic selection
+// recovers. Only Ollama can become active on an existing connection.
+func (c *Client) SearchScoped(ctx context.Context, agentID string, queries []string, topK int, all bool, opts memory.RecallOptions) (memory.ScopedSearchResult, error) {
+	if err := ctx.Err(); err != nil {
+		return memory.ScopedSearchResult{}, err
+	}
+	if os.Getenv("GRAYMATTER_OLLAMA_MODEL") == "" && os.Getenv("GRAYMATTER_OLLAMA_URL") == "" {
+		return c.Client.SearchScoped(ctx, agentID, queries, topK, all, opts)
+	}
+	cfg := graymatter.DefaultConfig()
+	if err := ValidateEmbedding(cfg); err != nil {
+		return memory.ScopedSearchResult{}, err
+	}
+	return c.Client.SearchScopedChecked(ctx, agentID, queries, topK, all, opts, scopedIdentity(cfg, c.dataDir))
+}
 
 func (b rememberBackend) UtilitySupported() bool {
 	_, ok := b.AdvancedStore.(memory.UtilityStore)

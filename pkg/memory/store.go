@@ -114,6 +114,12 @@ type StoreConfig struct {
 	// and reports any failure to start that read transaction.
 	DeferSubjectViews bool
 
+	// Overrides used to drive retries and cancellation at transaction boundaries.
+	providerTicks          func(context.Context, time.Duration) <-chan time.Time
+	beforeProviderCommit   func()
+	beforeConversionCommit func(ns, id string) error
+	afterConversionCommit  func(ns, id string) error
+
 	// SignalWeights sets how much each retrieval signal contributes to the
 	// fused ranking. nil — the zero value, and what every caller before
 	// v0.10.0 passes — means DefaultSignalWeights(), which is bit-for-bit the
@@ -304,6 +310,10 @@ type Store struct {
 	nativeVectors   bool
 	nativeBuild     map[string]*nativeBuildStats
 	nativeMigration nativeMigrationReport
+	inventory       *vectorInventory
+	route           vectorRoute
+	model           modelRecord
+	unboundReadOnly bool
 
 	mu sync.RWMutex
 
@@ -367,9 +377,31 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 	}
 
 	dbPath := filepath.Join(cfg.DataDir, "gray.db")
-	db, readOnly, err := openBoltDB(dbPath, cfg.ReadOnly, cfg.StrictWrite)
+	auto, automatic := cfg.Embedder.(*embedding.Automatic)
+	var prepared *embedding.PreparedSelection
+	var beforeCreate func() error
+	if automatic {
+		beforeCreate = func() error {
+			choice, err := auto.Prepare(context.Background(), embedding.StoreIdentity{})
+			if err != nil {
+				return err
+			}
+			prepared = choice
+			return nil
+		}
+	}
+	db, readOnly, err := openBoltDB(dbPath, cfg.ReadOnly, cfg.StrictWrite, beforeCreate)
 	if err != nil {
 		return nil, err
+	}
+
+	if prepared != nil {
+		// Exclusive creation protects the probe-to-create interval. A
+		// different opener can still win the file lock after creation.
+		if err := verifyNewStore(db); err != nil {
+			_ = db.Close()
+			return nil, err
+		}
 	}
 
 	progress := openProgressFunc(cfg.OnOpenProgress)
@@ -395,6 +427,43 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		if err := progress.report(OpenProgress{Phase: "opening", Scanning: true}); err != nil {
 			return nil, err
 		}
+	}
+
+	// Use the caller-supplied vector backend, or build the native index in
+	// memory from gray.db. A writable open first migrates whatever lacks a
+	// current binary vector mark.
+	record, route, err := routeAtOpen(db, cfg.Embedder)
+	if err != nil {
+		return nil, fmt.Errorf("read embedding provider: %w", err)
+	}
+	vectors := cfg.VectorBackend
+	native := vectors == nil
+	var nativeBuild map[string]*nativeBuildStats
+	var nativeMigration nativeMigrationReport
+	// A provider can learn its dimensions on the first request. Only the
+	// built-in keyword provider and a missing provider rule out vectors.
+	_, keywordOnly := cfg.Embedder.(*embedding.KeywordProvider)
+	skipIndex := native && (cfg.Embedder == nil || keywordOnly)
+	var live bool
+	var migration migrationPlan
+	if !readOnly {
+		if automatic && prepared == nil {
+			// The lock now protects the actual contents. Finish the read
+			// transaction before probing, and validate before any update.
+			if native {
+				migration, err = scanMigration(db, progress, true)
+				live = migration.live
+			} else {
+				live, err = storedProviderHistory(db)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("read vector history: %w", err)
+			}
+			prepared, err = auto.Prepare(context.Background(), record.identity(live))
+			if err != nil {
+				return nil, err
+			}
+		}
 		// Ensure top-level buckets exist.
 		if err := db.Update(func(tx *bolt.Tx) error {
 			for _, name := range [][]byte{bucketFacts, bucketSessions, bucketMeta, bucketAgents, bucketPendingVector, bucketKGExtracted} {
@@ -414,28 +483,22 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		}
 	}
 
-	// Use the caller-supplied vector backend, or build the native index in
-	// memory from gray.db. A writable open first migrates whatever lacks a
-	// current binary vector mark.
-	vectors := cfg.VectorBackend
-	native := vectors == nil
-	var nativeBuild map[string]*nativeBuildStats
-	var nativeMigration nativeMigrationReport
-	// A provider can learn its dimensions on the first request. Only the
-	// built-in keyword provider and a missing provider rule out vectors.
-	_, keywordOnly := cfg.Embedder.(*embedding.KeywordProvider)
-	skipIndex := native && (cfg.Embedder == nil || keywordOnly)
 	if skipIndex {
 		// Keep an empty backend for the store's normal write and close paths.
 		vectors = newMemoryVectorStore()
 	} else if native {
 		if !readOnly {
-			nativeMigration, err = migrateNativeVectors(cfg.DataDir, db, progress)
+			if automatic {
+				nativeMigration, err = migration.apply(cfg.DataDir, db, progress)
+			} else {
+				nativeMigration, err = migrateNativeVectors(cfg.DataDir, db, progress)
+			}
 			if err != nil {
 				return nil, err
 			}
 		}
 		index := newMemoryVectorStore()
+		index.route = route
 		buildProgress := progress
 		if nativeMigration.Skipped != "" && progress != nil {
 			buildProgress = func(p OpenProgress) error {
@@ -448,6 +511,8 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		case errors.Is(err, ErrOpenAborted):
 			return nil, err
 		case err != nil:
+			// A partial build cannot establish that the store is empty.
+			nativeBuild = nil
 			vectors = unavailableVectorStore{cause: fmt.Errorf("native vector index unavailable: %w", err)}
 		default:
 			vectors = index
@@ -475,11 +540,14 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		sema:           make(chan struct{}, cfg.MaxAsyncConsolidations),
 
 		nativeVectors:   native,
+		route:           route,
 		nativeBuild:     nativeBuild,
 		nativeMigration: nativeMigration,
+		inventory:       newVectorInventory(nativeBuild),
 	}
 
 	opened = s
+	s.model.current.Store(&record.model)
 	_, vectorsUnavailable := vectors.(unavailableVectorStore)
 
 	// The native index no longer reads vectors/. Retire it, and any
@@ -493,19 +561,37 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		_ = s.loadAgents()
 	}
 
-	if !readOnly {
-		// Detect an embedding-provider switch and self-heal: every live fact
-		// is queued for re-indexing under the new provider before the store
-		// starts serving, and the synchronous drain below finishes the pass
-		// so no mixed-dimension window ever reaches a query.
-		var switched bool
-		if cfg.Embedder != nil {
-			switched, err = s.prepareEmbeddingProvider(cfg.Embedder, progress)
-			if err != nil {
+	var switched bool
+	if automatic || route.family != "" {
+		if !readOnly && vectorsUnavailable && record.converting {
+			// There will be no drain or reconciliation pass. Keep a prior
+			// pause in place until the index can accept confirmed vectors.
+			if err := progress.report(OpenProgress{
+				Phase: "reembedding", Provider: record.family, Previous: record.previous,
+				Adopted: true, Unavailable: true,
+			}); err != nil {
 				return nil, err
 			}
 		}
+		if prepared == nil {
+			live, err = s.liveProviderHistory()
+			if err != nil {
+				return nil, fmt.Errorf("read vector history: %w", err)
+			}
+		}
+		switched, err = s.prepareBuiltIn(record, route, live, prepared, progress)
+		if err != nil {
+			return nil, err
+		}
+	} else if !readOnly && !skipIndex && cfg.Embedder != nil {
+		// Keep the dimension-based behavior of caller-supplied providers.
+		switched, err = s.prepareEmbeddingProvider(cfg.Embedder, progress)
+		if err != nil {
+			return nil, err
+		}
+	}
 
+	if !readOnly {
 		// Drain any vector writes that did not complete on the previous run
 		// (crash between bbolt commit and vector upsert, or transient failures)
 		// - and, after a provider switch, the full re-index queued above.
@@ -544,6 +630,7 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 		}
 	}
 
+	s.startProviderRetry()
 	return s, nil
 }
 
@@ -553,24 +640,25 @@ func Open(cfg StoreConfig) (_ *Store, openErr error) {
 // unless strictWrite is set, in which case the lock timeout is surfaced
 // immediately (daemon mode must never come up degraded). If both modes fail
 // a descriptive error is returned.
-func openBoltDB(path string, forceRO, strictWrite bool) (db *bolt.DB, isReadOnly bool, err error) {
+func openBoltDB(path string, forceRO, strictWrite bool, beforeCreate func() error) (db *bolt.DB, isReadOnly bool, err error) {
+	// Read-only opens must never recreate a file that disappeared while
+	// waiting for the writer, including on the timeout fallback path.
+	readOptions := &bolt.Options{ReadOnly: true, Timeout: boltOpenTimeout,
+		OpenFile: func(name string, _ int, _ os.FileMode) (*os.File, error) { return os.Open(name) },
+	}
 	if forceRO && !strictWrite {
-		// bbolt adds O_CREATE even to its read-only open. On Windows that can
-		// reject an existing file with the read-only attribute set. Supply an
-		// existing-file opener so forced read-only callers never request create.
-		db, err = bolt.Open(path, 0o600, &bolt.Options{
-			ReadOnly: true, Timeout: boltOpenTimeout,
-			OpenFile: func(name string, _ int, _ os.FileMode) (*os.File, error) {
-				return os.Open(name)
-			},
-		})
+		db, err = bolt.Open(path, 0o600, readOptions)
 		if err != nil {
 			return nil, false, fmt.Errorf("open bbolt read-only: %w", err)
 		}
 		return db, true, nil
 	}
 
-	db, err = bolt.Open(path, 0o600, &bolt.Options{Timeout: boltOpenTimeout})
+	options := &bolt.Options{Timeout: boltOpenTimeout}
+	if beforeCreate != nil {
+		options.OpenFile = createOnlyAfterProviderSelection(beforeCreate)
+	}
+	db, err = bolt.Open(path, 0o600, options)
 	if err == nil {
 		return db, false, nil
 	}
@@ -583,7 +671,7 @@ func openBoltDB(path string, forceRO, strictWrite bool) (db *bolt.DB, isReadOnly
 	}
 
 	// Write lock held by another process; fall back to read-only.
-	db, err = bolt.Open(path, 0o600, &bolt.Options{ReadOnly: true, Timeout: boltOpenTimeout})
+	db, err = bolt.Open(path, 0o600, readOptions)
 	if err != nil {
 		return nil, false, fmt.Errorf(
 			"gray.db is locked by another process and could not be opened read-only either: %w", err)
@@ -692,6 +780,7 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 
 	var emb []float32
 	var embedErr error
+	keyword := automaticKeyword(s.embedder)
 	if (Fact{Kind: kind}).Embeddable() && s.embedder != nil {
 		emb, embedErr = s.embedder.Embed(ctx, text)
 		if embedErr != nil {
@@ -729,7 +818,7 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 		if err != nil {
 			return err
 		}
-		if err := s.writeFactRowTx(tx, b, agentID, f); err != nil {
+		if err := s.writeNewFactTx(tx, b, agentID, f, keyword && embedErr == nil); err != nil {
 			return err
 		}
 		if err := tx.Bucket(bucketAgents).Put([]byte(agentID), []byte("1")); err != nil {
@@ -771,7 +860,9 @@ func (s *Store) putReturningFactPrepared(ctx context.Context, agentID, text, kin
 	}
 
 	if hasEmbedding {
-		s.recordEmbedDimensions(len(emb))
+		if !s.builtInProvider() {
+			s.recordEmbedDimensions(len(emb))
+		}
 		if err := s.addToVector(ctx, agentID, f); err != nil {
 			if s.cfg.OnVectorIndexError != nil {
 				s.cfg.OnVectorIndexError(agentID, f.ID, err)
@@ -1375,20 +1466,33 @@ func (s *Store) reconcileVectors() {
 }
 
 func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
+	if s.providerOffline() {
+		return nil
+	}
 	scan := OpenProgress{Phase: "draining", Scanning: true}
 	if switched {
 		scan.Phase, scan.Provider, scan.Adopted = "reembedding", s.embedder.Name(), true
+		if err := s.db.View(func(tx *bolt.Tx) error {
+			scan.Previous = readProviderRecord(tx).previous
+			return nil
+		}); err != nil {
+			return err
+		}
 	}
 	pending, err := s.scanPendingVectors(progress, scan)
 	if err != nil {
 		return err
 	}
 	if len(pending) == 0 {
-		return nil
+		if switched {
+			scan.Scanning = false
+			if err := progress.report(scan); err != nil {
+				return err
+			}
+		}
+		return s.finishConversion()
 	}
-	// The active dimension decides whether a fact's stored embedding is
-	// still valid: a length mismatch means the provider switched after this
-	// vector was written, and reusing it would poison similarity search.
+	// Built-in providers use provenance. Custom providers still use length.
 	targetDims, _ := s.storedEmbedDims()
 	ctx := s.shutdownCtx
 	work := OpenProgress{Phase: "draining"}
@@ -1399,14 +1503,14 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 	// number of provider calls without retaining decoded fact bodies.
 	var calls int
 	if progress != nil && targetDims > 0 && s.embedder != nil {
-		scan.Total = work.Total
+		// The number of pending markers is not the conversion total.
 		if err := progress.report(scan); err != nil {
 			return err
 		}
 		for agent, ids := range pending {
 			for _, id := range ids {
-				f, ok := s.loadFact(agent, id)
-				if ok && !f.IsSuperseded() && f.Embeddable() && len(f.Embedding) != targetDims {
+				_, _, convert, err := s.pendingFact(agent, id, targetDims)
+				if err == nil && convert {
 					calls++
 					if scan.Phase != "reembedding" {
 						scan.Phase, scan.Provider, scan.Adopted = "reembedding", s.embedder.Name(), true
@@ -1415,8 +1519,8 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 						}
 					}
 				}
-				scan.Done++
-				if scan.Done%1000 == 0 {
+				scan.Visited++
+				if scan.Visited%1000 == 0 {
 					if err := progress.report(scan); err != nil {
 						return err
 					}
@@ -1425,11 +1529,12 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 		}
 	}
 	if calls > 0 || switched && progress != nil {
-		work = OpenProgress{Phase: "reembedding", Provider: s.embedder.Name(), Adopted: true, Total: calls}
+		work = OpenProgress{Phase: "reembedding", Provider: s.embedder.Name(), Previous: scan.Previous, Adopted: true, Total: calls}
 	}
 	if err := progress.report(work); err != nil {
 		return err
 	}
+	failed := false
 	for agentID, factIDs := range pending {
 		for _, factID := range factIDs {
 			if ctx.Err() != nil {
@@ -1446,7 +1551,13 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 			if work.Phase == "draining" {
 				work.Done++
 			}
-			f, ok := s.loadFact(agentID, factID)
+			f, ok, needsProvider, readErr := s.pendingFact(agentID, factID, targetDims)
+			if readErr != nil {
+				if s.cfg.OnVectorIndexError != nil {
+					s.cfg.OnVectorIndexError(agentID, factID, readErr)
+				}
+				continue
+			}
 			if !ok {
 				// Fact was deleted between marker write and reconcile; drop the marker.
 				s.clearPendingVector(agentID, factID)
@@ -1461,22 +1572,36 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 				s.clearPendingVector(agentID, factID)
 				continue
 			}
-			call := work.Phase == "reembedding" && len(f.Embedding) != targetDims
+			if failed && needsProvider {
+				continue
+			}
+			call := work.Phase == "reembedding" && needsProvider
+			requestCtx := ctx
 			if call {
-				work.Deadline = time.Now().Add(openProviderTimeout(s.embedder))
+				var budget time.Duration
+				requestCtx, budget = embedding.PlanCall(ctx, s.embedder)
+				work.Deadline = s.now().Add(budget)
 				if err := progress.report(work); err != nil {
 					return err
 				}
 			}
-			err := s.reindexFact(ctx, agentID, &f, targetDims)
+			confirmed, err := s.deliverPending(requestCtx, agentID, &f, needsProvider)
 			if err == nil {
-				s.clearPendingVector(agentID, factID)
-			} else if s.cfg.OnVectorIndexError != nil {
-				s.cfg.OnVectorIndexError(agentID, factID, err)
+				if !needsProvider || !s.nativeVectors || !s.builtInProvider() {
+					s.clearPendingVector(agentID, factID)
+				}
+			} else {
+				var failure *conversionFailure
+				if s.builtInProvider() && errors.As(err, &failure) {
+					failed = true
+				}
+				if s.cfg.OnVectorIndexError != nil {
+					s.cfg.OnVectorIndexError(agentID, factID, err)
+				}
 			}
 			if call {
 				work.Deadline = time.Time{}
-				if err == nil {
+				if confirmed {
 					work.Done++
 				}
 				if err := progress.report(work); err != nil {
@@ -1485,45 +1610,34 @@ func (s *Store) drainVectors(progress openProgressFunc, switched bool) error {
 			}
 		}
 	}
-	if work.Phase == "draining" {
-		return progress.report(work)
+	if switched && work.Done == 0 && progress != nil {
+		work.Unavailable = failed
+		if !failed && s.route.strict {
+			// An unreadable row can leave the call count at zero. Check
+			// durable work so a removed fact does not prolong a pause.
+			if err := s.db.View(func(tx *bolt.Tx) error {
+				work.Blocked = tx.Bucket(bucketMeta).Get(conversionKey) != nil && pendingVectorCountTx(tx) > 0
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		if work.Unavailable || work.Blocked {
+			if err := progress.report(work); err != nil {
+				return err
+			}
+		}
 	}
-	return nil
+	if work.Phase == "draining" {
+		if err := progress.report(work); err != nil {
+			return err
+		}
+	}
+	return s.finishConversion()
 }
 
 func openProviderTimeout(provider embedding.Provider) time.Duration {
-	if _, ollama := provider.(*embedding.OllamaProvider); ollama {
-		return 3*30*time.Second + 1500*time.Millisecond
-	}
-	return 30 * time.Second
-}
-
-// reindexFact lands one fact in the vector store under the active dimension.
-// When the stored embedding's length disagrees with targetDims - or is
-// absent while a provider exists - the fact is re-embedded fresh and the new
-// vector is persisted, so later retries never repeat the embedding work.
-func (s *Store) reindexFact(ctx context.Context, agentID string, f *Fact, targetDims int) error {
-	if targetDims > 0 && len(f.Embedding) != targetDims && s.embedder != nil {
-		fresh, err := s.embedder.Embed(ctx, f.Text)
-		if err != nil {
-			return fmt.Errorf("re-embed for switched provider: %w", err)
-		}
-		if len(fresh) == 0 {
-			return fmt.Errorf("re-embed returned no vector")
-		}
-		updated, err := s.patchFact(agentID, f.ID, func(current *Fact) error {
-			if current.IsSuperseded() || !current.Embeddable() || current.Text != f.Text {
-				return ErrFactChanged
-			}
-			current.Embedding = fresh
-			return nil
-		})
-		if err != nil {
-			return fmt.Errorf("persist re-embedded fact: %w", err)
-		}
-		*f = updated
-	}
-	return s.addToVector(ctx, agentID, *f)
+	return embedding.CallTimeout(provider)
 }
 
 // storedEmbedDims returns the dimension recorded for this store and whether
@@ -1623,8 +1737,8 @@ func (s *Store) scanPendingVectors(progress openProgressFunc, scan OpenProgress)
 			agentID := string(k)
 			return sub.ForEach(func(fk, _ []byte) error {
 				out[agentID] = append(out[agentID], string(fk))
-				scan.Done++
-				if scan.Done%1000 == 0 {
+				scan.Visited++
+				if scan.Visited%1000 == 0 {
 					return progress.report(scan)
 				}
 				return nil

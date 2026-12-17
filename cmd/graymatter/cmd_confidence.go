@@ -130,8 +130,25 @@ func retrievalVectorFallback(m *memory.RetrievalMetadata) string {
 // degraded; %s is the vector_fallback token.
 const recallVectorWarning = "graymatter: semantic search was degraded (%s), so these results may be incomplete. Run `graymatter doctor --embeddings` for the cause."
 
+// Missing embeddings are visible in structured retrieval metadata and
+// diagnostics. They do not require a warning on every interactive recall.
+func warnAboutVectorFallback(fallback string) bool {
+	return fallback != "" && fallback != "vector_index_unembedded"
+}
+
 func warnRecallVectorFallback(w io.Writer, fallback string) {
-	if fallback != "" {
+	if warnAboutVectorFallback(fallback) {
 		fmt.Fprintf(w, recallVectorWarning+"\n", fallback)
 	}
+}
+
+func printRecallPolicy(metadata *memory.RetrievalMetadata) {
+	if metadata == nil {
+		return
+	}
+	visible := *metadata
+	if !warnAboutVectorFallback(visible.VectorFallback) {
+		visible.VectorFallback = ""
+	}
+	fmt.Println(visible.Text())
 }

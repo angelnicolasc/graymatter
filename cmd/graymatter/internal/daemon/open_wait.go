@@ -26,6 +26,7 @@ type openWait struct {
 	dir            string
 	mode           openMode
 	intent         OpenIntent
+	policy         PausePolicy
 	notices        openNotices
 	read           func() (OpenState, error)
 	live           func(OpenState) bool
@@ -59,8 +60,10 @@ func newOpenWait(dir string, mode openMode, intent OpenIntent, dedicated bool) (
 				return nil
 			}
 		},
-		spawn:       func(ctx context.Context) error { return spawnDaemonContext(ctx, abs, intent.StartedBy) },
 		requestStop: func(s OpenState) error { return RequestOpenStop(abs, s) },
+	}
+	w.spawn = func(ctx context.Context) error {
+		return spawnDaemonContext(ctx, abs, intent.StartedBy, w.policy)
 	}
 	w.directReleased = func() (bool, error) { return directStoreReleased(abs) }
 	w.dial = func(ctx context.Context) (*Client, error) {
@@ -164,6 +167,7 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 		}
 		if !polled {
 			baseline = s
+			w.policy = w.intent.pausePolicy(s)
 		}
 		seen := watch.last.PID != 0
 		active := false
@@ -200,7 +204,11 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 					active = true
 				} else if s.Phase == "paused" {
 					if seen || (polled && baseline != s) {
-						return nil, s, &OpenDeferredError{State: s}
+						deferred := &OpenDeferredError{State: s}
+						if s.Reason == "provider_check" && !s.Direct {
+							return nil, s, fmt.Errorf("%w%s", deferred, daemonLogTail(w.dir))
+						}
+						return nil, s, deferred
 					}
 					if err := w.intent.Check(s); err != nil {
 						return nil, s, err
@@ -301,13 +309,15 @@ func (w *openWait) run(ctx context.Context) (*Client, OpenState, error) {
 	return nil, OpenState{}, fmt.Errorf("daemon did not come up within %s: %w%s\nhint: another process may hold %s open; graymatter doctor can diagnose this", connectBudget, lastErr, daemonLogTail(w.dir), filepath.Join(w.dir, "gray.db"))
 }
 
-// WaitForOpen observes an opening before a direct caller acquires the store.
-func WaitForOpen(ctx context.Context, dir string, intent OpenIntent) error {
-	w, err := newOpenWait(dir, openDirect, intent, false)
+// WaitForOpen observes an opening and retains the permission to verify
+// after a direct caller acquires the writer lock.
+func (o *OpenOwner) WaitForOpen(ctx context.Context, intent OpenIntent) error {
+	w, err := newOpenWait(o.dir, openDirect, intent, false)
 	if err != nil {
 		return err
 	}
 	_, _, err = w.run(ctx)
+	o.policy = w.policy
 	return err
 }
 

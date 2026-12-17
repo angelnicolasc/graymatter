@@ -138,6 +138,12 @@ func (c *Client) requireUtility(ctx context.Context) error {
 }
 
 func (c *Client) SearchScoped(ctx context.Context, agentID string, queries []string, topK int, all bool, opts memory.RecallOptions) (memory.ScopedSearchResult, error) {
+	return c.SearchScopedChecked(ctx, agentID, queries, topK, all, opts, nil)
+}
+
+// SearchScopedChecked optionally checks the current daemon configuration
+// before sending queries. The probe and search share one inspection budget.
+func (c *Client) SearchScopedChecked(ctx context.Context, agentID string, queries []string, topK int, all bool, opts memory.RecallOptions, check func([]ConfigEntry, string, bool) error) (memory.ScopedSearchResult, error) {
 	if err := opts.Validate(); err != nil {
 		return memory.ScopedSearchResult{}, err
 	}
@@ -151,6 +157,24 @@ func (c *Client) SearchScoped(ctx context.Context, agentID string, queries []str
 	}
 	if err := c.requireSubject(ctx); err != nil {
 		return memory.ScopedSearchResult{}, err
+	}
+	if check != nil {
+		resp, err := rpcInspectionCall[PingResponse](c, ctx, "Ping", &PingRequest{}, nil, false)
+		if err != nil {
+			return memory.ScopedSearchResult{}, err
+		}
+		if err := ctx.Err(); err != nil {
+			return memory.ScopedSearchResult{}, err
+		}
+		// Validate this reply in isolation. A slower probe must never
+		// overwrite another caller's negotiated capabilities or settings.
+		var snapshot Client
+		if err := snapshot.acceptPing(resp); err != nil {
+			return memory.ScopedSearchResult{}, err
+		}
+		if err := check(snapshot.DaemonConfig()); err != nil {
+			return memory.ScopedSearchResult{}, err
+		}
 	}
 	resolved, legacyMetadata := c.resolveClientRecallOptions(opts)
 	// The request can still be encoding after cancellation returns to the caller.

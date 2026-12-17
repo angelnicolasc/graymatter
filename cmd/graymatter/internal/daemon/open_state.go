@@ -44,9 +44,25 @@ func (s OpenState) Long() bool { return s.Phase == "migrating" || s.Phase == "re
 func (s OpenState) Description() string {
 	switch s.Phase {
 	case "paused":
-		msg := fmt.Sprintf("graymatter: re-embedding is paused (%s facts left). Run graymatter recall <agent-id> <query> to resume.", groupedCount(max(0, s.Total-s.Done)))
-		if s.Previous != "" {
-			msg += fmt.Sprintf(" To return to the previous provider, select %s as the embedding provider.", s.Previous)
+		left := max(0, s.Total-s.Done)
+		noun := "facts"
+		if left == 1 {
+			noun = "fact"
+		}
+		msg := fmt.Sprintf("graymatter: re-embedding is paused (%s %s left).", groupedCount(left), noun)
+		switch {
+		case s.Canceled:
+			msg += " The new provider switch was canceled before adoption."
+		case s.Reason == "provider_check":
+			msg += " The new provider check failed. Check the provider configuration."
+		case s.Reason == "pending_vector":
+			msg += " The store could not finish a pending vector update. Check the store before retrying."
+		case s.Reason == "provider_unavailable":
+			msg += " Restore access to the selected provider."
+		}
+		msg += " Run graymatter recall <agent-id> <query> to resume."
+		if previous := providerFamily(s.Previous); previous != "" && previous != providerFamily(s.Provider) {
+			msg += fmt.Sprintf(" To return to the previous provider, set GRAYMATTER_EMBEDDING=%s before running the command.", previous)
 		}
 		return msg
 	case "failed":
@@ -54,7 +70,10 @@ func (s OpenState) Description() string {
 			return "graymatter: opening was canceled before switching the embedding provider; the previous family was preserved"
 		}
 		if s.Reason == "provider_check" {
-			return "graymatter: the embedding provider check failed; verify the provider configuration and run the command again"
+			if family := providerFamily(s.Provider); family != "" {
+				return fmt.Sprintf("graymatter: the embedding provider check failed for %s. The provider did not change. Check the provider configuration and try again.", family)
+			}
+			return "graymatter: the embedding provider check failed. The provider did not change. Check the provider configuration and try again."
 		}
 		return "graymatter: the daemon failed while opening the memory store; see the daemon log"
 	case "ready":
@@ -62,6 +81,12 @@ func (s OpenState) Description() string {
 	}
 	if !s.Live() {
 		return s.interrupted()
+	}
+	if s.Phase == "reembedding" && s.Scanning {
+		if !s.Deadline.IsZero() {
+			return fmt.Sprintf("graymatter: checking the embedding provider %s (PID %d)", s.Provider, s.PID)
+		}
+		return fmt.Sprintf("graymatter: preparing to re-embed with %s (PID %d, %s facts examined)", s.Provider, s.PID, groupedCount(s.Visited))
 	}
 	return fmt.Sprintf("graymatter: opening the memory store (PID %d, %s, %s of %s facts)", s.PID, s.Phase, groupedCount(s.Done), groupedCount(s.Total))
 }
@@ -140,10 +165,54 @@ type OpenIntent struct {
 	Quiet          bool
 }
 
+// PausePolicy carries the initial client's permission across the wait for
+// the writer lock. A manually started service has no client restriction.
+type PausePolicy struct {
+	Client         bool
+	ResumePaused   bool
+	ExplicitFamily string
+	Owner          string
+}
+
+func (s OpenState) ownerID() string { return fmt.Sprintf("%d-%d", s.PID, s.Started) }
+
+func (i OpenIntent) pausePolicy(initial OpenState) PausePolicy {
+	p := PausePolicy{Client: true}
+	if initial.Phase == "paused" && i.Check(initial) == nil {
+		p.Owner = initial.ownerID()
+		p.ResumePaused = i.ResumePaused
+		p.ExplicitFamily = providerFamily(i.ExplicitFamily)
+	}
+	return p
+}
+
+func (p PausePolicy) check(prior OpenState) error {
+	if !p.Client || prior.Phase != "paused" {
+		return nil
+	}
+	if p.Owner != prior.ownerID() {
+		return &OpenDeferredError{State: prior}
+	}
+	intent := OpenIntent{ResumePaused: p.ResumePaused, ExplicitFamily: p.ExplicitFamily}
+	return intent.Check(prior)
+}
+
+// Older progress files can include a model after the family name. A model
+// change alone does not authorize a new provider switch.
+func providerFamily(provider string) string {
+	name, _, _ := strings.Cut(strings.ToLower(provider), ":")
+	switch name {
+	case "ollama", "openai", "voyage":
+		return name
+	}
+	return ""
+}
+
 func (i OpenIntent) Check(s OpenState) error {
 	switch {
 	case s.Phase == "paused":
-		if i.ResumePaused || (i.ExplicitFamily != "" && s.Provider != "" && !strings.EqualFold(i.ExplicitFamily, s.Provider)) {
+		wanted, paused := providerFamily(i.ExplicitFamily), providerFamily(s.Provider)
+		if i.ResumePaused || (wanted != "" && paused != "" && wanted != paused) {
 			return nil
 		}
 	case i.DeferLong && s.Long() && s.Live():

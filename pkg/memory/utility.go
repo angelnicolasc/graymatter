@@ -291,6 +291,7 @@ func (s *Store) putManyWithReceipts(ctx context.Context, agentID string, inputs 
 	facts := make([]Fact, len(inputs))
 	receipts := make([]WriteReceipt, len(inputs))
 	embedErrors := make([]error, len(inputs))
+	keyword := automaticKeyword(s.embedder)
 	for i, input := range inputs {
 		var emb []float32
 		if s.embedder != nil {
@@ -331,7 +332,7 @@ func (s *Store) putManyWithReceipts(ctx context.Context, agentID string, inputs 
 			receipts[i] = receipt
 			collect = collect || dropped
 			revised = revised || len(plans[i].Sources) > 0
-			if err = s.writeFactRowTx(tx, b, agentID, *f); err != nil {
+			if err = s.writeNewFactTx(tx, b, agentID, *f, keyword && embedErrors[i] == nil); err != nil {
 				return err
 			}
 			if s.cfg.CandidateRetrieval {
@@ -378,7 +379,9 @@ func (s *Store) putManyWithReceipts(ctx context.Context, agentID string, inputs 
 	}
 	for i, f := range facts {
 		if len(f.Embedding) > 0 {
-			s.recordEmbedDimensions(len(f.Embedding))
+			if !s.builtInProvider() {
+				s.recordEmbedDimensions(len(f.Embedding))
+			}
 			if err := s.addToVector(ctx, agentID, f); err != nil {
 				if s.cfg.OnVectorIndexError != nil {
 					s.cfg.OnVectorIndexError(agentID, f.ID, err)

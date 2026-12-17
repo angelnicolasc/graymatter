@@ -1,6 +1,7 @@
 package graymatter
 
 import (
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -14,8 +15,8 @@ import (
 type EmbeddingMode int
 
 const (
-	// EmbeddingAuto detects the best available provider at runtime.
-	// Detection order: Ollama → OpenAI → Voyage → keyword-only.
+	// EmbeddingAuto follows the store's provider family. For a store without
+	// embeddings, it tries Ollama, OpenAI, Voyage, then keyword-only search.
 	EmbeddingAuto EmbeddingMode = iota
 	// EmbeddingOllama forces Ollama (requires a running Ollama instance).
 	EmbeddingOllama
@@ -51,9 +52,11 @@ type Config struct {
 	// Default: 8
 	TopK int
 
-	// EmbeddingMode controls which embedding backend is used.
-	// Default: EmbeddingAuto (Ollama → OpenAI → Anthropic → keyword)
-	EmbeddingMode EmbeddingMode
+	// EmbeddingMode defaults to EmbeddingAuto. GRAYMATTER_EMBEDDING can
+	// select auto, ollama, openai, voyage, or keyword. Blank values are ignored.
+	EmbeddingMode     EmbeddingMode
+	embeddingChoice   string
+	embeddingSelected bool
 
 	// OllamaURL is the base URL of the Ollama API.
 	// Default: value of GRAYMATTER_OLLAMA_URL env var, or "http://localhost:11434"
@@ -247,15 +250,81 @@ type Config struct {
 	CandidateRetrieval bool
 }
 
+func embeddingMode(name string) (EmbeddingMode, bool) {
+	switch name {
+	case "auto":
+		return EmbeddingAuto, true
+	case "ollama":
+		return EmbeddingOllama, true
+	case "openai":
+		return EmbeddingOpenAI, true
+	case "voyage":
+		return EmbeddingVoyage, true
+	case "keyword":
+		return EmbeddingKeyword, true
+	default:
+		return EmbeddingAuto, false
+	}
+}
+
+// EmbeddingSelected reports whether DefaultConfig captured an explicit
+// GRAYMATTER_EMBEDDING selection, including an explicit choice of auto.
+func (c Config) EmbeddingSelected() bool { return c.embeddingSelected }
+
+// EmbeddingChoice returns the effective mode name for this configuration.
+func (c Config) EmbeddingChoice() string {
+	switch c.EmbeddingMode {
+	case EmbeddingOllama:
+		return "ollama"
+	case EmbeddingOpenAI:
+		return "openai"
+	case EmbeddingVoyage, EmbeddingAnthropic:
+		return "voyage"
+	case EmbeddingKeyword:
+		return "keyword"
+	default:
+		return "auto"
+	}
+}
+
+// ValidateEmbedding checks the environment selection captured by
+// DefaultConfig. Programmatic modes retain their existing fallback behavior.
+func (c Config) ValidateEmbedding() error {
+	if !c.embeddingSelected {
+		return nil
+	}
+	if _, ok := embeddingMode(c.embeddingChoice); !ok {
+		return errors.New("GRAYMATTER_EMBEDDING must be auto, ollama, openai, voyage, or keyword")
+	}
+	switch c.EmbeddingMode {
+	case EmbeddingOpenAI:
+		if strings.TrimSpace(c.OpenAIAPIKey) == "" {
+			return errors.New("GRAYMATTER_EMBEDDING=openai requires OPENAI_API_KEY")
+		}
+	case EmbeddingVoyage:
+		if strings.TrimSpace(c.VoyageAPIKey) == "" {
+			return errors.New("GRAYMATTER_EMBEDDING=voyage requires VOYAGE_API_KEY")
+		}
+	}
+	return nil
+}
+
 // DefaultConfig returns a Config with all defaults applied from environment
 // variables and runtime probes. Safe to call multiple times.
 func DefaultConfig() Config {
+	choice, selected := os.LookupEnv("GRAYMATTER_EMBEDDING")
+	if strings.TrimSpace(choice) == "" {
+		choice, selected = "", false
+	}
+	mode, _ := embeddingMode(choice)
 	return Config{
 		ConfidenceWeight:        memory.DefaultConfidenceWeight,
 		DeferSubjectViews:       false,
 		DataDir:                 ".graymatter",
 		TopK:                    8,
-		EmbeddingMode:           EmbeddingAuto,
+		EmbeddingMode:           mode,
+		embeddingChoice:         choice,
+		embeddingSelected:       selected,
 		OllamaURL:               envOrDefault("GRAYMATTER_OLLAMA_URL", "http://localhost:11434"),
 		OllamaModel:             envOrDefault("GRAYMATTER_OLLAMA_MODEL", "nomic-embed-text"),
 		OllamaConsolidateModel:  envOrDefault("GRAYMATTER_OLLAMA_CONSOLIDATE_MODEL", "llama3.2"),

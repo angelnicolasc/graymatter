@@ -12,8 +12,8 @@ import (
 	"github.com/angelnicolasc/graymatter/pkg/memory/rpc"
 )
 
-// Keep the startup choices separate from their wire representation. Only
-// the store salt can change while a daemon is running.
+// Keep startup choices separate from the active family and store salt.
+// Both can change while a daemon is running.
 type configSnapshot struct {
 	public []rpc.ConfigEntry
 	keys   []configKey
@@ -35,12 +35,23 @@ func (s configSnapshot) entries(salt configSalt, valid bool) []rpc.ConfigEntry {
 	return out
 }
 
-func captureDaemonConfig(cfg graymatter.Config, family string, kgAuto bool, kgSource string) func() []rpc.ConfigEntry {
-	snapshot := snapshotConfig(cfg, family, kgAuto, kgSource)
+func captureDaemonConfig(cfg graymatter.Config, family func() string, kgAuto bool, kgSource string) func() []rpc.ConfigEntry {
+	snapshot := snapshotConfig(cfg, "", kgAuto, kgSource)
 	_, _ = ensureConfigSalt(cfg.DataDir)
 	return func() []rpc.ConfigEntry {
 		salt, err := readConfigSalt(cfg.DataDir)
-		return snapshot.entries(salt, err == nil)
+		active := family()
+		visible := snapshot
+		if n := len(visible.keys); active != "ollama" && n > 0 && visible.keys[n-1].name == ollamaEndpointSecret {
+			visible.keys = visible.keys[:n-1]
+		}
+		entries := visible.entries(salt, err == nil)
+		// Automatic selection can adopt a provider after startup. Read its
+		// current family without changing the startup mode or its origin.
+		if active != "" {
+			entries = append(entries, rpc.ConfigEntry{Name: "embedding.family", Class: "identity", Value: active, Source: "default"})
+		}
+		return entries
 	}
 }
 
@@ -107,6 +118,7 @@ func snapshotConfig(cfg graymatter.Config, family string, auto bool, kgSource st
 		s.public = append(s.public, rpc.ConfigEntry{Name: name, Class: class, Value: value, Source: origin})
 	}
 	env := func(key string) string { return source(os.Getenv(key) != "") }
+	add("embedding.mode", "identity", cfg.EmbeddingChoice(), source(cfg.EmbeddingSelected()))
 	if family != "" {
 		add("embedding.family", "identity", family, "default")
 	}

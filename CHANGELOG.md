@@ -15,6 +15,25 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   provider, the client stops and explains how to switch. Differences in
   applicable API keys or settings produce a warning. The daemon keeps
   its own configuration. See [Sharing a daemon across projects](docs/integrations.md#sharing-a-daemon-across-projects).
+- Set `GRAYMATTER_EMBEDDING` to select a provider or use keyword search.
+  Run `graymatter doctor --embeddings` to check the provider, model, and
+  coverage. Before switching, [back up the store](docs/backup-and-restore.md#changing-the-embedding-provider).
+  The new provider may receive your existing facts and charge for
+  embedding them.
+
+### Changed
+
+- Automatic mode keeps a store with live embeddings on its known provider
+  family. If that provider is unavailable, you can still search by keyword
+  and recency. If the store uses Ollama and the server is down at startup,
+  GrayMatter retries in the background. Without live vectors or a switch
+  in progress, GrayMatter selects OpenAI or Voyage if Ollama does not
+  respond and you configured the corresponding API key. The store keeps
+  that provider after it saves the first embedding, even if Ollama comes
+  back.
+- `vector_model_mismatch` warns about a change from the recorded model.
+  Compatible vectors stay in use. `vector_index_unembedded` means some
+  live facts have no embedding. See [vector retrieval status](docs/api-stability.md#vector-retrieval-status).
 
 ### Fixed
 

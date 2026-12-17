@@ -100,9 +100,11 @@ func orderedEligibleVectors(results []VectorResult, eligible map[string]bool) []
 // touches the same map. Without mu, two agents writing at once hit
 // "concurrent map read and map write", a fatal error no recover() can catch.
 type chromemVectorStore struct {
-	db     *chromem.DB
-	mu     sync.Mutex
-	groups map[string]map[int]*chromem.Collection
+	route    vectorRoute
+	excluded excludedVectors
+	db       *chromem.DB
+	mu       sync.Mutex
+	groups   map[string]map[int]*chromem.Collection
 	// Every population change (add, cross-group delete, removal) holds the
 	// write lock, and every query holds the read lock, so a query sees one
 	// document population. chromem reads len(c.documents) before taking its
@@ -187,7 +189,11 @@ func (c *chromemVectorStore) addLocked(ctx context.Context, collection, id strin
 	}
 	vector := make([]float32, len(embedding))
 	copy(vector, embedding)
-	return col.AddDocument(ctx, chromem.Document{ID: id, Embedding: vector})
+	if err := col.AddDocument(ctx, chromem.Document{ID: id, Embedding: vector}); err != nil {
+		return err
+	}
+	c.excluded.remove(collection, id)
+	return nil
 }
 
 // addIfCurrent adds the document only if current confirms, under the same
@@ -215,6 +221,7 @@ func (c *chromemVectorStore) RemoveDocument(ctx context.Context, collection, id 
 }
 
 func (c *chromemVectorStore) removeLocked(ctx context.Context, collection, id string) error {
+	c.excluded.remove(collection, id)
 	for _, col := range c.allGroups(collection) {
 		if err := col.Delete(ctx, nil, nil, id); err != nil {
 			return err
@@ -237,6 +244,9 @@ func (c *chromemVectorStore) namespaces() []string {
 // otherLengths reports whether the namespace holds documents of a length
 // other than the query's: vectors a query of that length cannot compare.
 func (c *chromemVectorStore) otherLengths(collection string, length int) bool {
+	if c.excluded.any(collection) {
+		return true
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for l, col := range c.groups[collection] {

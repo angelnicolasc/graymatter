@@ -35,6 +35,34 @@ Starting with **v0.1.0**, GrayMatter follows a best-effort compatibility policy 
 | `Config` struct — all fields present in v0.1.0 | New fields may be added |
 | `DefaultConfig() Config` | |
 | `EmbeddingMode` type and constants | |
+| `Config.EmbeddingSelected() bool` | Reports whether `DefaultConfig` captured an explicit `GRAYMATTER_EMBEDDING` choice, including `auto`. |
+| `Config.EmbeddingChoice() string` | Reports the effective mode name. |
+| `Config.ValidateEmbedding() error` | Checks the captured choice and any required API key. `NewWithConfig` validates before opening the store. |
+
+`GRAYMATTER_EMBEDDING` accepts `auto`, `ollama`, `openai`, `voyage`, and
+`keyword`. An empty or whitespace-only value behaves like an unset variable.
+The deprecated Go constant
+`EmbeddingAnthropic` still selects the Voyage slot. The environment
+variable rejects `anthropic`. Explicit `openai` and `voyage` environment
+choices require the corresponding key. Programs that set `EmbeddingMode`
+without an environment selection keep the existing fallback to keyword
+search when the key is missing.
+
+In automatic mode, `embedding.AutoDetect` returns an `*embedding.Automatic`.
+`memory.Open` supplies the store's identity before selection. Low-level
+callers using this provider independently must call `Select` with an
+`embedding.StoreIdentity` before requesting embeddings. Use `Bound` for
+live vectors or a committed switch, including a switch with no converted
+vectors yet. Pass the recorded dimension even when it is zero. A zero
+dimension alone cannot distinguish a temporary keyword fallback from an
+unavailable provider. `TemporaryKeyword` and `Unavailable` distinguish
+these cases. Only the latter returns an error matching
+`embedding.ErrUnavailable` from `Embed`.
+
+`embedding.Family` identifies a built-in provider without parsing its
+display name. A custom `embedding.Provider` requires no new methods.
+Passing a custom embedder directly to `memory.Open` does not apply the
+environment selection. See [provider family binding](decisions/019-provider-family-binding.md).
 
 The optional `Config.OnOpenProgress` callback receives `memory.OpenProgress`.
 The struct and its set of phases are extensible. Use named fields and
@@ -42,6 +70,13 @@ treat unfamiliar phases as progress. A callback error stops opening at a
 safe boundary. A writable open that fails reports the original error in a
 final notification before releasing the database lock. Returning an error
 from that notification cannot resume the open.
+
+During `reembedding`, `Deadline` identifies the deadline of the current
+provider call. While `Scanning` is true, `Visited` counts rows examined.
+Once the scan finishes, `Total` counts the facts that need conversion
+and `Done` counts committed conversions. `Previous` identifies the prior
+family when known. A failed provider check leaves the previous selection
+and queue intact.
 
 `Config.DeferSubjectViews` and `memory.StoreConfig.DeferSubjectViews` default
 to false. The daemon enables this option to build each namespace's subject
@@ -289,8 +324,17 @@ the [backup and restore guide](backup-and-restore.md).
 The `graymatter-rpc/1` protocol supports the optional `daemon-config-v1`
 capability. A server that advertises it can include `Config []ConfigEntry`
 and `StartedBy string` in `PingResponse`. Older clients can ignore both
-fields. Clients skip configuration comparisons when the capability is
-absent. Other capability requirements still apply.
+fields. Without the capability, compatible operations continue unless
+the client explicitly selected an embedding mode. Other capability
+requirements still apply.
+
+`embedding.mode` reports the effective mode, including the default `auto`.
+`embedding.family` reports the active family when known and can change
+after an Ollama probe. An explicit `GRAYMATTER_EMBEDDING` choice requires
+a matching mode on every connection, including reconnects. This applies
+even to explicit `auto` and to servers that advertise `daemon-config-v1`
+but omit the mode. An `auto` client leaves provider selection to the
+daemon. An omitted key expresses no client preference.
 
 `StartedBy` is the launching project's normalized ID, `manual` for a
 daemon started by hand, or `unknown` if the client could not determine
@@ -308,11 +352,21 @@ Each `ConfigEntry` has four JSON string fields.
 | `source` | `env`, `flag`, `store`, or `default` |
 
 The fingerprint encodes the first eight bytes of HMAC-SHA256 in lowercase
-hexadecimal, using the store's 32-byte salt as the HMAC key and the API key
-as the message. The daemon refreshes fingerprints on each ping. Compare
-them only with a stable salt from the same store. Skip unavailable entries
-and ignore unknown names. Keep both keys and fingerprints out of logs,
-diagnostics, and tool results.
+hexadecimal, using the store's 32-byte salt as the HMAC key. For API keys,
+the message is the key. An Ollama URL containing credentials, a query,
+or a fragment leaves `embedding.url.ollama` empty. The
+`secret.ollama_endpoint` entry uses the same algorithm with
+`embedding.url.ollama`, a zero byte, and the exact URL as the message.
+Two empty identity values alone cannot establish a match.
+
+The daemon refreshes fingerprints on each ping. Compare them only with a
+stable salt from the same store. Read-only diagnostics leave a missing
+salt alone and report unavailable comparisons. A client that explicitly
+selects a private endpoint must verify it before sending text to an
+active Ollama provider. Ignore unknown names. Omitted entries ordinarily
+skip comparison, subject to the explicit mode requirement above. Keep
+keys, private URLs, and fingerprints out of logs, diagnostics, and
+tool results.
 
 `(*rpc.Client).DaemonConfig()` returns a copy of the entries, the origin,
 and a support flag from the last successful ping on that connection.
@@ -401,31 +455,49 @@ only at-most-n results; a short list cannot prove completeness. Progressive
 queries reuse one embedding and reject incomplete/no-progress prefixes.
 
 A revision's durable vector work may finish after its canonical transaction.
-While its namespace has pending vector work, recall uses canonical keyword
-and recency ranking and skips the external vector query. Option-bearing
-receipts can report `retrieval.vector_fallback` as
-`embedding_provider_unavailable`, `vector_index_unavailable`,
-`pending_vector_index`, `vector_index_changed` or `vector_index_incomplete`.
-When recalls are combined (a batch, or a namespace with `__shared__`) the
-field keeps the first of that list that any of them met; a token a client
-does not know ranks below all of these. From 0.22.0 the recalls without
-options report the same token where their surface allows: MCP batch search,
-the hooks' injected block and `hooks.log`, and one stderr line from
-`graymatter recall`. Batch JSON output from `graymatter recall` also
-includes `retrieval.vector_fallback` when search degrades. The root
+While ordinary vector work is pending in a namespace, recall uses keyword
+and recency ranking and skips its vector query. When only provider
+conversion work remains, compatible vectors confirmed for the destination
+can contribute to ranking. Pending facts still match by keyword and
+recency. A concurrent revision retains the ordinary protection.
+
+### Vector retrieval status
+
+`retrieval.vector_fallback` reports the first applicable token in this
+order, including across a batch or a namespace combined with `__shared__`.
+
+1. `embedding_provider_unavailable` — the store's provider could not be selected or the query embedding failed.
+2. `vector_index_unavailable` — the index could not serve a query.
+3. `pending_vector_index` — vector work remains in the namespace.
+4. `vector_index_changed` — the vector state changed during the query.
+5. `vector_model_mismatch` — the active model differs from the recorded model. Compatible vectors remain in use.
+6. `vector_index_incomplete` — some vector groups cannot contribute because of their family or length.
+7. `vector_index_unembedded` — a provider is active and some eligible live facts have no embedding.
+
+Unknown tokens rank below these seven. A store temporarily using keyword
+search without a required family does not report a provider outage.
+Neither does an explicit `keyword` selection. When no facts pass a filter,
+recall skips the embedding request.
+
+MCP search and batch results and the CLI's JSON retrieval metadata carry
+the token. Hooks and the standard error warning from `graymatter recall`
+omit `vector_index_unembedded`. Check `graymatter doctor --embeddings`
+for the coverage breakdown, even when another signal took priority. The root
 `Recall`, `RecallShared` and `RecallAll` return texts only. Their
 `WithOptions` variants carry the token. Doctor and inspection health
 expose `vector_search_degraded` while the durable queue is nonempty.
 After reconciliation, a backend that cannot prove complete eligible results
 can use the vectors stored on the canonical facts for revised namespaces.
 
-From 0.22.0 the native index lives only in memory. With an embedding
-provider, even a read-only open builds it from the vectors in `gray.db`,
-grouped by namespace and actual vector length. A query compares vectors of
-its own length and reports `vector_index_incomplete` when other lengths
-exist. The first writable open with an embedding provider copies each
-eligible fact's vector into a binary bucket in `gray.db`. A writable open
-using the native backend also retires `vectors/` and any
+From 0.22.0 the native index lives only in memory. An automatic open
+prepares it from the vectors in `gray.db` even during an outage or on a
+read-only store. Explicit `keyword` skips the index. Vector search groups
+facts by namespace, provider family, and actual vector length. Before a
+switch, a historical hint can route compatible legacy vectors without
+certifying their origin. The first writable open with an embedding
+provider copies each eligible fact's vector into a binary bucket in
+`gray.db`. A writable open using the native backend also retires
+`vectors/` and any
 `vectors.quarantine-*`, including in keyword-only mode. It renames them to
 `vectors.trash-*` and deletes them in the background without following links.
 If the build fails, recall serves canonical ranking and reports
@@ -548,8 +620,9 @@ instructions. If the store connects later or a reconnect reveals a new
 difference, the next tool response carries the warning in an additional
 text block at the end of `content`. Each warning appears once per session.
 The original content blocks retain their order and `structuredContent`
-keeps its schema and values. A conflict with the active embedding model
-or endpoint returns an error on each affected tool call.
+keeps its schema and values. An unverified or conflicting explicit
+embedding mode, or a conflict with the active model or endpoint, returns
+an error on each affected tool call.
 
 ### `structuredContent` payloads
 

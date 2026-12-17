@@ -564,7 +564,7 @@ const hookVectorDegradedLine = "_Semantic search was degraded (%s), so this cont
 // matching receipt to its degrade error, which the caller writes to hooks.log
 // while injecting the block. An empty block stays empty: nothing is injected.
 func hookVectorDegradation(block, fallback string, degrade error) (string, error) {
-	if block == "" || fallback == "" {
+	if block == "" || !warnAboutVectorFallback(fallback) {
 		return block, degrade
 	}
 	block += "\n" + fmt.Sprintf(hookVectorDegradedLine, fallback)
@@ -634,13 +634,15 @@ func hookSessionEndAt(route runtimeContext, payload hookEventPayload) (string, e
 	if err != nil {
 		return "", fmt.Errorf("resolve own binary: %w", err)
 	}
-	cmd := hookConsolidateCommand(exe, route)
+	cmd := newHookConsolidateCommand(exe, route)
 	if err := cmd.Start(); err != nil {
 		return "", fmt.Errorf("spawn consolidate: %w", err)
 	}
 	_ = cmd.Process.Release() // detach fully: no zombie, no wait
 	return "", nil
 }
+
+var newHookConsolidateCommand = hookConsolidateCommand
 
 func hookConsolidateCommand(exe string, route runtimeContext) *exec.Cmd {
 	cmd := exec.Command(exe, "consolidate", route.agentID, "--dir", route.storeDir)

@@ -67,15 +67,21 @@ type openaiEmbedResponse struct {
 }
 
 func (o *OpenAIProvider) Embed(ctx context.Context, text string) ([]float32, error) {
+	return o.embed(ctx, text, true)
+}
+
+func (o *OpenAIProvider) embed(ctx context.Context, text string, useCache bool) ([]float32, error) {
 	if o.initErr != nil {
 		return nil, o.initErr
 	}
-	o.mu.Lock()
-	if emb, ok := o.cache[text]; ok {
+	if useCache {
+		o.mu.Lock()
+		emb, ok := o.cache[text]
 		o.mu.Unlock()
-		return emb, nil
+		if ok {
+			return emb, nil
+		}
 	}
-	o.mu.Unlock()
 
 	body, err := json.Marshal(openaiEmbedRequest{
 		Model: o.model,
@@ -110,12 +116,14 @@ func (o *OpenAIProvider) Embed(ctx context.Context, text string) ([]float32, err
 	if result.Error != nil {
 		return nil, fmt.Errorf("openai embed: %s", result.Error.Message)
 	}
-	if len(result.Data) == 0 {
+	if len(result.Data) == 0 || len(result.Data[0].Embedding) == 0 {
 		return nil, fmt.Errorf("openai embed: empty response")
 	}
 
 	emb := result.Data[0].Embedding
-	o.store(text, emb)
+	if useCache {
+		o.store(text, emb)
+	}
 	return emb, nil
 }
 

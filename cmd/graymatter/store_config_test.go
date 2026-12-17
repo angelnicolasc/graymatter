@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"net"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -17,8 +19,12 @@ func configServer(t *testing.T, entries func() []rpc.ConfigEntry) string {
 	return observeConfigServer(t, entries, nil)
 }
 
-func observeConfigServer(t *testing.T, entries func() []rpc.ConfigEntry, observe func(*memory.Store) rpc.Backend) string {
+func observeConfigServer(t *testing.T, entries func() []rpc.ConfigEntry, observe func(*memory.Store) rpc.Backend, options ...func(*rpc.Server, net.Listener) net.Listener) string {
 	t.Helper()
+	t.Setenv("GRAYMATTER_EMBEDDING", "")
+	if err := os.Unsetenv("GRAYMATTER_EMBEDDING"); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("GRAYMATTER_NO_DAEMON", "")
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("ANTHROPIC_API_KEY", "")
@@ -48,6 +54,9 @@ func observeConfigServer(t *testing.T, entries func() []rpc.ConfigEntry, observe
 	server.SetAuthToken(token)
 	if entries != nil {
 		server.SetDaemonConfig("sample", entries)
+	}
+	for _, configure := range options {
+		listener = configure(server, listener)
 	}
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(func() {
